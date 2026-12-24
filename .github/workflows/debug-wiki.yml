@@ -15,7 +15,7 @@ jobs:
           for t in T:
               s=tx[t]; b=w.review_box(s)
               print("==",t,len(s),"box" if b else "NO BOX")
-              if b: print(b[:700])
-              else:
-                  import re; i=s.lower().find("reviews"); print(s[max(0,i-300):i+300])
+              import re
+              for m in list(re.finditer(r"\|\s*MC\w*\s*=|\{\{\s*[^|{}]*review", s, re.I))[:4]:
+                  print("--", repr(s[max(0,m.start()-200):m.start()+200]))
           PY
