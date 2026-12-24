@@ -29,11 +29,13 @@ def load_games(out):
             yield json.loads(line)
 
 def add_keys(rec):
-    ks = []
-    for n in rec.get("names", [rec["name"]]):
-        k = keys(n)
-        if k and k[0] not in ks: ks.append(k[0])
-    rec["keys"] = ks[:40]
+    """Every key the matcher uses, strict ones first (see matching/names.py keys())."""
+    strict, loose = [], []
+    for n in [rec["name"]] + rec.get("names", []):
+        for i, k in enumerate(keys(n)):
+            lst = strict if i == 0 else loose
+            if k not in strict and k not in loose: lst.append(k)
+    rec["keys"] = (strict[:40] + loose)[:60]
     return rec
 
 def check(games, entities):
