@@ -73,6 +73,24 @@ def report(games, entities):
                      f"{pct(c['series'], c['games'])} | {pct(c['awards'], c['games'])} | {pct(c['dev'], c['games'])} |")
     return "\n".join(lines) + "\n"
 
+HELPER_FIELDS = ("id", "name", "wiki", "keys", "platforms", "released", "dev", "pub", "genres", "series",
+                 "scores", "ids", "compat", "dumpNames")
+# which LaunchBox platform each emulator's rating is for: a rating only shows on that platform
+COMPAT_PLATFORMS = {"rpcs3": ["Sony Playstation 3"], "pcsx2": ["Sony Playstation 2"], "xenia": ["Microsoft Xbox 360"],
+                    "shadps4": ["Sony Playstation 4"], "vita3k": ["Sony Playstation Vita"]}
+
+def write_helper(out, db):
+    """lolas-helper.jsonl.gz: the same data for the LOLAS helper, one game per line so it can be read
+    a game at a time (low memory). Line 1 holds everything that is not a game."""
+    head = {k: v for k, v in db.items() if k != "games"}
+    head["compatPlatforms"] = COMPAT_PLATFORMS
+    head["games"] = len(db["games"])
+    with gzip.open(f"{out}/lolas-helper.jsonl.gz", "wt", encoding="utf-8") as fh:
+        fh.write(json.dumps(head, ensure_ascii=False, separators=(",", ":")) + "\n")
+        for g in db["games"]:
+            fh.write(json.dumps({k: g[k] for k in HELPER_FIELDS if k in g}, ensure_ascii=False, separators=(",", ":")) + "\n")
+    print(f"wrote lolas-helper.jsonl.gz, {os.path.getsize(f'{out}/lolas-helper.jsonl.gz') / 1e6:.1f} MB")
+
 def main(out="build/out"):
     entities = json.load(open(f"{out}/entities.json", encoding="utf-8"))
     games = [add_keys(g) for g in load_games(out)]
@@ -112,6 +130,7 @@ def main(out="build/out"):
           "names": entities, **extra, "games": games}
     with gzip.open(f"{out}/lolas-db.json.gz", "wt", encoding="utf-8") as fh:
         json.dump(db, fh, ensure_ascii=False, separators=(",", ":"))
+    write_helper(out, db)
     open(f"{out}/report.md", "w", encoding="utf-8").write(report(games, entities))
     print(f"wrote {len(games)} games, {os.path.getsize(f'{out}/lolas-db.json.gz') / 1e6:.1f} MB")
 

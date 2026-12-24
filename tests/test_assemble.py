@@ -40,3 +40,11 @@ def test_optional_stages_joined(tmp_path, monkeypatch):
     assert db["launchbox"] == {"100": "Q1"}                # link to a missing game dropped
     assert db["serials"] == {"SLUS-1": "Q1"} and db["games"][0]["compat"] == {"pcsx2": "Perfect"}
     assert db["games"][0]["dumpNames"] == ["Game (USA)"] and "libretro-database" in db["sources"]
+
+def test_helper_file(tmp_path, monkeypatch):
+    import gzip, json as _j
+    test_builds_with_keys(tmp_path, monkeypatch)
+    lines = gzip.open(tmp_path / "lolas-helper.jsonl.gz", "rt", encoding="utf-8").read().splitlines()
+    head = _j.loads(lines[0])
+    assert head["format"] == 1 and head["games"] == len(lines) - 1 and "compatPlatforms" in head
+    assert all("id" in _j.loads(l) for l in lines[1:])

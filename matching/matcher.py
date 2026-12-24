@@ -207,6 +207,8 @@ class Matcher:
         why = collections.Counter()
         q = self.index.by_name(names, game.get("platform", ""), game.get("year"), game.get("developer", ""), why)
         if q: return q, ("port" if why.get("linked although Wikidata lists other platforms") else "name")
+        if why.get("several games, could not pick"):        # names tie exactly: fuzzy can't do better
+            return None, "several games, could not pick"
         q = self.fuzzy(names, game.get("platform", ""), game.get("year"))
         if q: return q, "fuzzy"
         return None, (max(why, key=RANK.get) if why else "no name found")
