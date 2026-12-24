@@ -1,0 +1,60 @@
+# Database file format (`lolas-db.json.gz`, format 1)
+
+Download: the `db-latest` release. One gzip-compressed JSON object, rebuilt every Monday.
+
+```jsonc
+{
+  "format": 1,
+  "built": "2026-12-28T04:50Z",
+  "sources": { "wikidata": {"licence": "CC0-1.0", "url": "..."}, ... },   // what this build used
+  "credits": "See CREDITS.md ...",
+  "names":    { "Q10677": "PlayStation", "Q150248": "Metacritic", ... },   // names for every ID used below
+  "platforms": { "Sony Playstation": ["Q10677"], ... },                    // LaunchBox platform -> Wikidata IDs
+  "launchbox": { "12345": "Q1", ... },                                      // LaunchBox Games DB ID -> game
+  "serials":   { "SLUS-00067": "Q1", ... },                                 // disc/cart serial -> game
+  "crcs":      { "1A2B3C4D": "Q1", ... },                                   // No-Intro/Redump file CRC32 -> game
+  "games": [ { ...game... }, ... ]
+}
+```
+
+A section is missing when that source was unavailable for the week; readers must cope.
+
+## A game
+
+| Field | Meaning |
+|---|---|
+| `id` | LOLAS ID = Wikidata item ID (`Q...`). Stable. |
+| `name` | English name (or Wikidata's multilingual default) |
+| `names` | every name and alias, all languages |
+| `keys` | normalised name keys (see `matching/names.py`), for matching |
+| `dumpNames` | No-Intro / Redump names linked to this game |
+| `wiki` | English Wikipedia article title |
+| `platforms` | Wikidata platform IDs |
+| `released` | `{platform ID: year}`; key `""` = year with no platform given |
+| `dev`, `pub`, `genres`, `composers`, `directors`, `engine`, `modes` | lists of IDs (names in `names`) |
+| `series` | `[{"id": "Q..", "n": "3"}]` - `n` = position in the series when known |
+| `follows`, `followedBy`, `basedOn` | game IDs |
+| `scores` | `[{"by": outlet ID, "score": 0-100, "raw": "9/10", "platform"?, "method"?, "reviews"?}]` - at most one per outlet + platform + method |
+| `awards`, `nominations` | `[{"id": award ID, "year"?}]` |
+| `ids` | other sites: `steam`, `gog`, `pcgw`, `hltb`, `moby`, `igdb`, `gaminghistory`, `klov`, `metacritic`, `humble`, `epic`, `thegamesdb`, `gamefaqs`, `giantbomb`, ... (lists of strings) |
+| `compat` | `{"rpcs3": "Playable", "pcsx2": "Perfect"}` |
+
+## Matching a user's game (on their PC)
+
+See [MATCHING.md](MATCHING.md). In short, stop at the first hit:
+LaunchBox ID (`launchbox`) -> Steam/GOG ID (`ids`) -> Wikipedia title (`wiki`) -> serial (`serials`)
+-> CRC (`crcs`) -> name key + platform (+ year) -> nothing.
+Never show data from a weak match over a strong one, and show nothing when two games tie.
+
+## Choosing a score to show
+
+1. Prefer an outlet the theme lists (e.g. Metacritic `Q150248`, OpenCritic `Q21039459`, GameRankings `Q3100484`), in that order.
+2. Prefer a score for the game's own platform, then one with no platform.
+3. Within an outlet, prefer the method the theme expects (OpenCritic's "top critic average" over "% recommended").
+4. Link to the outlet's page with `ids.metacritic` etc. where present.
+
+## Player history (separate, on the `data` branch)
+
+`data/daily/steam/YYYY-MM.csv`: `day,key,min,avg,max,samples` - `key` = Steam app ID.
+`data/daily/netplay/YYYY-MM.csv`: same, `key` = game CRC (join with `crcs`).
+Full hourly samples per month: releases `history-YYYY-MM`.
