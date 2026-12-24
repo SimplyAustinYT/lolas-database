@@ -10,6 +10,8 @@ Writes dumps.json: {"serials": {"SLUS-00067": "Q..."}, "crcs": {"1A2B3C4D": "Q..
 import collections, glob, json, os, re, sys
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "matching"))
 from names import key, parse
+from matcher import Index
+sys.path.insert(0, os.path.dirname(__file__))
 
 TOKEN = re.compile(r'"((?:[^"\\]|\\.)*)"|(\()|(\))|([^\s()"]+)')
 
@@ -67,13 +69,15 @@ def main(repo, out):
     import platforms as P
     aliases = P.load_aliases()
     pm = json.load(open(f"{out}/platforms.json", encoding="utf-8"))["launchbox"]
-    keyidx = collections.defaultdict(list)
-    with open(f"{out}/games.jsonl", encoding="utf-8") as fh:
-        for line in fh:
-            g = json.loads(line)
-            for k in {key(n) for n in g.get("names", [g["name"]])}:
-                if k: keyidx[k].append((g["id"], set(g.get("platforms", []))))
+    from launchbox import load_games
+    idx = Index(list(load_games(out)), pm)
     serials, crcs, names = {}, {}, collections.defaultdict(list)
+    clash = {"serials": set(), "crcs": set()}
+    def put(d, kind, k, q):
+        if k in clash[kind]: return
+        if d.get(k, q) != q:                 # one serial/CRC, two games: trust neither
+            clash[kind].add(k); d.pop(k, None); return
+        d[k] = q
     report = collections.defaultdict(collections.Counter)
     dats = sorted(glob.glob(f"{repo}/metadat/no-intro/*.dat") + glob.glob(f"{repo}/metadat/redump/*.dat"))
     for dat in dats:
@@ -89,22 +93,21 @@ def main(repo, out):
             if not nm: continue
             report[system]["entries"] += 1
             if not qp: continue
-            k = key(parse(nm)["title"])
-            hits = {q for q, ps in keyidx.get(k, []) if ps & qp}
-            if len(hits) != 1: continue
-            q = hits.pop()
+            q = idx.by_name([nm], lbp, None)
+            if not q: continue
             report[system]["linked"] += 1
             if len(names[q]) < 12: names[q].append(nm)
-            for s in g.get("serial", []): serials.setdefault(s.upper(), q)
+            for s in g.get("serial", []): put(serials, "serials", s.upper(), q)
             for rom in g.get("rom", []):
                 c = first(rom, "crc")
-                if c and re.fullmatch(r"[0-9A-Fa-f]{8}", c): crcs.setdefault(c.upper(), q)
-                for s in rom.get("serial", []): serials.setdefault(s.upper(), q)
+                if c and re.fullmatch(r"[0-9A-Fa-f]{8}", c): put(crcs, "crcs", c.upper(), q)
+                for s in rom.get("serial", []): put(serials, "serials", s.upper(), q)
         if not qp: report[system]["no_platform"] = 1
     json.dump({"serials": serials, "crcs": crcs, "names": names},
               open(f"{out}/dumps.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
     lines = ["# No-Intro / Redump link (libretro-database, MIT)", "",
-             f"DAT files: {len(dats)}. Games with dump names: {len(names):,}. Serials: {len(serials):,}. CRCs: {len(crcs):,}.", "",
+             f"DAT files: {len(dats)}. Games with dump names: {len(names):,}. Serials: {len(serials):,}. CRCs: {len(crcs):,}. "
+             f"Dropped as shared by two games: {len(clash['serials']):,} serials, {len(clash['crcs']):,} CRCs.", "",
              "| System | Entries | Linked | Note |", "|---|---|---|---|"]
     for s, c in sorted(report.items(), key=lambda x: -x[1]["entries"]):
         note = "no platform match" if c.get("no_platform") else ""
