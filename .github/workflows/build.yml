@@ -71,10 +71,15 @@ jobs:
           python build/libretro.py dl/libretro build/out
       - name: Emulator compatibility
         continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
+          python build/gh_issues.py xenia-project/game-compatibility dl/xenia.jsonl || true
+          python build/gh_issues.py shadps4-compatibility/shadps4-game-compatibility dl/shadps4.jsonl || python build/gh_issues.py shadps4-emu/shadps4-game-compatibility dl/shadps4.jsonl || true
+          python build/gh_issues.py Vita3K/compatibility dl/vita3k.jsonl || true
           curl -fsSL --retry 3 -A "LOLAS-database" -o dl/rpcs3.json "https://rpcs3.net/compatibility?api=v1&export" || true
           curl -fsSL --retry 3 -o dl/pcsx2.yaml https://raw.githubusercontent.com/PCSX2/pcsx2/master/bin/resources/GameIndex.yaml || true
-          python build/compat.py build/out dl/rpcs3.json dl/pcsx2.yaml
+          python build/compat.py build/out dl/rpcs3.json dl/pcsx2.yaml dl/xenia.jsonl dl/shadps4.jsonl dl/vita3k.jsonl
 
       - name: Assemble and check
         run: python build/assemble.py build/out

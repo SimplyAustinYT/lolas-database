@@ -107,7 +107,8 @@
   "MSX"
  ],
  "Microsoft MSX2+": [
-  "MSX2+"
+  "MSX2+",
+  "MSX"
  ],
  "Microsoft Xbox": [
   "Xbox",
@@ -167,11 +168,17 @@
  ],
  "NEC PC-8801": [
   "PC-8801",
-  "PC-8800 series"
+  "PC-8800 series",
+  "PC-8800",
+  "PC-88",
+  "NEC PC-8800 series"
  ],
  "NEC PC-9801": [
   "PC-9800 series",
-  "PC-9801"
+  "PC-9801",
+  "PC-9800",
+  "PC-98",
+  "NEC PC-9800 series"
  ],
  "PC Engine SuperGrafx": [
   "SuperGrafx",
@@ -461,5 +468,66 @@
  ],
  "Arduboy": [
   "Arduboy"
+ ],
+ "Pinball": [
+  "pinball machine",
+  "pinball",
+  "electronic pinball"
+ ],
+ "Sega CD 32X": [
+  "Sega CD 32X",
+  "Sega 32X"
+ ],
+ "Nintendo Game & Watch": [
+  "Game & Watch",
+  "Game and Watch"
+ ],
+ "Sinclair ZX-81": [
+  "ZX81",
+  "ZX-81",
+  "Sinclair ZX81"
+ ],
+ "Tandy TRS-80": [
+  "TRS-80",
+  "TRS-80 Model I"
+ ],
+ "Tiger Game.com": [
+  "Game.com"
+ ],
+ "Sega Model 1": [
+  "Sega Model 1"
+ ],
+ "Sega ST-V": [
+  "Sega Titan Video",
+  "ST-V"
+ ],
+ "Philips Videopac+": [
+  "Videopac+",
+  "Philips Videopac+ G7400"
+ ],
+ "Sony PSP Minis": [
+  "PlayStation Portable"
+ ],
+ "VTech V.Smile": [
+  "V.Smile"
+ ],
+ "VTech CreatiVision": [
+  "CreatiVision"
+ ],
+ "Tapwave Zodiac": [
+  "Zodiac"
+ ],
+ "Sega Dreamcast VMU": [
+  "Visual Memory Unit",
+  "VMU"
+ ],
+ "Sony PocketStation": [
+  "PocketStation"
+ ],
+ "Casio PV-1000": [
+  "PV-1000"
+ ],
+ "Philips VG 5000": [
+  "VG 5000"
  ]
 }

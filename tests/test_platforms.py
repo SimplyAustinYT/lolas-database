@@ -22,3 +22,9 @@ def test_maker_dropped_from_name():
     assert short_names("Apple II") == []           # "II" alone is too short to trust
     m, un = resolve(["Fairchild Channel F", "Casio Loopy"], {"Q1": ("Channel F", 40), "Q2": ("Loopy", 2)}, {})
     assert m["Fairchild Channel F"] == ["Q1"] and "Casio Loopy" in un   # 2 games: too few without an alias
+
+def test_wikidata_labels_with_slash_and_series():
+    from platforms import resolve
+    m, un = resolve(["Sega Genesis", "NEC PC-9801"], {"Q1": ("Sega Genesis/Mega Drive", 900), "Q2": ("NEC PC-9800 series", 200)},
+                    {"NEC PC-9801": ["PC-9800"]})
+    assert m == {"Sega Genesis": ["Q1"], "NEC PC-9801": ["Q2"]}

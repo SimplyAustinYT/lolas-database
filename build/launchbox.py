@@ -65,6 +65,8 @@ def match(xml_path, out):
             miss = collections.Counter()
             q, how = idx.by_name([name] + alts[lbid], plat, year, dev, miss), "alt"
         stats["games"] += 1; per_plat[plat]["games"] += 1
+        if q and miss.get("linked although Wikidata lists other platforms"):
+            how = "port"
         if q:
             links[lbid] = [q, how]; stats[how] += 1; per_plat[plat]["linked"] += 1
         else:
@@ -73,7 +75,8 @@ def match(xml_path, out):
     json.dump(links, open(f"{out}/lbdb.json", "w", encoding="utf-8"), separators=(",", ":"))
     lines = ["# LaunchBox link", "", f"LaunchBox games: {stats['games']:,}. Linked: {len(links):,} "
              f"({100 * len(links) / max(1, stats['games']):.0f}%) - by Wikipedia link {stats['wiki']:,}, "
-             f"by name {stats['name']:,}, by alternate name {stats['alt']:,}.", "",
+             f"by name {stats['name']:,}, by alternate name {stats['alt']:,}, "
+             f"as a port Wikidata does not list {stats['port']:,}.", "",
              "| LaunchBox platform | Games | Linked |", "|---|---|---|"]
     for p, c in sorted(per_plat.items(), key=lambda x: -x[1]["games"])[:120]:
         w = why_plat[p]

@@ -80,13 +80,16 @@ class Index:
             for k in keys(n):
                 if k not in lb_keys: lb_keys.append(k)
         reason = "no name found"
+        elsewhere = {}
         for tier in TIERS:
             hits, nameonly = {}, {}
             for k in (k for k in lb_keys if tier_of(k) == tier):
                 for g in self.keys.get(k, []):
                     gp = set(g.get("platforms", []))
                     if gp and not gp & qp:
-                        reason = max(reason, "name found, other platform", key=RANK.get); continue
+                        reason = max(reason, "name found, other platform", key=RANK.get)
+                        if tier == "": elsewhere[g["id"]] = (g, k)
+                        continue
                     yrs = self.years(g, qp)
                     if year and yrs and min(abs(year - y) for y in yrs) > 1:
                         reason = max(reason, "name found, year differs", key=RANK.get); continue
@@ -105,8 +108,21 @@ class Index:
                     return q
             elif len(nameonly) > 1:
                 reason = "several games, could not pick"
+        q = self.other_platform(elsewhere, year)
+        if q:
+            if why is not None: why["linked although Wikidata lists other platforms"] += 1
+            return q
         if why is not None: why[reason] += 1
         return None
+
+    def other_platform(self, elsewhere, year):
+        """Wikidata often misses a port (a Switch or C64 version). Accept the game anyway when the
+        name belongs to that one game only, the name is not a short common word, and the year is exact."""
+        if len(elsewhere) != 1 or not year: return None
+        q, (g, k) = next(iter(elsewhere.items()))
+        if len(self.keys.get(k, [])) != 1: return None
+        if len(k.split()) < 2 and len(k) < 8: return None
+        return q if year in self.years(g, set()) else None
 
     def pick(self, hits, year, qp, developer):
         if len(hits) == 1: return next(iter(hits))

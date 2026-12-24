@@ -33,8 +33,14 @@ def resolve(lb_names, wd_platforms, aliases, min_games=5):
     Returns {lb_name: [qids]} and the names left unmatched."""
     by_key = collections.defaultdict(list)
     for q, (label, n) in wd_platforms.items():
-        if label:
-            by_key[key(label)].append((n, q))
+        if not label: continue
+        forms = {label} | {part.strip() for part in label.split("/")}      # "Sega Genesis/Mega Drive"
+        for f in list(forms):
+            if f.endswith(" series"): forms.add(f[:-7])                     # "NEC PC-9800 series"
+        for f in list(forms):
+            forms.update(short_names(f))                                    # "NEC PC-8800" -> "PC-8800"
+        for f in forms:
+            if key(f) and (n, q) not in by_key[key(f)]: by_key[key(f)].append((n, q))
     out, unmatched = {}, []
     for lb in lb_names:
         qids = []

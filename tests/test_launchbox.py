@@ -90,3 +90,11 @@ def test_report_gives_reasons(tmp_path):
     games = [{"id": "Q30", "name": "Doom", "platforms": ["Q10677"], "released": {"Q10677": 1995}}]
     _, rep = run(tmp_path, g(1, "Doom", year=1993) + g(2, "Nothing Like It") + g(3, "Doom", "Amstrad GX4000"), games)
     assert "name found, other platform: 1" in rep and "no name found: 1" in rep and "platform not mapped: 1" in rep
+
+def test_port_wikidata_does_not_list(tmp_path):
+    games = [{"id": "Q40", "name": "Hollow Knight", "platforms": ["Q1406"], "released": {"Q1406": 2017, "": 2017}},
+             {"id": "Q41", "name": "Ghost", "platforms": ["Q1406"], "released": {"Q1406": 2018}}]
+    links, rep = run(tmp_path, g(1, "Hollow Knight", "Sony Playstation", 2017) + g(2, "Hollow Knight", "Sony Playstation", 2019)
+                     + g(3, "Ghost", "Sony Playstation", 2018), games)
+    assert links["1"] == ["Q40", "port"]
+    assert "2" not in links and "3" not in links      # wrong year; too short a name

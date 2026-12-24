@@ -15,3 +15,20 @@ def test_join_keeps_best_region(tmp_path):
     (tmp_path / "pcsx2.yaml").write_text("SLUS-20062:\n  name: Game\n  compat: 4\nSLES-50330:\n  name: Game\n  compat: 6\n")
     compat.main(str(tmp_path), None, str(tmp_path / "pcsx2.yaml"))
     assert json.load(open(tmp_path / "compat.json")) == {"Q1": {"pcsx2": "Perfect"}}
+
+def test_trackers(tmp_path):
+    import json as _j
+    import compat as c
+    p = tmp_path / "x.jsonl"
+    p.write_text("\n".join(_j.dumps(x) for x in [
+        {"title": "58410AF7 - Crazy Machines Elements", "labels": ["state-menus", "state-playable"]},
+        {"title": "4D5707D8 - Fursan Aqsa Game Demo Xbox 360", "labels": ["state-playable"]},
+        {"title": "no id here", "labels": ["state-playable"]},
+        {"title": "454109BE - NHL 14", "labels": []}]), encoding="utf-8")
+    assert c.tracker_statuses(str(p), "xenia") == [("58410AF7", "Crazy Machines Elements", "Playable")]
+    v = tmp_path / "v.jsonl"
+    v.write_text(_j.dumps({"title": "Hotline Miami [PCSG00601]", "labels": ["Playable", "audio missing"]}), encoding="utf-8")
+    assert c.tracker_statuses(str(v), "vita3k") == [("PCSG00601", "Hotline Miami", "Playable")]
+    s = tmp_path / "s.jsonl"
+    s.write_text(_j.dumps({"title": "CUSA00001 - The Last of Us Remastered", "labels": ["status-ingame"]}), encoding="utf-8")
+    assert c.tracker_statuses(str(s), "shadps4") == [("CUSA00001", "The Last of Us Remastered", "In-game")]
