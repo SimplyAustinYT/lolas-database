@@ -33,7 +33,12 @@ def post(url, data, headers=None, tries=5):
 
 def token(cid, secret):
     q = urllib.parse.urlencode({"client_id": cid, "client_secret": secret, "grant_type": "client_credentials"})
-    return post(f"{TOKEN}?{q}", "")["access_token"]
+    try:
+        return post(f"{TOKEN}?{q}", "")["access_token"]
+    except urllib.error.HTTPError as e:
+        why = e.read().decode("utf-8", "replace")[:200]
+        raise SystemExit(f"IGDB: Twitch refused the keys ({e.code}): {why} - check that IGDB_CLIENT_ID holds the "
+                         f"Client ID and IGDB_CLIENT_SECRET a current Client Secret (a new one replaces the old)")
 
 def scores_from(rows):
     """{slug: score record} from IGDB game rows."""
