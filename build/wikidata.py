@@ -42,14 +42,23 @@ def all_game_ids():
                  key=lambda q: int(q[1:]))
     return [q for q in ids if re.fullmatch(r"Q\d+", q)]
 
-def entities(qids, props="labels|aliases|claims|sitelinks"):
+def entities(qids, props="labels|aliases|claims|sitelinks", tries=12, sleep=time.sleep):
+    """Fetch up to 50 items. Wikidata answers 'maxlag' when its servers are busy:
+    that means wait and ask again (as its rules require), never give up the build."""
     url = API + "?" + urllib.parse.urlencode({
         "action": "wbgetentities", "ids": "|".join(qids), "props": props,
         "languages": LANGS, "sitefilter": "enwiki", "format": "json", "maxlag": "5"})
-    d = http(url)
-    if "error" in d:
-        raise RuntimeError(d["error"])
-    return d.get("entities", {})
+    for i in range(tries):
+        d = http(url)
+        err = d.get("error") if isinstance(d, dict) else {"code": "bad-response"}
+        if not err:
+            return d.get("entities", {})
+        if err.get("code") in ("maxlag", "ratelimited", "internal_api_error_DBQueryError", "bad-response"):
+            wait = max(5, float(err.get("lag", 5))) * min(4, i + 1)
+            sleep(min(120, wait))
+            continue
+        raise RuntimeError(err)
+    raise RuntimeError(f"Wikidata stayed busy for {tries} tries")
 
 # ---------- parsing (pure functions, unit-tested) ----------
 

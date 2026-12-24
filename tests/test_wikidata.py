@@ -73,3 +73,16 @@ def test_scores_one_per_outlet_platform_method_and_junk_dropped():
         claim(s("0,042%"), {"P447": [item("Q2")]})]}}
     sc = wd.parse_game(e)["scores"]
     assert sorted((x["score"], x.get("method")) for x in sc) == [(70.0, "Q_avg"), (90.0, "Q_pct")]
+
+def test_maxlag_waits_and_retries(monkeypatch):
+    answers = [{"error": {"code": "maxlag", "lag": 12}}, {"error": {"code": "maxlag", "lag": 3}}, {"entities": {"Q1": {}}}]
+    monkeypatch.setattr(wd, "http", lambda url: answers.pop(0))
+    waits = []
+    assert wd.entities(["Q1"], sleep=waits.append) == {"Q1": {}}
+    assert len(waits) == 2 and waits[0] >= 12
+
+def test_other_errors_still_raise(monkeypatch):
+    monkeypatch.setattr(wd, "http", lambda url: {"error": {"code": "no-such-entity"}})
+    import pytest
+    with pytest.raises(RuntimeError):
+        wd.entities(["Q1"], sleep=lambda s: None)
