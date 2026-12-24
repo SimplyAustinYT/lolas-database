@@ -153,7 +153,7 @@ def parse_game(ent):
         series.append({"id": q, **({"n": n} if n and len(n) <= 10 else {})})
     if series: rec["series"] = series
     for prop, key in (("P155", "follows"), ("P156", "followedBy"), ("P144", "basedOn")):
-        vals = [q for q in (_item(c["mainsnak"]) for c in _claims(ent, prop)) if q]
+        vals = [q for q in (_item(c["mainsnak"]) for c in _claims(ent, prop)) if q and q != ent.get("id")]   # Wikidata slips: a game "following" itself
         if vals: rec[key] = vals[:5]
 
     best = {}   # (outlet, platform, method) -> (rank, score dict): one score each
