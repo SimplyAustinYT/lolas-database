@@ -33,7 +33,7 @@ jobs:
       - uses: actions/setup-python@v6
         if: steps.guard.outputs.skip != '1'
         with: { python-version: "3.12" }
-      - run: python -m pip install -q pytest && python -m pytest -q tests
+      - run: python -m pip install -q pytest && python -m pytest -q tests/test_track.py   # only the tracker's tests: a database bug must not stop sampling
         if: steps.guard.outputs.skip != '1'
       - name: Refresh the Steam list from Wikidata (once a day)
         if: steps.guard.outputs.skip != '1'

@@ -11,6 +11,7 @@ def test_pcsx2():
     assert compat.pcsx2_statuses({"SLUS-20062": {"compat": 6}, "SLES-1": {"compat": 0}, "X": "y"}) == {"SLUS20062": "Perfect"}
 
 def test_join_keeps_best_region(tmp_path):
+    import pytest; pytest.importorskip("yaml")
     json.dump({"serials": {"SLUS-20062": "Q1", "SLES-50330": "Q1"}}, open(tmp_path / "dumps.json", "w"))
     (tmp_path / "pcsx2.yaml").write_text("SLUS-20062:\n  name: Game\n  compat: 4\nSLES-50330:\n  name: Game\n  compat: 6\n")
     compat.main(str(tmp_path), None, str(tmp_path / "pcsx2.yaml"))
