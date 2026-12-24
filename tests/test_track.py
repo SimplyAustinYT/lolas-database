@@ -45,6 +45,7 @@ def test_rollup_and_prune(tmp_path):
     dec = open(f"{root}/daily/steam/2026-12.csv").read()
     # 40 days later: raw pruned, December file untouched, new month started
     later = d1 + dt.timedelta(days=40)
+    os.makedirs(f"{root}/archived"); open(f"{root}/archived/2026-12", "w").close()
     track.append_raw(root, later, [("steam", "570", 50)])
     track.rollup(root, later.date())
     assert not os.path.exists(f"{root}/raw/2026-12-24")
@@ -75,3 +76,27 @@ def test_pick_covers_everything_over_time():
 def test_pick_respects_budget_when_all_busy():
     apps = list(range(50)); state = {"last": {str(a): 1000 for a in apps}}
     assert len(track.pick(apps, state, budget=20)) == 20
+
+def test_raw_kept_until_month_archived(tmp_path):
+    root = str(tmp_path)
+    d1 = dt.datetime(2026, 12, 2, 10, tzinfo=dt.timezone.utc)
+    track.append_raw(root, d1, [("steam", "570", 100)])
+    later = (d1 + dt.timedelta(days=40)).date()
+    track.rollup(root, later)
+    assert os.path.exists(f"{root}/raw/2026-12-02")          # not archived -> kept
+    os.makedirs(f"{root}/archived"); open(f"{root}/archived/2026-12", "w").close()
+    track.rollup(root, later)
+    assert not os.path.exists(f"{root}/raw/2026-12-02")      # archived -> pruned
+
+def test_archive_packs_finished_months_only(tmp_path):
+    import gzip, archive
+    root = str(tmp_path)
+    track.append_raw(root, dt.datetime(2026, 12, 31, 23, 17, tzinfo=dt.timezone.utc), [("steam", "570", 5), ("netplay", "A1B2C3D4", 1)])
+    track.append_raw(root, dt.datetime(2027, 1, 1, 0, 17, tzinfo=dt.timezone.utc), [("steam", "570", 6)])
+    assert archive.months_to_archive(root, dt.date(2027, 1, 2)) == ["2026-12"]
+    path, n = archive.pack(root, "2026-12", str(tmp_path / "out"))
+    rows = list(csv.reader(gzip.open(path, "rt")))
+    assert n == 2 and rows[0] == ["utc", "source", "key", "count"]
+    assert rows[1] == ["2026-12-31T23:17Z", "steam", "570", "5"]
+    os.makedirs(f"{root}/archived", exist_ok=True); open(f"{root}/archived/2026-12", "w").close()
+    assert archive.months_to_archive(root, dt.date(2027, 1, 2)) == []

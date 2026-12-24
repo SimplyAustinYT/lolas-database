@@ -1,0 +1,44 @@
+name: Archive player history
+on:
+  schedule:
+    - cron: "41 3 1-7 * *"   # daily during the first week of each month; does nothing if already archived
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: player-history
+  cancel-in-progress: false
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - name: Check out data branch
+        run: |
+          git fetch origin data
+          git worktree add store origin/data
+          git -C store checkout -B data
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.12" }
+      - name: Pack finished months
+        run: python players/archive.py store/data archive-out | tee months.txt
+      - name: Publish each month as a release, then mark it archived
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git -C store config user.name "lolas-database bot"
+          git -C store config user.email "actions@users.noreply.github.com"
+          while read -r month path rows; do
+            [ -z "$month" ] && continue
+            tag="history-$month"
+            gh release view "$tag" >/dev/null 2>&1 || \
+              gh release create "$tag" --title "Player history $month" \
+                --notes "Every hourly sample for $month ($rows rows): utc, source (steam / netplay), key (Steam app ID / game CRC), count. Data from Steam and the RetroArch netplay lobby - see CREDITS.md."
+            gh release upload "$tag" "$path" --clobber
+            gh release view "$tag" --json assets --jq '.assets[].name' | grep -qx "$(basename "$path")"
+            mkdir -p store/data/archived && date -u +%FT%TZ > "store/data/archived/$month"
+            git -C store add data/archived
+            git -C store commit -qm "Archived player history $month"
+          done < months.txt
+          for i in 1 2 3; do git -C store push origin data && break; git -C store pull --rebase origin data; done

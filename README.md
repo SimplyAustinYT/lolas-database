@@ -21,6 +21,9 @@ The **Player history** job runs hourly and saves to the `data` branch:
 
 - `data/raw/YYYY-MM-DD/HHMM.csv` - one file per run, kept 35 days
 - `data/daily/<source>/YYYY-MM.csv` - daily low / average / peak, kept for good
+- **Releases** `history-YYYY-MM` - every hourly sample for that month in one
+  compressed file, kept for good (made in the first days of the next month).
+  Raw files are only removed after their month's archive is safely published.
 
 Netplay rooms are counted by the game's CRC only. Room hosts can type any name, so
 names, user names and addresses are never stored.

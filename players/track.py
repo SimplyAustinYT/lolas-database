@@ -127,7 +127,9 @@ def rollup(root, today, days_back=2):
     cutoff = today - dt.timedelta(days=RAW_KEEP_DAYS)
     for folder in glob.glob(f"{root}/raw/*"):
         try:
-            if dt.date.fromisoformat(os.path.basename(folder)) < cutoff:
+            day = dt.date.fromisoformat(os.path.basename(folder))
+            # only remove a day once its month is safely archived (players/archive.py)
+            if day < cutoff and os.path.exists(f"{root}/archived/{day:%Y-%m}"):
                 for f in glob.glob(f"{folder}/*"): os.remove(f)
                 os.rmdir(folder)
         except ValueError:
