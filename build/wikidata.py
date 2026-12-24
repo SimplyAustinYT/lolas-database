@@ -42,7 +42,7 @@ def all_game_ids():
                  key=lambda q: int(q[1:]))
     return [q for q in ids if re.fullmatch(r"Q\d+", q)]
 
-def entities(qids, props="labels|aliases|claims|sitelinks", tries=12, sleep=time.sleep):
+def entities(qids, props="labels|aliases|claims|sitelinks", tries=40, sleep=time.sleep):
     """Fetch up to 50 items. Wikidata answers 'maxlag' when its servers are busy:
     that means wait and ask again (as its rules require), never give up the build."""
     url = API + "?" + urllib.parse.urlencode({
