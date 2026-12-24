@@ -40,11 +40,13 @@ def check(root, now):
     for f in runs:
         d, t = f.split("/")[-2], os.path.basename(f)[:2]
         stamps.add(f"{d}T{t}")
+    first = runs[0]
+    started = dt.datetime.fromisoformat(f"{first.split('/')[-2]}T{os.path.basename(first)[:2]}:00+00:00")
     gaps = []
     for h in range(1, 25):
         t = now - dt.timedelta(hours=h)
-        if t < when - dt.timedelta(days=60): break
-        if f"{t:%Y-%m-%dT%H}" not in stamps and t > dt.datetime.fromisoformat(runs[0].split('/')[-2] + "T00:00+00:00"):
+        if t < started: break                      # before tracking began
+        if f"{t:%Y-%m-%dT%H}" not in stamps:
             gaps.append(f"{t:%H}:00")
     if gaps: notes.append(f"hours with no sample in the last 24: {', '.join(sorted(gaps))}")
     if len(gaps) > 6: problems.append(f"{len(gaps)} missed hours in the last 24")
