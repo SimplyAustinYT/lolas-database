@@ -1,0 +1,7 @@
+__pycache__/
+.pytest_cache/
+store/
+# never commit anything exported from a user's own LaunchBox
+library*.json
+inputs/
+*.xml
