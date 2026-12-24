@@ -83,6 +83,8 @@ def write_helper(out, db):
     """lolas-helper.jsonl.gz: the same data for the LOLAS helper, one game per line so it can be read
     a game at a time (low memory). Line 1 holds everything that is not a game."""
     head = {k: v for k, v in db.items() if k != "games"}
+    game_ids = {g["id"] for g in db["games"]}
+    head["names"] = {q: n for q, n in db["names"].items() if q not in game_ids}   # platforms, companies, genres
     head["compatPlatforms"] = COMPAT_PLATFORMS
     head["games"] = len(db["games"])
     with gzip.open(f"{out}/lolas-helper.jsonl.gz", "wt", encoding="utf-8") as fh:
