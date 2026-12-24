@@ -1,0 +1,35 @@
+name: Build database
+on:
+  schedule:
+    - cron: "23 4 * * 1"     # every Monday
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: build-database
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.12" }
+      - run: python -m pip install -q pytest && python -m pytest -q tests
+      - name: Collect Wikidata
+        run: python build/wikidata.py build/out
+      - name: Assemble and check
+        run: python build/assemble.py build/out
+      - name: Data sweep
+        run: python build/audit.py build/out
+      - run: cat build/out/report.md build/out/audit.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="db-latest"
+          gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --title "LOLAS database (latest)" \
+            --notes "Latest weekly build. Download lolas-db.json.gz. Sources and licences: CREDITS.md."
+          gh release upload "$tag" build/out/lolas-db.json.gz build/out/report.md build/out/audit.md --clobber
+          gh release edit "$tag" --notes "Built $(date -u +%F). Download lolas-db.json.gz. Coverage: report.md. Sources and licences: CREDITS.md."
