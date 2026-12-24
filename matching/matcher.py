@@ -53,6 +53,17 @@ class Index:
         return self.wiki.get(t) if t else None
 
     @staticmethod
+    def year_ok(g, qp, year):
+        """Year within 1 of this platform's release. When Wikidata gives no year for this platform,
+        only a first-release year: a port can come out later, never earlier."""
+        if not year: return True
+        rel = g.get("released", {})
+        own = [y for p, y in rel.items() if p in qp]
+        if own: return min(abs(year - y) for y in own) <= 1
+        other = list(rel.values())
+        return not other or year >= min(other) - 1
+
+    @staticmethod
     def years(g, qp):
         return [y for p, y in g.get("released", {}).items() if not qp or p in qp or p == ""]
 
@@ -90,8 +101,7 @@ class Index:
                         reason = max(reason, "name found, other platform", key=RANK.get)
                         if tier == "": elsewhere[g["id"]] = (g, k)
                         continue
-                    yrs = self.years(g, qp)
-                    if year and yrs and min(abs(year - y) for y in yrs) > 1:
+                    if not self.year_ok(g, qp, year):
                         reason = max(reason, "name found, year differs", key=RANK.get); continue
                     (hits if gp else nameonly)[g["id"]] = g
             if tier == "main:":      # weakest keys: need an exact year
@@ -206,8 +216,7 @@ class Matcher:
         if not qp or not names: return None
         scored = []
         for g in self.platform_games(frozenset(qp)):
-            yrs = self.index.years(g, qp)
-            if year and yrs and min(abs(year - y) for y in yrs) > 1: continue
+            if not self.index.year_ok(g, qp, year): continue
             best = max(similarity(n, gn) for n in names for gn in [g["name"]] + g.get("names", [])[:10])
             if best >= self.FUZZY_MIN: scored.append((best, g["id"]))
         scored.sort(reverse=True)

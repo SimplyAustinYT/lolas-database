@@ -98,3 +98,12 @@ def test_port_wikidata_does_not_list(tmp_path):
                      + g(3, "Ghost", "Sony Playstation", 2018), games)
     assert links["1"] == ["Q40", "port"]
     assert "2" not in links and "3" not in links      # wrong year; too short a name
+
+def test_port_year_later_than_first_release(tmp_path):
+    games = [{"id": "Q50", "name": "Doom", "platforms": ["Q10677", "Q1406"], "released": {"": 1993}},
+             {"id": "Q51", "name": "Rayman", "platforms": ["Q10677"], "released": {"Q10677": 1995}}]
+    links, _ = run(tmp_path, g(1, "Doom", "Sony Playstation", 1995) + g(2, "Doom", "Windows", 1990)
+                   + g(3, "Rayman", "Sony Playstation", 1999), games)
+    assert links["1"][0] == "Q50"
+    assert "2" not in links            # before the first release: not this game
+    assert "3" not in links            # the platform's own year says 1995
