@@ -15,3 +15,10 @@ def test_resolve_with_aliases():
 def test_aliases_file_is_valid():
     al = platforms.load_aliases()
     assert len(al) > 80 and all(isinstance(v, list) and v for v in al.values())
+
+def test_maker_dropped_from_name():
+    from platforms import resolve, short_names
+    assert short_names("Fairchild Channel F")[0] == "Channel F"
+    assert short_names("Apple II") == []           # "II" alone is too short to trust
+    m, un = resolve(["Fairchild Channel F", "Casio Loopy"], {"Q1": ("Channel F", 40), "Q2": ("Loopy", 2)}, {})
+    assert m["Fairchild Channel F"] == ["Q1"] and "Casio Loopy" in un   # 2 games: too few without an alias

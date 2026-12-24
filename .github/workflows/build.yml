@@ -83,8 +83,8 @@ jobs:
       - name: Summary
         if: always()
         run: |
-          for f in report lbdb_report dumps_report compat_report audit; do
-            [ -f build/out/$f.md ] && cat build/out/$f.md >> "$GITHUB_STEP_SUMMARY" && echo >> "$GITHUB_STEP_SUMMARY"
+          for f in report platforms_report lbdb_report dumps_report compat_report audit; do
+            [ -f build/out/$f.md ] && tee -a "$GITHUB_STEP_SUMMARY" < build/out/$f.md && echo >> "$GITHUB_STEP_SUMMARY"
           done
           ls -la build/out
       - name: Publish
@@ -95,6 +95,6 @@ jobs:
           gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --title "LOLAS database (latest)" \
             --notes "Latest weekly build."
           files="build/out/lolas-db.json.gz build/out/report.md build/out/audit.md"
-          for f in lbdb_report dumps_report compat_report; do [ -f build/out/$f.md ] && files="$files build/out/$f.md"; done
+          for f in platforms_report lbdb_report dumps_report compat_report; do [ -f build/out/$f.md ] && files="$files build/out/$f.md"; done
           gh release upload "$tag" $files --clobber
           gh release edit "$tag" --notes "Built $(date -u +%F). Download lolas-db.json.gz. Reports: report.md, audit.md and the per-source reports. Sources and licences: CREDITS.md."

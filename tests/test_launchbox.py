@@ -40,3 +40,53 @@ def test_platform_list(tmp_path):
     (tmp_path / "Metadata.xml").write_text(XML, encoding="utf-8")
     lb.platforms(str(tmp_path / "Metadata.xml"), str(tmp_path / "p.txt"))
     assert (tmp_path / "p.txt").read_text().strip() == "Sony Playstation"
+
+def run(tmp_path, xml_games, games, ents=None):
+    xml = '<?xml version="1.0" encoding="utf-8"?><LaunchBox>' + xml_games + "</LaunchBox>"
+    (tmp_path / "Metadata.xml").write_text(xml, encoding="utf-8")
+    with open(tmp_path / "games.jsonl", "w") as fh:
+        for g in games: fh.write(json.dumps(g) + "\n")
+    json.dump(ents or {}, open(tmp_path / "entities.json", "w"))
+    json.dump({"launchbox": {"Windows": ["Q1406"], "Sony Playstation": ["Q10677"]}}, open(tmp_path / "platforms.json", "w"))
+    lb.match(str(tmp_path / "Metadata.xml"), str(tmp_path))
+    return json.load(open(tmp_path / "lbdb.json")), (tmp_path / "lbdb_report.md").read_text()
+
+def g(lbid, name, plat="Windows", year=None, dev=None):
+    return (f"<Game><Name>{name}</Name><DatabaseID>{lbid}</DatabaseID><Platform>{plat}</Platform>"
+            + (f"<ReleaseYear>{year}</ReleaseYear>" if year else "") + (f"<Developer>{dev}</Developer>" if dev else "") + "</Game>")
+
+def test_developer_breaks_a_tie(tmp_path):
+    games = [{"id": "Q10", "name": "Escape", "platforms": ["Q1406"], "released": {"Q1406": 2020}, "dev": ["Q90"]},
+             {"id": "Q11", "name": "Escape", "platforms": ["Q1406"], "released": {"Q1406": 2020}, "dev": ["Q91"]}]
+    links, _ = run(tmp_path, g(1, "Escape", year=2020, dev="Blue Fox Games Ltd."), games,
+                   {"Q90": "Red Owl Studios", "Q91": "Blue Fox"})
+    assert links["1"][0] == "Q11"
+
+def test_same_developer_name_noise_does_not_pick(tmp_path):
+    games = [{"id": "Q10", "name": "Escape", "platforms": ["Q1406"], "dev": ["Q90"]},
+             {"id": "Q11", "name": "Escape", "platforms": ["Q1406"], "dev": ["Q91"]}]
+    links, rep = run(tmp_path, g(1, "Escape", dev="Games Studio Inc"), games, {"Q90": "Owl Games", "Q91": "Fox Games"})
+    assert "1" not in links and "several games, could not pick: 1" in rep
+
+def test_roman_numbers_tier(tmp_path):
+    games = [{"id": "Q7", "name": "Final Fantasy VII", "platforms": ["Q10677"], "released": {"Q10677": 1997}}]
+    links, _ = run(tmp_path, g(1, "Final Fantasy 7", "Sony Playstation", 1997), games)
+    assert links["1"][0] == "Q7"
+
+def test_subtitle_needs_exact_year(tmp_path):
+    games = [{"id": "Q8", "name": "Metal Gear Solid: Special Missions", "platforms": ["Q10677"], "released": {"Q10677": 1999}}]
+    links, _ = run(tmp_path, g(1, "Metal Gear Solid", "Sony Playstation", 1998) + g(2, "Special Missions? no", "Sony Playstation"), games)
+    assert "1" not in links      # "main:" key with a different year: no guess
+
+def test_game_with_no_platform_only_if_name_is_unique(tmp_path):
+    games = [{"id": "Q20", "name": "Zork Quest Deluxe", "released": {"": 1999}},
+             {"id": "Q21", "name": "Ghost", "released": {"": 2001}},
+             {"id": "Q22", "name": "Ghost", "platforms": ["Q10677"]}]
+    links, _ = run(tmp_path, g(1, "Zork Quest Deluxe", year=1999) + g(2, "Ghost", year=2001), games)
+    assert links["1"][0] == "Q20"
+    assert "2" not in links
+
+def test_report_gives_reasons(tmp_path):
+    games = [{"id": "Q30", "name": "Doom", "platforms": ["Q10677"], "released": {"Q10677": 1995}}]
+    _, rep = run(tmp_path, g(1, "Doom", year=1993) + g(2, "Nothing Like It") + g(3, "Doom", "Amstrad GX4000"), games)
+    assert "name found, other platform: 1" in rep and "no name found: 1" in rep and "platform not mapped: 1" in rep

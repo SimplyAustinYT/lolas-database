@@ -18,20 +18,34 @@ def load_aliases():
     d.pop("_about", None)
     return d
 
+def short_names(lb):
+    """'Fairchild Channel F' -> 'Channel F': LaunchBox puts the maker first, Wikidata often doesn't."""
+    w = lb.split()
+    out = []
+    for cut in (1, 2):
+        rest = " ".join(w[cut:])
+        if len(w) > cut and len(key(rest).replace(" ", "")) >= 3 and not key(rest).isdigit():
+            out.append(rest)
+    return out
+
 def resolve(lb_names, wd_platforms, aliases, min_games=5):
     """lb_names: LaunchBox platform names. wd_platforms: {qid: (label, game_count)}.
     Returns {lb_name: [qids]} and the names left unmatched."""
     by_key = collections.defaultdict(list)
     for q, (label, n) in wd_platforms.items():
-        if n >= min_games and label:
+        if label:
             by_key[key(label)].append((n, q))
     out, unmatched = {}, []
     for lb in lb_names:
-        cands = [lb] + aliases.get(lb, [])
         qids = []
-        for c in cands:
+        for c in [lb] + aliases.get(lb, []):          # named exactly: any size of platform
             for n, q in sorted(by_key.get(key(c), []), reverse=True):
-                if q not in qids: qids.append(q)
+                if q not in qids and n >= 1: qids.append(q)
+        if not qids:                                  # maker dropped: needs a few games to trust
+            for c in short_names(lb):
+                for n, q in sorted(by_key.get(key(c), []), reverse=True):
+                    if q not in qids and n >= min_games: qids.append(q)
+                if qids: break
         if qids: out[lb] = qids
         else: unmatched.append(lb)
     return out, unmatched
@@ -50,6 +64,12 @@ def main(out="build/out", lb_file=None):
     mapping, unmatched = resolve(lb_names, wd, aliases)
     json.dump({"launchbox": mapping, "wikidata": {q: names.get(q, q) for q in counts if counts[q] >= 5},
                "unmatched": unmatched}, open(f"{out}/platforms.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    rep = ["# Platform map", "", f"LaunchBox platforms matched: {len(mapping)}. Unmatched: {len(unmatched)}.", "",
+           "## Unmatched (add to matching/platform_aliases.json if Wikidata has them under another name)", ""]
+    rep += [f"- {u}" for u in unmatched]
+    rep += ["", "## Matched", "", "| LaunchBox | Wikidata |", "|---|---|"]
+    rep += [f"| {lb} | {', '.join(f'{names.get(q, q)} ({q}, {counts[q]:,})' for q in qs)} |" for lb, qs in sorted(mapping.items())]
+    open(f"{out}/platforms_report.md", "w", encoding="utf-8").write("\n".join(rep) + "\n")
     print(f"{len(mapping)} LaunchBox platforms matched, {len(unmatched)} unmatched: {', '.join(unmatched[:40])}")
 
 if __name__ == "__main__":
