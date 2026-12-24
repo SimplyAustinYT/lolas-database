@@ -16,10 +16,11 @@ HERE = os.path.dirname(__file__)
 # LaunchBox platforms that hold arcade games of every board (Wikidata files most arcade games under
 # their board - CPS-2, Model 2, System 16... - not under "arcade")
 ARCADE_LIKE = ("Arcade", "MAME", "FBneo", "FinalBurn Neo", "Arcade (MAME)")
-BOARDS_SPARQL = """SELECT DISTINCT ?b WHERE { ?b wdt:P31/wdt:P279* wd:Q631229 . }"""   # arcade system board
+BOARDS_SPARQL = """SELECT DISTINCT ?b ?bLabel WHERE { ?b wdt:P31/wdt:P279* wd:Q631229 .
+  SERVICE wikibase:label { bd:serviceParam wikibase:language "en". } }"""   # arcade system board
 
 def arcade_boards():
-    """Wikidata items that are arcade system boards (or empty if Wikidata can't be reached)."""
+    """Wikidata items that are arcade system boards, {qid: English label} (empty if Wikidata can't be reached)."""
     import urllib.parse, urllib.request
     url = "https://query.wikidata.org/sparql?" + urllib.parse.urlencode({"query": BOARDS_SPARQL, "format": "json"})
     req = urllib.request.Request(url, headers={"User-Agent": "LOLAS-database/0.2 (https://github.com/SimplyAustinYT/lolas-database)",
@@ -27,7 +28,8 @@ def arcade_boards():
     for i in range(4):
         try:
             d = json.load(urllib.request.urlopen(req, timeout=120))
-            return {b["b"]["value"].rsplit("/", 1)[-1] for b in d["results"]["bindings"]}
+            return {b["b"]["value"].rsplit("/", 1)[-1]: b.get("bLabel", {}).get("value", "")
+                    for b in d["results"]["bindings"]}
         except Exception as e:
             print("arcade boards query failed:", e)
     return set()
@@ -39,6 +41,19 @@ def add_arcade(mapping, boards, counts, min_games=1):
         if lb in mapping or lb == "Arcade":
             have = mapping.setdefault(lb, [])
             have += [q for q in extra if q not in have]
+    return mapping
+
+def add_board_platforms(mapping, unmatched, boards, aliases):
+    """A LaunchBox platform named after one board (Sega Model 2, Sega Hikaru) that no Wikidata game lists
+    gets that board plus everything the Arcade platform matches: Wikidata files most such games under arcade."""
+    by_label = collections.defaultdict(list)
+    for q, label in (boards.items() if isinstance(boards, dict) else []):
+        if label and not label.startswith("Q"): by_label[key(label)].append(q)
+    arcade = mapping.get("Arcade", [])
+    for lb in unmatched:
+        hits = [q for c in [lb] + aliases.get(lb, []) + short_names(lb) for q in by_label.get(key(c), [])]
+        if hits and arcade:
+            mapping[lb] = list(dict.fromkeys(hits + arcade))
     return mapping
 
 def load_aliases():
@@ -98,6 +113,7 @@ def main(out="build/out", lb_file=None):
     mapping, unmatched = resolve(lb_names, wd, aliases)
     boards = arcade_boards()
     mapping = add_arcade(mapping, boards, counts)
+    mapping = add_board_platforms(mapping, unmatched, boards, aliases)
     unmatched = [u for u in unmatched if u not in mapping]
     print(f"arcade boards: {len(boards):,} on Wikidata, {sum(1 for b in boards if counts.get(b)):,} with games")
     json.dump({"launchbox": mapping, "wikidata": {q: names.get(q, q) for q in counts if counts[q] >= 5},

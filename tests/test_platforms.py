@@ -34,3 +34,12 @@ def test_arcade_boards_join_arcade():
     m = add_arcade({"Arcade": ["Q192851"], "Sony Playstation": ["Q10677"]}, {"Q1", "Q2", "Q3"}, {"Q1": 50, "Q2": 3, "Q192851": 2000})
     assert m["Arcade"] == ["Q192851", "Q1", "Q2"]           # Q3 has no games
     assert m["Sony Playstation"] == ["Q10677"]
+
+
+def test_board_named_platform_gets_board_and_arcade():
+    P = platforms
+    mapping = {"Arcade": ["Q192851", "Q1369174"]}
+    boards = {"Q1188468": "Sega Model 2", "Q1369174": "Sega NAOMI", "Q99": ""}
+    out = P.add_board_platforms(mapping, ["Sega Model 2", "Casio Loopy"], boards, {})
+    assert out["Sega Model 2"] == ["Q1188468", "Q192851", "Q1369174"]
+    assert "Casio Loopy" not in out
