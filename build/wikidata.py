@@ -12,7 +12,8 @@ import concurrent.futures as cf, json, os, re, sys, time, urllib.parse, urllib.r
 UA = "LOLAS-database/0.2 (https://github.com/SimplyAustinYT/lolas-database)"
 API = "https://www.wikidata.org/w/api.php"
 SPARQL = "https://query.wikidata.org/sparql"
-LANGS = "en|ja|de|fr|es|it|pt|nl|sv|pl|ru|ko|zh|en-gb"
+LANGS = "en|mul|en-gb|ja|de|fr|es|it|pt|nl|sv|pl|ru|ko|zh"
+MIN_SCORE = 5   # below this a score is almost always a data error (0/100, "0,042%")
 
 IDS = {  # property -> key in record["ids"]
     "P1733": "steam", "P2725": "gog", "P6337": "pcgw", "P2816": "hltb", "P1933": "moby",
@@ -51,6 +52,15 @@ def entities(qids, props="labels|aliases|claims|sitelinks"):
     return d.get("entities", {})
 
 # ---------- parsing (pure functions, unit-tested) ----------
+
+def pick_label(labels):
+    """English first, then Wikidata's multilingual default ('mul'), then British English, then anything."""
+    for lang in ("en", "mul", "en-gb"):
+        v = (labels or {}).get(lang, {}).get("value")
+        if v: return v
+    for v in (labels or {}).values():
+        if v.get("value"): return v["value"]
+    return None
 
 def _item(snak):
     v = (snak.get("datavalue") or {}).get("value")
@@ -92,7 +102,7 @@ def parse_game(ent):
     if ent.get("missing") is not None or "claims" not in ent: return None
     rec = {"id": ent["id"]}
     labels = ent.get("labels", {})
-    name = (labels.get("en") or labels.get("en-gb") or next(iter(labels.values()), {})).get("value")
+    name = pick_label(labels)
     if not name: return None
     rec["name"] = name
     names = {name}
@@ -137,12 +147,12 @@ def parse_game(ent):
         vals = [q for q in (_item(c["mainsnak"]) for c in _claims(ent, prop)) if q]
         if vals: rec[key] = vals[:5]
 
-    scores = []
+    best = {}   # (outlet, platform, method) -> (rank, score dict): one score each
     for c in _claims(ent, "P444"):
         raw = _string(c["mainsnak"])
         val = score_to_100(raw)
         by = next((q for q in (_item(s) for s in _quals(c, "P447")) if q), None)
-        if val is None or not by: continue
+        if val is None or not by or val < MIN_SCORE: continue
         plat = next((q for q in (_item(s) for s in _quals(c, "P400")) if q), None)
         method = next((q for q in (_item(s) for s in _quals(c, "P459")) if q), None)
         count = next((_string(s) for s in _quals(c, "P7887")), None)
@@ -150,8 +160,11 @@ def parse_game(ent):
         if plat: s["platform"] = plat
         if method: s["method"] = method
         if count and count.isdigit(): s["reviews"] = int(count)
-        scores.append(s)
-    if scores: rec["scores"] = scores
+        k = (by, plat, method)
+        rank = (c.get("rank") == "preferred", "reviews" in s)
+        if k not in best or rank > best[k][0]:
+            best[k] = (rank, s)
+    if best: rec["scores"] = [v[1] for v in best.values()]
 
     for prop, key in (("P166", "awards"), ("P1411", "nominations")):
         vals = []
@@ -205,8 +218,7 @@ def main(out="build/out"):
     with cf.ThreadPoolExecutor(4) as ex:
         for ents in ex.map(lambda b: entities(b, "labels"), list(batches(ref_list))):
             for q, e in ents.items():
-                l = e.get("labels", {})
-                v = (l.get("en") or l.get("en-gb") or next(iter(l.values()), {})).get("value")
+                v = pick_label(e.get("labels", {}))
                 if v: names[q] = v
     json.dump(names, open(f"{out}/entities.json", "w", encoding="utf-8"), ensure_ascii=False)
     print(f"done: {n} games, {len(names)} named entities, {time.time() - t0:.0f}s")

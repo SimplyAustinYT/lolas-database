@@ -58,3 +58,18 @@ def test_missing_or_unnamed_skipped():
 def test_referenced_collects_everything():
     refs = wd.referenced(wd.parse_game(ENT))
     assert {"Q10677", "Q200912", "Q45700", "Q116436", "Q150248", "Q98", "Q500"} <= refs
+
+def test_mul_label_used_when_no_english():
+    e = {"id": "Q19610114", "labels": {"mul": {"value": "Nintendo Switch"}, "ko": {"value": "닌텐도 스위치"}}, "claims": {}}
+    assert wd.parse_game(e)["name"] == "Nintendo Switch"
+    assert wd.pick_label({"ko": {"value": "x"}}) == "x" and wd.pick_label({}) is None
+
+def test_scores_one_per_outlet_platform_method_and_junk_dropped():
+    e = {"id": "Q9", "labels": {"en": {"value": "G"}}, "claims": {"P444": [
+        claim(s("80/100"), {"P447": [item("Q21039459")], "P459": [item("Q_avg")]}),
+        claim(s("90%"), {"P447": [item("Q21039459")], "P459": [item("Q_pct")]}),
+        claim(s("70/100"), {"P447": [item("Q21039459")], "P459": [item("Q_avg")]}, rank="preferred"),
+        claim(s("0/100"), {"P447": [item("Q150248")]}),
+        claim(s("0,042%"), {"P447": [item("Q2")]})]}}
+    sc = wd.parse_game(e)["scores"]
+    assert sorted((x["score"], x.get("method")) for x in sc) == [(70.0, "Q_avg"), (90.0, "Q_pct")]

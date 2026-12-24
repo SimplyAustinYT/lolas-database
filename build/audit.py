@@ -37,8 +37,8 @@ def audit(db):
     # 2. same outlet scoring the same game more than once on one platform
     dupes = []
     for g in games:
-        seen = collections.Counter((s["by"], s.get("platform")) for s in g.get("scores", []))
-        for (by, p), c in seen.items():
+        seen = collections.Counter((s["by"], s.get("platform"), s.get("method")) for s in g.get("scores", []))
+        for (by, p, _m), c in seen.items():
             if c > 1: dupes.append(f"{g['name']} ({g['id']}): {names.get(by, by)} x{c} on {names.get(p, p or 'any platform')}")
     section("Duplicate scores (same outlet, same platform)", dupes,
             note="The matcher should pick one: prefer the one with a review count, else the highest-ranked claim.")
@@ -75,7 +75,7 @@ def audit(db):
     no_plat = [g for g in games if not g.get("platforms")]
     self_ref = [f"{g['name']} ({g['id']})" for g in games if g["id"] in g.get("follows", []) + g.get("followedBy", [])]
     missing_names = sorted({q for g in games for k in ("platforms", "dev", "pub") for q in g.get(k, []) if q not in names})
-    bad_ordinal = [f"{g['name']} ({g['id']}): '{s['n']}'" for g in games for s in g.get("series", []) if "n" in s and not s["n"].replace(".", "").isdigit()]
+    bad_ordinal = [f"{g['name']} ({g['id']}): '{s['n']}'" for g in games for s in g.get("series", []) if "n" in s and not s["n"].replace(".", "").isalnum()]
     long_names = [f"{g['id']}: {len(g['names'])} names" for g in games if len(g.get("names", [])) > 60]
     empty_keys = [f"{g['name']} ({g['id']})" for g in games if not g.get("keys")]
     section("Games with no platform", [f"{g['name']} ({g['id']})" for g in no_plat], limit=5)

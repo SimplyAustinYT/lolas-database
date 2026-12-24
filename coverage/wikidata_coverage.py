@@ -45,7 +45,9 @@ def main():
     plats = query("""SELECT ?pl ?plLabel ?n WHERE {
         { SELECT ?pl (COUNT(DISTINCT ?g) AS ?n) WHERE { ?g wdt:P31 wd:Q7889; wdt:P400 ?pl . }
           GROUP BY ?pl ORDER BY DESC(?n) LIMIT 60 }
-        OPTIONAL { ?pl rdfs:label ?plLabel . FILTER(LANG(?plLabel) = "en") } }
+        OPTIONAL { ?pl rdfs:label ?en . FILTER(LANG(?en) = "en") }
+        OPTIONAL { ?pl rdfs:label ?mul . FILTER(LANG(?mul) = "mul") }
+        BIND(COALESCE(?en, ?mul) AS ?plLabel) }
         ORDER BY DESC(?n)""")
     lines += ["", "## Games per platform (top 60)", "", "| Platform | Games |", "|---|---|"]
     for b in plats:
