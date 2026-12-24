@@ -1,0 +1,93 @@
+name: Alert
+# Opens one GitHub issue, "LOLAS database needs attention", when a job fails or the hourly data goes
+# stale, and closes it again by itself once things work. GitHub then tells the owner by email and in
+# the GitHub phone app, even for runs the keeper started itself, whose failure emails go nowhere.
+on:
+  workflow_run:
+    workflows: [Build database, Player history, Player history keeper, Health check, Archive player history]
+    types: [completed]
+  schedule:
+    - cron: "23 */3 * * *"   # watchdog: also catches every job stopping at once
+  workflow_dispatch:
+    inputs:
+      test:
+        description: "Send a test alert (closes itself at the next healthy check)"
+        type: boolean
+        default: false
+permissions:
+  contents: read
+  issues: write
+  actions: read
+concurrency:
+  group: alert
+  cancel-in-progress: false
+jobs:
+  alert:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.12" }
+      - name: Decide
+        id: decide
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          RUN_NAME: ${{ github.event.workflow_run.name }}
+          RUN_CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+          RUN_URL: ${{ github.event.workflow_run.html_url }}
+          TEST: ${{ inputs.test }}
+        run: |
+          problems=""; healthy=0
+          if [ "$TEST" = "true" ]; then
+            { echo "healthy=0"; echo "problems<<EOF"; echo "Test alert, sent on purpose to check that you get notified. Nothing is wrong."; echo "EOF"; } >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ "$EVENT" = "workflow_run" ]; then
+            case "$RUN_CONCLUSION" in
+              failure|timed_out|startup_failure) problems="**$RUN_NAME** failed: $RUN_URL" ;;
+              success) [ "$RUN_NAME" = "Health check" ] && healthy=1 ;;
+            esac
+          else
+            # watchdog: fresh samples and a recent database, whatever started (or didn't start) the jobs
+            git fetch -q origin data && git worktree add -q store origin/data
+            if python players/health.py store/data > health.txt; then healthy=1
+            else problems="The hourly health check fails:"$'\n\n'"$(cat health.txt)"; fi
+            built=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/db-latest" -q '[.assets[]|select(.name=="lolas-db.jsonl.gz")|.updated_at][0]' || echo "")
+            if [ -z "$built" ]; then problems="$problems"$'\n\n'"The database file lolas-db.jsonl.gz is missing from the db-latest release."
+            else
+              age=$(( ( $(date +%s) - $(date -d "$built" +%s) ) / 86400 ))
+              if [ $age -gt 8 ]; then healthy=0; problems="$problems"$'\n\n'"The database was last built $age days ago (weekly build is overdue)."; fi
+            fi
+            running=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/keeper.yml/runs?status=in_progress" -q '.total_count' || echo 1)
+            queued=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/keeper.yml/runs?status=queued" -q '.total_count' || echo 0)
+            if [ "$running" = "0" ] && [ "$queued" = "0" ]; then
+              healthy=0; problems="$problems"$'\n\n'"The player history keeper is not running (it may have been disabled or failed to restart itself)."
+            fi
+          fi
+          { echo "healthy=$healthy"; echo "problems<<EOF"; echo "$problems"; echo "EOF"; } >> "$GITHUB_OUTPUT"
+      - name: Open or update the alert issue
+        if: steps.decide.outputs.problems != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PROBLEMS: ${{ steps.decide.outputs.problems }}
+        run: |
+          title="LOLAS database needs attention"
+          n=$(gh issue list -R "$GITHUB_REPOSITORY" --state open --search "\"$title\" in:title" --json number -q '.[0].number')
+          body="$(date -u '+%Y-%m-%d %H:%MZ'): $PROBLEMS"
+          if [ -z "$n" ]; then
+            gh issue create -R "$GITHUB_REPOSITORY" --title "$title" \
+              --body "@SimplyAustinYT something in the LOLAS database automation stopped working."$'\n\n'"$body"$'\n\n'"This issue closes by itself once the health check passes again."
+          else
+            gh issue comment "$n" -R "$GITHUB_REPOSITORY" --body "$body"
+          fi
+      - name: Close the alert once healthy
+        if: steps.decide.outputs.problems == '' && steps.decide.outputs.healthy == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          title="LOLAS database needs attention"
+          for n in $(gh issue list -R "$GITHUB_REPOSITORY" --state open --search "\"$title\" in:title" --json number -q '.[].number'); do
+            gh issue close "$n" -R "$GITHUB_REPOSITORY" --comment "Working again at $(date -u '+%Y-%m-%d %H:%MZ'): the health check passes."
+          done
