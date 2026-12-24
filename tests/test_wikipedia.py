@@ -57,3 +57,14 @@ def test_wikitexts_follows_continue():
                                     {"title": "B (game)", "revisions": [{"slots": {"main": {"content": "text B"}}}]}]}}
     out = W.wikitexts(["A", "B"], fetch=fake)
     assert out == {"A": "text A", "B": "text B"} and len(calls) == 2
+
+
+def test_box_after_comment_and_second_box_and_prose():
+    t1 = "==Reception==\n{{Video game reviews\n<!-- Aggregators -->\n| MC = (GC) 51/100<ref name=MCGC /><br />(Xbox) 49/100\n}}"
+    sc = w.parse_scores(t1, ["Q182172", "Q132020"], {"Q182172": "GameCube", "Q132020": "Xbox"})
+    assert [s["score"] for s in sc] == [51.0, 49.0] and sc[0]["platform"] == "Q182172"
+    t2 = "{{Video game reviews\n| SNES = true\n| Edge_SNES = 8/10\n}}\n===Retrospective===\n{{Video game reviews\n| MC = GBA: 92/100\n}}"
+    assert w.parse_scores(t2, [], {})[0]["score"] == 92.0
+    t3 = "It holds a [[Metacritic]] score of 80 based on 51 critic reviews."
+    assert w.parse_scores(t3, [], {}) == [{"by": w.OUTLETS["mc"], "score": 80.0, "raw": "80/100", "src": "wikipedia"}]
+    assert w.parse_scores("Metacritic score of 80 ... a Metacritic score of 72", [], {}) == []

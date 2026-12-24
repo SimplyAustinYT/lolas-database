@@ -16,7 +16,7 @@ API = "https://en.wikipedia.org/w/api.php"
 UA = "LOLAS-database/0.2 (https://github.com/SimplyAustinYT/lolas-database)"
 OUTLETS = {"mc": "Q150248", "gr": "Q3100484"}          # Metacritic, GameRankings
 TEMPLATES = re.compile(r"\{\{\s*(video game reviews|vg reviews|vgreviews|video game multiple console reviews|"
-                       r"vg multiple console reviews|vgrtable)\s*[|}]", re.I)
+                       r"vg multiple console reviews|vgrtable)\s*(?:<!--.*?-->\s*)*[|}]", re.I | re.S)   # "<!-- Aggregators -->" often comes first
 
 # Abbreviations used in the boxes -> words that appear in the platform's Wikidata name
 PLATFORM_WORDS = {
@@ -47,19 +47,39 @@ def http(url, tries=6):
 
 # ---------- parsing (pure functions, unit-tested) ----------
 
+def review_boxes(wikitext):
+    """The body of every review box, braces balanced (an article can have one per release or era)."""
+    out, pos = [], 0
+    text = wikitext or ""
+    while True:
+        m = TEMPLATES.search(text, pos)
+        if not m: return out
+        i, depth, end = m.start(), 0, None
+        while i < len(text):
+            if text.startswith("{{", i): depth += 1; i += 2; continue
+            if text.startswith("}}", i):
+                depth -= 1; i += 2
+                if depth == 0: end = i; break
+                continue
+            i += 1
+        if end is None: return out
+        out.append(text[m.start() + 2:end - 2]); pos = end
+
 def review_box(wikitext):
-    """The body of the first review box, braces balanced, or None."""
-    m = TEMPLATES.search(wikitext or "")
-    if not m: return None
-    i, depth = m.start(), 0
-    while i < len(wikitext):
-        if wikitext.startswith("{{", i): depth += 1; i += 2; continue
-        if wikitext.startswith("}}", i):
-            depth -= 1; i += 2
-            if depth == 0: return wikitext[m.start() + 2:i - 2]
-            continue
-        i += 1
-    return None
+    """The body of the first review box, or None."""
+    boxes = review_boxes(wikitext)
+    return boxes[0] if boxes else None
+
+PROSE_MC = re.compile(r"\[?\[?Metacritic\]?\]?(?:'s)?\s+(?:aggregate\s+|weighted\s+average\s+|average\s+)?(?:score|rating)\s+of\s+(\d{1,3})(?![.,]?\d)(?!\s*(?:/|out of)\s*10\b)", re.I)
+
+def prose_scores(wikitext):
+    """"It holds a Metacritic score of 80 based on 51 critic reviews": one score, no platform, from the article text
+    (only used when the article has no review box score). Several different numbers in the prose: none is trusted."""
+    nums = {int(m.group(1)) for m in PROSE_MC.finditer(re.sub(r"<!--.*?-->", "", wikitext or "", flags=re.S))}
+    nums = {n for n in nums if 10 <= n <= 100}
+    if len(nums) != 1: return []
+    n = nums.pop()
+    return [(None, float(n), f"{n}/100")]
 
 def params(body):
     """Top-level |name=value pairs of a template body (nested templates and links kept whole)."""
@@ -88,16 +108,17 @@ def clean(v):
     v = re.sub(r"'''?", "", v)
     return v
 
-SCORE = re.compile(r"(?:^|[\s,;])(?:([A-Za-z0-9 .+/\-]{1,20}?)\s*:\s*)?(\d{1,3}(?:\.\d{1,2})?)\s*(%|/\s*100)", re.M)
+SCORE = re.compile(r"(?:^|[\s,;])(?:\(([A-Za-z0-9 .+/&\-]{1,20})\)\s*:?\s*|([A-Za-z0-9 .+/\-]{1,20}?)\s*:\s*)?"     # "(GC) 51/100" or "GC: 51/100"
+                   r"(\d{1,3}(?:\.\d{1,2})?)\s*(%|/\s*100)", re.M)
 
 def scores_in(value):
     """[(platform abbreviation or None, score 0-100, raw)] from one MC/GR field."""
     out = []
     for line in re.split(r"<br\s*/?>|\n|\{\{\s*(?:br|nbsp)\s*\}\}", clean(value), flags=re.I):
         for m in SCORE.finditer(line):
-            plat, num, unit = m.group(1), float(m.group(2)), m.group(3)
+            plat, num, unit = m.group(1) or m.group(2), float(m.group(3)), m.group(4)
             if not 0 < num <= 100: continue
-            raw = f"{m.group(2)}{'%' if unit == '%' else '/100'}"
+            raw = f"{m.group(3)}{'%' if unit == '%' else '/100'}"
             out.append(((plat or "").strip().lower() or None, round(num, 1), raw))
     return out
 
@@ -118,21 +139,27 @@ def platform_for(abbrev, game_platforms, names):
     return hits[0][2] if hits else None
 
 def parse_scores(wikitext, game_platforms, names):
-    body = review_box(wikitext)
-    if not body: return []
     out, seen = [], set()
-    for k, v in params(body).items():
-        m = re.fullmatch(r"(mc|gr)(?:[_ ]?([a-z0-9]+))?", k)
-        if not m or not v: continue
-        field_plat = m.group(2)
-        for plat, score, raw in scores_in(v):
-            q = platform_for(plat or field_plat, game_platforms, names)
-            key = (m.group(1), q)
-            if key in seen: continue
-            seen.add(key)
-            rec = {"by": OUTLETS[m.group(1)], "score": score, "raw": raw, "src": "wikipedia"}
-            if q: rec["platform"] = q
-            out.append(rec)
+    def add(kind, plat, score, raw, field_plat=None):
+        q = platform_for(plat or field_plat, game_platforms, names)
+        key = (kind, q)
+        if key in seen: return
+        seen.add(key)
+        rec = {"by": OUTLETS[kind], "score": score, "raw": raw, "src": "wikipedia"}
+        if q: rec["platform"] = q
+        out.append(rec)
+    done = set()     # a later box (a remake, a retrospective) only fills in an aggregator the first ones lacked
+    for body in review_boxes(wikitext):
+        found = set()
+        for k, v in params(body).items():
+            m = re.fullmatch(r"(mc|gr)(?:[_ ]?([a-z0-9]+))?", k)
+            if not m or not v or m.group(1) in done: continue
+            for plat, score, raw in scores_in(v):
+                add(m.group(1), plat, score, raw, m.group(2)); found.add(m.group(1))
+        done |= found
+    if not any(r["by"] == OUTLETS["mc"] for r in out):
+        for plat, score, raw in prose_scores(wikitext):
+            add("mc", plat, score, raw)
     return out
 
 # ---------- fetching ----------
@@ -187,7 +214,7 @@ def main(out):
             txt = texts.get(t, "")
             stats["articles"] += 1
             if not txt: stats["no text"] += 1
-            if review_box(txt): stats["with a review box"] += 1
+            if review_boxes(txt): stats["with a review box"] += 1
             for q, plats in by_title[t]:
                 sc = parse_scores(txt, plats, names)
                 if sc:
