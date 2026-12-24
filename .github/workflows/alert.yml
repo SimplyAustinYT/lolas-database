@@ -74,13 +74,13 @@ jobs:
           PROBLEMS: ${{ steps.decide.outputs.problems }}
         run: |
           title="LOLAS database needs attention"
-          n=$(gh issue list -R "$GITHUB_REPOSITORY" --state open --search "\"$title\" in:title" --json number -q '.[0].number')
+          n=$(gh api "repos/$GITHUB_REPOSITORY/issues?state=open&per_page=100" -q "[.[]|select(.title==\"$title\" and (.pull_request|not))][0].number // empty")
           body="$(date -u '+%Y-%m-%d %H:%MZ'): $PROBLEMS"
           if [ -z "$n" ]; then
-            gh issue create -R "$GITHUB_REPOSITORY" --title "$title" \
-              --body "@SimplyAustinYT something in the LOLAS database automation stopped working."$'\n\n'"$body"$'\n\n'"This issue closes by itself once the health check passes again."
+            gh api "repos/$GITHUB_REPOSITORY/issues" -f title="$title" \
+              -f body="@SimplyAustinYT something in the LOLAS database automation stopped working."$'\n\n'"$body"$'\n\n'"This issue closes by itself once the health check passes again." > /dev/null
           else
-            gh issue comment "$n" -R "$GITHUB_REPOSITORY" --body "$body"
+            gh api "repos/$GITHUB_REPOSITORY/issues/$n/comments" -f body="$body" > /dev/null
           fi
       - name: Close the alert once healthy
         if: steps.decide.outputs.problems == '' && steps.decide.outputs.healthy == '1'
@@ -88,6 +88,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           title="LOLAS database needs attention"
-          for n in $(gh issue list -R "$GITHUB_REPOSITORY" --state open --search "\"$title\" in:title" --json number -q '.[].number'); do
-            gh issue close "$n" -R "$GITHUB_REPOSITORY" --comment "Working again at $(date -u '+%Y-%m-%d %H:%MZ'): the health check passes."
+          for n in $(gh api "repos/$GITHUB_REPOSITORY/issues?state=open&per_page=100" -q ".[]|select(.title==\"$title\" and (.pull_request|not))|.number"); do
+            gh api "repos/$GITHUB_REPOSITORY/issues/$n/comments" -f body="Working again at $(date -u '+%Y-%m-%d %H:%MZ'): every check passes." > /dev/null
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/$n" -f state=closed -f state_reason=completed > /dev/null
           done
