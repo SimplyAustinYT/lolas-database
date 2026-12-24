@@ -42,13 +42,14 @@ def main():
     for p, label in FIELDS.items():
         n = count(f"?g wdt:{p} [] ."); time.sleep(2)
         lines.append(f"| {label} ({p}) | {n:,} | {100*n/total:.1f}% |")
-    plats = query("""SELECT ?pl ?plLabel (COUNT(DISTINCT ?g) AS ?n) WHERE {
-        ?g wdt:P31 wd:Q7889; wdt:P400 ?pl .
-        SERVICE wikibase:label { bd:serviceParam wikibase:language "en". } }
-        GROUP BY ?pl ?plLabel ORDER BY DESC(?n) LIMIT 60""")
+    plats = query("""SELECT ?pl ?plLabel ?n WHERE {
+        { SELECT ?pl (COUNT(DISTINCT ?g) AS ?n) WHERE { ?g wdt:P31 wd:Q7889; wdt:P400 ?pl . }
+          GROUP BY ?pl ORDER BY DESC(?n) LIMIT 60 }
+        OPTIONAL { ?pl rdfs:label ?plLabel . FILTER(LANG(?plLabel) = "en") } }
+        ORDER BY DESC(?n)""")
     lines += ["", "## Games per platform (top 60)", "", "| Platform | Games |", "|---|---|"]
     for b in plats:
-        lines.append(f"| {b['plLabel']['value']} | {int(b['n']['value']):,} |")
+        lines.append(f"| {b.get('plLabel', b['pl'])['value'].rsplit('/', 1)[-1]} | {int(b['n']['value']):,} |")
     open("coverage/report.md", "w").write("\n".join(lines) + "\n")
     print("\n".join(lines[:3]))
 
