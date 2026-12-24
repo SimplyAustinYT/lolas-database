@@ -202,10 +202,11 @@ class Matcher:
         stem = os.path.splitext(os.path.basename((game.get("file") or "").replace("\\", "/")))[0]
         if stem and len(self.dumpkey.get(stem.lower(), ())) == 1:
             return next(iter(self.dumpkey[stem.lower()])), "dump name"
-        names = [n for n in [game.get("title")] + list(game.get("alternate_names") or []) + [stem] if n]
+        names = [n for n in [game.get("title")] + list(game.get("alternate_names") or [])
+                 + ([stem] if stem and not stem.lower().startswith("steam") else []) if n]
         why = collections.Counter()
         q = self.index.by_name(names, game.get("platform", ""), game.get("year"), game.get("developer", ""), why)
-        if q: return q, "name"
+        if q: return q, ("port" if why.get("linked although Wikidata lists other platforms") else "name")
         q = self.fuzzy(names, game.get("platform", ""), game.get("year"))
         if q: return q, "fuzzy"
         return None, (max(why, key=RANK.get) if why else "no name found")
@@ -217,7 +218,7 @@ class Matcher:
         scored = []
         for g in self.platform_games(frozenset(qp)):
             if not self.index.year_ok(g, qp, year): continue
-            best = max(similarity(n, gn) for n in names for gn in [g["name"]] + g.get("names", [])[:10])
+            best = max(similarity(n, g["name"]) for n in names)      # the C# port has the main name only
             if best >= self.FUZZY_MIN: scored.append((best, g["id"]))
         scored.sort(reverse=True)
         if len(scored) == 1 or (len(scored) > 1 and scored[0][0] - scored[1][0] >= 0.1):
