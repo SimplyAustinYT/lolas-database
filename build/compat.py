@@ -27,6 +27,8 @@ TRACKERS = {
                 r"^(.+?)\s*\[([A-Z]{4}\d{5})\]\s*$"),
 }
 
+STATS = collections.defaultdict(collections.Counter)
+
 def tracker_statuses(path, emulator):
     """[(id, title, rating)] from an issues file. Demos/soundtracks are skipped."""
     plat, labels, pat = TRACKERS[emulator]
@@ -81,8 +83,12 @@ def join(statuses, serial_to_q, emulator, into, titles=None, platform=None, inde
     linked = 0
     for s, st in statuses.items():
         q = serial_to_q.get(s)
-        if not q and index and titles and titles.get(s):
+        if q: STATS[emulator]["by serial"] += 1
+        elif index and titles and titles.get(s):
             q = index.by_name([titles[s]], platform, None)
+            STATS[emulator]["by title" if q else "title not found"] += 1
+        else:
+            STATS[emulator]["no serial link, no title"] += 1
         if not q: continue
         prev = into[q].get(emulator)
         # several serials (regions) per game: keep the best rating
@@ -131,6 +137,7 @@ def main(out, rpcs3_file=None, pcsx2_file=None, xenia=None, shadps4=None, vita3k
             if RANK[r] >= RANK.get(st.get(gid), -1): st[gid] = r; titles[gid] = title
         n = join(st, s2q, emu, into, titles, TRACKERS[emu][0], index)
         lines.append(f"- {emu}: {len(st):,} games rated, {n:,} linked to games")
+    lines += ["", "How ratings were linked:", ""] + [f"- {e}: " + ", ".join(f"{k} {v:,}" for k, v in c.most_common()) for e, c in STATS.items()]
     json.dump(into, open(f"{out}/compat.json", "w", encoding="utf-8"), separators=(",", ":"))
     lines.append(f"- Games with a rating: {len(into):,}")
     open(f"{out}/compat_report.md", "w", encoding="utf-8").write("\n".join(lines) + "\n")
