@@ -27,19 +27,46 @@ RAW_KEEP_DAYS = 35
 BUSY = 100          # players at last sample that make a game "busy"
 BUSY_CAP = 1500     # most busy games sampled every run
 
+DORMANT_ZEROS = 2     # this many 0-player readings in a row make a quiet game "dormant"
+DORMANT_SHARE = 0.25  # of the rotation budget; dormant games are still checked, about a week apart
+
+def rotate(group, state, cursor_key, room):
+    """The next `room` games of a group, advancing that group's own cursor."""
+    if not group or room <= 0: return []
+    cur = state.get(cursor_key, 0) % len(group)
+    n = min(room, len(group))
+    state[cursor_key] = (cur + n) % len(group)
+    return [group[(cur + i) % len(group)] for i in range(n)]
+
 def pick(appids, state, budget):
-    """Choose which apps to sample this run and advance the rotation cursor."""
-    last = state.get("last", {})
+    """Choose which apps to sample this run: busy games (100+ players) every run, then the
+    other games in rotation. Games that keep showing 0 players get a quarter of the rotation,
+    so every game that has any players comes round about once a day."""
+    last, zeros = state.get("last", {}), state.get("zeros", {})
     busy = sorted((a for a in appids if last.get(str(a), 0) >= BUSY),
                   key=lambda a: -last[str(a)])[:min(BUSY_CAP, budget)]
-    chosen, seen = list(busy), set(busy)
+    seen = set(busy)
     rest = [a for a in appids if a not in seen]
-    cur = state.get("cursor", 0) % len(rest) if rest else 0
-    room = max(0, budget - len(chosen))
-    for i in range(min(room, len(rest))):
-        chosen.append(rest[(cur + i) % len(rest)])
-    state["cursor"] = (cur + min(room, len(rest))) % len(rest) if rest else 0
-    return chosen
+    dormant = [a for a in rest if zeros.get(str(a), 0) >= DORMANT_ZEROS]
+    dset = set(dormant)
+    active = [a for a in rest if a not in dset]
+    room = max(0, budget - len(busy))
+    d_room = min(len(dormant), int(room * DORMANT_SHARE)) if active else min(len(dormant), room)
+    a_room = min(len(active), room - d_room)
+    d_room = min(len(dormant), room - a_room)          # hand back what the active group can't use
+    return busy + rotate(active, state, "cursor", a_room) + rotate(dormant, state, "cursor_dormant", d_room)
+
+def record(state, rows):
+    """Remember each game's last count and how many 0-player readings it has had in a row."""
+    last, zeros = state.setdefault("last", {}), state.setdefault("zeros", {})
+    for src, key, n in rows:
+        if src != "steam": continue
+        if n == 0:
+            # first run with this rule: a game already at 0 last time counts that reading too
+            zeros[key] = zeros.get(key, 1 if last.get(key) == 0 else 0) + 1
+        else:
+            zeros.pop(key, None)
+        last[key] = n
 
 def get_json(url, timeout=20):
     req = urllib.request.Request(url, headers={"User-Agent": UA})
@@ -143,8 +170,7 @@ def main(apps_file="store/data/steam_apps.txt", root="store/data"):
     now = dt.datetime.now(dt.timezone.utc)
     todo = pick(appids, state, budget)
     rows = sample(todo)
-    for src, key, n in rows:
-        if src == "steam": state.setdefault("last", {})[key] = n
+    record(state, rows)
     ok = sum(1 for r in rows if r[0] == "steam")
     print(f"steam: {ok}/{len(todo)} answered ({len(appids)} tracked), netplay games: {len(rows) - ok}")
     if ok == 0 and todo:

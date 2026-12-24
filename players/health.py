@@ -53,7 +53,8 @@ def check(root, now):
     state = f"{root}/state.json"
     if os.path.exists(state):
         st = json.load(open(state))
-        notes.append(f"rotation cursor {st.get('cursor', 0):,}, busy games {sum(1 for v in st.get('last', {}).values() if v >= 100):,}")
+        notes.append(f"rotation cursor {st.get('cursor', 0):,}, busy games {sum(1 for v in st.get('last', {}).values() if v >= 100):,}, "
+                     f"dormant (0 players {2}+ times in a row) {sum(1 for v in st.get('zeros', {}).values() if v >= 2):,}")
     return problems, notes
 
 def main(root="store/data", now=None):

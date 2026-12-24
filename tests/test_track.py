@@ -119,3 +119,28 @@ def test_health_flags_thin_run(tmp_path):
     track.append_raw(root, t, [("steam", "1", 5)])
     problems, _ = health.check(root, t)
     assert any("Steam answers" in p for p in problems) and any("Steam list" in p for p in problems)
+
+
+def test_dormant_games_get_a_quarter_of_the_rotation():
+    apps = list(range(1, 101))
+    state = {"last": {str(a): 0 for a in range(1, 81)}, "zeros": {str(a): 3 for a in range(1, 81)}}
+    got = track.pick(apps, state, budget=20)
+    assert len(got) == 20
+    assert sum(1 for a in got if a <= 80) == 5            # dormant: a quarter
+    assert sum(1 for a in got if a > 80) == 15
+
+
+def test_record_counts_zero_streaks():
+    state = {"last": {"7": 0, "8": 5}}
+    track.record(state, [("steam", "7", 0), ("steam", "8", 0), ("steam", "9", 3), ("netplay", "AB", 0)])
+    assert state["zeros"] == {"7": 2, "8": 1}
+    track.record(state, [("steam", "7", 4)])
+    assert "7" not in state["zeros"] and state["last"]["7"] == 4
+
+
+def test_everything_still_comes_round():
+    apps = list(range(1, 51))
+    state = {"last": {str(a): 0 for a in range(1, 41)}, "zeros": {str(a): 5 for a in range(1, 41)}}
+    seen = set()
+    for _ in range(20): seen.update(track.pick(apps, state, budget=8))
+    assert seen == set(apps)
