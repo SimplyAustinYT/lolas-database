@@ -24,6 +24,8 @@ OPTIONAL = {  # file -> source entry, added only when the stage produced it
     "wikipedia_scores.json": ("wikipedia", {"licence": "CC BY-SA 4.0", "use": "Metacritic and GameRankings scores from "
                                             "the review boxes of English Wikipedia articles (numbers only, no text)",
                                             "url": "https://en.wikipedia.org/"}),
+    "igdb_scores.json": ("igdb", {"use": "IGDB's critic score average (3+ critics), joined by Wikidata's IGDB IDs",
+                                  "url": "https://www.igdb.com/", "terms": "Twitch Developer Services Agreement"}),
     "steam_store.json": ("steam-store", {"use": "Metacritic score shown on each game's Steam store page, and Steam's "
                                           "own user review summary", "url": "https://store.steampowered.com/"}),
 }
@@ -139,7 +141,7 @@ def main(out="build/out"):
     if comp:
         for q, c in comp.items():
             if q in by_id: by_id[q]["compat"] = c
-    for fn in ("wikipedia_scores.json", "steam_store.json"):
+    for fn in ("wikipedia_scores.json", "steam_store.json", "igdb_scores.json"):
         more = opt(fn)
         for q, sc in (more or {}).items():
             if q in by_id: add_scores(by_id[q], sc)
@@ -149,7 +151,7 @@ def main(out="build/out"):
     head = {"format": 1, "built": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),
             "sources": sources, "credits": "See CREDITS.md in https://github.com/SimplyAustinYT/lolas-database",
             # names of platforms, companies, genres, outlets... (each game carries its own name)
-            "names": {q: n for q, n in entities.items() if q not in game_ids}, **extra}
+            "names": {**{q: n for q, n in entities.items() if q not in game_ids}, "IGDB": "IGDB (critic average)"}, **extra}
     write_db(out, head, games)
     open(f"{out}/report.md", "w", encoding="utf-8").write(report(games, entities))
 
