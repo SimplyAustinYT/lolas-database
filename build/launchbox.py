@@ -37,6 +37,25 @@ def load_games(out):
                 g["keys"] = ks
             yield g
 
+# Store re-releases of older games: "Arcade Archives Rolling Thunder", "ACA NEOGEO Metal Slug 3".
+# The rest of the name is the original game, on another platform and from an earlier year.
+RERELEASE = re.compile(r"^(?:arcade archives|aca neo ?geo|sega ages|johnny turbo'?s arcade|"
+                       r"atari flashback classics|namco museum archives|capcom arcade stadium)\s*[:\-]?\s+(.+)$", re.I)
+
+def rerelease(idx, name, year):
+    """The original game behind a store re-release, when its name belongs to one game only."""
+    m = RERELEASE.match((name or "").strip())
+    if not m: return None
+    rest = m.group(1).strip()
+    k = keys(rest)[0] if keys(rest) else ""
+    if not k or (len(k.split()) < 2 and len(k) < 6): return None
+    gs = {g["id"]: g for g in idx.keys.get(k, [])}
+    if len(gs) != 1: return None
+    g = next(iter(gs.values()))
+    first = min(g.get("released", {}).values(), default=None)
+    if year and first and first > year: return None          # a re-release can't predate the original
+    return g["id"]
+
 SAMPLE_PLATFORMS = {"Nintendo Entertainment System", "Super Nintendo Entertainment System", "Sony Playstation",
                     "Sony Playstation 2", "Sega Genesis", "Arcade", "Nintendo Switch", "Microsoft Xbox 360",
                     "Nintendo DS", "Windows", "Commodore 64"}
@@ -70,6 +89,9 @@ def match(xml_path, out):
             miss = collections.Counter()
             q, how = idx.by_name([name] + alts[lbid], plat, year, dev, miss), "alt"
         stats["games"] += 1; per_plat[plat]["games"] += 1
+        if not q:
+            q2 = rerelease(idx, name, year)
+            if q2: q, how = q2, "rerelease"
         if q and miss.get("linked although Wikidata lists other platforms"):
             how = "port"
         if q:
@@ -83,7 +105,8 @@ def match(xml_path, out):
     lines = ["# LaunchBox link", "", f"LaunchBox games: {stats['games']:,}. Linked: {len(links):,} "
              f"({100 * len(links) / max(1, stats['games']):.0f}%) - by Wikipedia link {stats['wiki']:,}, "
              f"by name {stats['name']:,}, by alternate name {stats['alt']:,}, "
-             f"as a port Wikidata does not list {stats['port']:,}.", "",
+             f"as a port Wikidata does not list {stats['port']:,}, "
+             f"as a store re-release (Arcade Archives and the like) {stats['rerelease']:,}.", "",
              "| LaunchBox platform | Games | Linked |", "|---|---|---|"]
     for p, c in sorted(per_plat.items(), key=lambda x: -x[1]["games"])[:120]:
         w = why_plat[p]

@@ -107,3 +107,18 @@ def test_port_year_later_than_first_release(tmp_path):
     assert links["1"][0] == "Q50"
     assert "2" not in links            # before the first release: not this game
     assert "3" not in links            # the platform's own year says 1995
+
+
+def test_rerelease_links_original():
+    import launchbox as L
+    from matcher import Index
+    from names import keys
+    games = [{"id": "Q1", "name": "Rolling Thunder", "platforms": ["QARC"], "released": {"QARC": 1986},
+              "keys": keys("Rolling Thunder")},
+             {"id": "Q2", "name": "Galaga", "platforms": ["QARC"], "released": {"QARC": 1981}, "keys": keys("Galaga")},
+             {"id": "Q3", "name": "Galaga", "platforms": ["QNES"], "released": {"QNES": 1985}, "keys": keys("Galaga")}]
+    idx = Index(games, {"Arcade": ["QARC"]})
+    assert L.rerelease(idx, "Arcade Archives ROLLING THUNDER", 2022) == "Q1"
+    assert L.rerelease(idx, "Arcade Archives: Galaga", 2023) is None        # two games called Galaga
+    assert L.rerelease(idx, "Rolling Thunder", 2022) is None                # no re-release prefix
+    assert L.rerelease(idx, "ACA NEOGEO Rolling Thunder", 1980) is None     # earlier than the original
