@@ -19,9 +19,22 @@ OPTIONAL = {  # file -> source entry, added only when the stage produced it
                                 "url": "https://gamesdb.launchbox-app.com/"}),
     "dumps.json": ("libretro-database", {"licence": "MIT", "url": "https://github.com/libretro/libretro-database",
                                          "notice": "Copyright (c) libretro team. Includes No-Intro and Redump naming."}),
-    "compat.json": ("emulator-compatibility", {"use": "RPCS3 and PCSX2 compatibility ratings",
+    "compat.json": ("emulator-compatibility", {"use": "RPCS3, PCSX2, Xenia, shadPS4 and Vita3K compatibility ratings",
                                                "url": "https://rpcs3.net/compatibility, https://github.com/PCSX2/pcsx2"}),
+    "wikipedia_scores.json": ("wikipedia", {"licence": "CC BY-SA 4.0", "use": "Metacritic and GameRankings scores from "
+                                            "the review boxes of English Wikipedia articles (numbers only, no text)",
+                                            "url": "https://en.wikipedia.org/"}),
+    "steam_store.json": ("steam-store", {"use": "Metacritic score shown on each game's Steam store page, and Steam's "
+                                          "own user review summary", "url": "https://store.steampowered.com/"}),
 }
+
+def add_scores(g, extra):
+    """Add scores from another source; one per outlet + platform + method, the first source kept."""
+    have = {(s["by"], s.get("platform"), s.get("method")) for s in g.get("scores", [])}
+    for s in extra:
+        k = (s["by"], s.get("platform"), s.get("method"))
+        if k not in have and 0 < s.get("score", 0) <= 100:
+            g.setdefault("scores", []).append(s); have.add(k)
 
 def load_games(out):
     with open(f"{out}/games.jsonl", encoding="utf-8") as fh:
@@ -126,6 +139,10 @@ def main(out="build/out"):
     if comp:
         for q, c in comp.items():
             if q in by_id: by_id[q]["compat"] = c
+    for fn in ("wikipedia_scores.json", "steam_store.json"):
+        more = opt(fn)
+        for q, sc in (more or {}).items():
+            if q in by_id: add_scores(by_id[q], sc)
     if os.path.exists(f"{out}/platforms.json"):
         extra["platforms"] = json.load(open(f"{out}/platforms.json", encoding="utf-8"))["launchbox"]
     game_ids = {g["id"] for g in games}

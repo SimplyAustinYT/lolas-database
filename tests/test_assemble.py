@@ -48,3 +48,17 @@ def test_one_game_per_line(tmp_path, monkeypatch):
     head = _j.loads(lines[0])
     assert head["format"] == 1 and head["games"] == len(lines) - 1 and "compatPlatforms" in head
     assert all("id" in _j.loads(l) for l in lines[1:])
+
+def test_extra_scores_merge(tmp_path, monkeypatch):
+    monkeypatch.setattr(assemble, "MIN_GAMES", 1)
+    write(tmp_path, [{"id": "Q1", "name": "Game", "names": ["Game"], "platforms": ["Q10680"],
+                      "scores": [{"by": "Q150248", "score": 85.0, "raw": "85/100", "platform": "Q10680"}]}],
+          {f"Q{i}": f"E{i}" for i in range(2, 1200)})
+    json.dump({"Q1": [{"by": "Q150248", "score": 84, "raw": "84/100", "platform": "Q10680", "src": "wikipedia"},
+                      {"by": "Q3100484", "score": 86.5, "raw": "86.5%", "platform": "Q10680", "src": "wikipedia"}]},
+              open(tmp_path / "wikipedia_scores.json", "w"))
+    json.dump({"Q1": [{"by": "Q337535", "score": 91, "raw": "91% of 2,000", "method": "users", "src": "steam"}]},
+              open(tmp_path / "steam_store.json", "w"))
+    assemble.main(str(tmp_path))
+    sc = assemble.read_db(str(tmp_path / "lolas-db.jsonl.gz"))["games"][0]["scores"]
+    assert [(s["by"], s["score"]) for s in sc] == [("Q150248", 85.0), ("Q3100484", 86.5), ("Q337535", 91)]

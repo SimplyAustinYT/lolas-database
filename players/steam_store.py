@@ -1,0 +1,106 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 SimplyAustinYT. See LICENSE, NOTICE.md and CREDITS.md.
+"""Steam store facts per game, a few hundred games each hour (Steam's store allows about 200
+requests every 5 minutes, so the whole list takes weeks; the busiest games go first and each
+game is checked again after 30 days).
+
+  python players/steam_store.py <steam_apps.txt> <data folder>
+For each game: the Metacritic score Steam shows on its store page (appdetails, no key) and Steam's
+own user review summary (IUserReviewsService/GetAppReviews, no key). Only those numbers are kept,
+in <data>/steam_store.csv:  appid,checked,mc,review_desc,positive,negative,total
+"""
+import csv, datetime as dt, json, os, sys, time, urllib.error, urllib.parse, urllib.request
+
+UA = "LOLAS-database/0.2 (https://github.com/SimplyAustinYT/lolas-database)"
+DETAILS = "https://store.steampowered.com/api/appdetails?appids={}&filters=metacritic"
+REVIEWS = "https://api.steampowered.com/IUserReviewsService/GetAppReviews/v1/?input_json={}"
+RECHECK_DAYS = 30
+GAP = 1.6                      # seconds between store calls: under 200 per 5 minutes
+FIELDS = ["appid", "checked", "mc", "review_desc", "positive", "negative", "total"]
+
+class RateLimited(Exception):
+    pass
+
+def get_json(url, timeout=20):
+    req = urllib.request.Request(url, headers={"User-Agent": UA})
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return json.load(r)
+    except urllib.error.HTTPError as e:
+        if e.code in (429, 403): raise RateLimited(e.code)
+        raise
+
+# ---------- parsing (pure functions, unit-tested) ----------
+
+def parse_details(doc, appid):
+    """Metacritic score (int) or None."""
+    d = (doc or {}).get(str(appid)) or {}
+    if not d.get("success"): return None
+    mc = (d.get("data") or {}).get("metacritic") if isinstance(d.get("data"), dict) else None
+    s = (mc or {}).get("score")
+    return int(s) if isinstance(s, (int, float)) and 0 < s <= 100 else None
+
+def parse_reviews(doc):
+    """(description, positive, negative, total) or None."""
+    q = ((doc or {}).get("response") or doc or {}).get("query_summary") or {}
+    tot = q.get("total_reviews")
+    if not isinstance(tot, int): return None
+    return (q.get("review_score_desc") or "", int(q.get("total_positive") or 0), int(q.get("total_negative") or 0), tot)
+
+def reviews_url(appid):
+    # every language, Steam purchases, newest first (so no 30-day window), one review only
+    return REVIEWS.format(urllib.parse.quote(json.dumps(
+        {"appid": appid, "filter": 1, "languages": ["all"], "review_type": 0, "num_per_page": 1})))
+
+def due(appids, known, busy, today, budget):
+    """Games to check this run: never-checked busy games, then never-checked others in list order,
+    then the longest-unchecked ones older than RECHECK_DAYS."""
+    def age(a):
+        c = known.get(a, {}).get("checked")
+        return (today - dt.date.fromisoformat(c)).days if c else 10 ** 6
+    fresh = [a for a in appids if a not in known]
+    fresh.sort(key=lambda a: (a not in busy, -busy.get(a, 0)))
+    old = sorted((a for a in appids if a in known and age(a) >= RECHECK_DAYS), key=age, reverse=True)
+    return (fresh + old)[:budget]
+
+def load(path):
+    if not os.path.exists(path): return {}
+    with open(path, encoding="utf-8") as fh:
+        return {int(r["appid"]): r for r in csv.DictReader(fh)}
+
+def save(path, known):
+    tmp = path + ".tmp"
+    with open(tmp, "w", newline="", encoding="utf-8") as fh:
+        w = csv.DictWriter(fh, FIELDS)
+        w.writeheader()
+        for a in sorted(known): w.writerow({k: known[a].get(k, "") for k in FIELDS})
+    os.replace(tmp, path)
+
+def main(apps_file="store/data/steam_apps.txt", root="store/data", fetch=get_json, sleep=time.sleep):
+    appids = [int(x) for x in open(apps_file) if x.strip()]
+    budget = int(os.environ.get("STORE_BUDGET", "150"))
+    path = f"{root}/steam_store.csv"
+    known = load(path)
+    state = json.load(open(f"{root}/state.json")) if os.path.exists(f"{root}/state.json") else {}
+    busy = {int(k): v for k, v in state.get("last", {}).items() if v >= 100}
+    today = dt.datetime.now(dt.timezone.utc).date()
+    todo = due(appids, known, busy, today, budget)
+    done = mc = 0
+    for a in todo:
+        try:
+            score = parse_details(fetch(DETAILS.format(a)), a); sleep(GAP)
+            rev = parse_reviews(fetch(reviews_url(a))); sleep(GAP)
+        except RateLimited:
+            print("Steam asked us to slow down; stopping this run"); break
+        except Exception as e:
+            print(f"{a}: {e}"); sleep(GAP); continue
+        row = {"appid": a, "checked": today.isoformat(), "mc": score or ""}
+        if rev: row.update(review_desc=rev[0], positive=rev[1], negative=rev[2], total=rev[3])
+        known[a] = row; done += 1; mc += bool(score)
+    save(path, known)
+    have = sum(1 for r in known.values() if r.get("mc"))
+    print(f"steam store: {done}/{len(todo)} checked this run ({mc} with a Metacritic score); "
+          f"{len(known):,} of {len(appids):,} games known, {have:,} with a Metacritic score")
+
+if __name__ == "__main__":
+    main(*sys.argv[1:])

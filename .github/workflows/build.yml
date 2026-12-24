@@ -45,6 +45,16 @@ jobs:
           retention-days: 14
 
       # Optional sources: a failure here never stops the build; the database is built without that source.
+      - name: Wikipedia review boxes
+        continue-on-error: true
+        timeout-minutes: 90
+        run: python build/wikipedia.py build/out
+      - name: Steam store scores (collected hourly on the data branch)
+        continue-on-error: true
+        run: |
+          mkdir -p dl
+          git fetch -q --depth 1 origin data && git show origin/data:data/steam_store.csv > dl/steam_store.csv || true
+          python build/steam_scores.py dl/steam_store.csv build/out
       - name: Download LaunchBox metadata
         id: lbdl
         continue-on-error: true
@@ -88,7 +98,7 @@ jobs:
       - name: Summary
         if: always()
         run: |
-          for f in report platforms_report lbdb_report dumps_report compat_report audit; do
+          for f in report platforms_report wikipedia_report lbdb_report dumps_report compat_report audit; do
             [ -f build/out/$f.md ] && tee -a "$GITHUB_STEP_SUMMARY" < build/out/$f.md && echo >> "$GITHUB_STEP_SUMMARY"
           done
           ls -la build/out
@@ -100,7 +110,7 @@ jobs:
           gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --title "LOLAS database (latest)" \
             --notes "Latest weekly build."
           files="build/out/lolas-db.jsonl.gz build/out/report.md build/out/audit.md"
-          for f in platforms_report lbdb_report dumps_report compat_report; do [ -f build/out/$f.md ] && files="$files build/out/$f.md"; done
+          for f in platforms_report wikipedia_report lbdb_report dumps_report compat_report; do [ -f build/out/$f.md ] && files="$files build/out/$f.md"; done
           for old in lolas-db.json.gz lolas-helper.jsonl.gz; do gh release delete-asset "$tag" "$old" -y 2>/dev/null || true; done
           gh release upload "$tag" $files --clobber
           gh release edit "$tag" --notes "Built $(date -u +%F). Download lolas-db.jsonl.gz (the whole database, one file; see FORMAT.md). Reports: report.md, audit.md and the per-source reports. Sources and licences: CREDITS.md."
