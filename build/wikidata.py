@@ -19,7 +19,7 @@ IDS = {  # property -> key in record["ids"]
     "P1733": "steam", "P2725": "gog", "P6337": "pcgw", "P2816": "hltb", "P1933": "moby",
     "P5794": "igdb", "P4806": "gaminghistory", "P2858": "klov", "P12054": "metacritic",
     "P4477": "humble", "P6278": "epic", "P7881": "thegamesdb", "P8261": "origin",
-    "P5971": "sega_retro", "P4769": "gamefaqs", "P5247": "giantbomb",
+    "P5971": "sega_retro", "P4769": "gamefaqs", "P5247": "giantbomb", "P2864": "opencritic",
 }
 REL = {"P178": "dev", "P123": "pub", "P136": "genres", "P86": "composers",
        "P57": "directors", "P408": "engine", "P404": "modes"}
