@@ -13,6 +13,34 @@ from names import key
 
 HERE = os.path.dirname(__file__)
 
+# LaunchBox platforms that hold arcade games of every board (Wikidata files most arcade games under
+# their board - CPS-2, Model 2, System 16... - not under "arcade")
+ARCADE_LIKE = ("Arcade", "MAME", "FBneo", "FinalBurn Neo", "Arcade (MAME)")
+BOARDS_SPARQL = """SELECT DISTINCT ?b WHERE { ?b wdt:P31/wdt:P279* wd:Q631229 . }"""   # arcade system board
+
+def arcade_boards():
+    """Wikidata items that are arcade system boards (or empty if Wikidata can't be reached)."""
+    import urllib.parse, urllib.request
+    url = "https://query.wikidata.org/sparql?" + urllib.parse.urlencode({"query": BOARDS_SPARQL, "format": "json"})
+    req = urllib.request.Request(url, headers={"User-Agent": "LOLAS-database/0.2 (https://github.com/SimplyAustinYT/lolas-database)",
+                                               "Accept": "application/sparql-results+json"})
+    for i in range(4):
+        try:
+            d = json.load(urllib.request.urlopen(req, timeout=120))
+            return {b["b"]["value"].rsplit("/", 1)[-1] for b in d["results"]["bindings"]}
+        except Exception as e:
+            print("arcade boards query failed:", e)
+    return set()
+
+def add_arcade(mapping, boards, counts, min_games=1):
+    """Every board with games joins each arcade-like LaunchBox platform (after its own matches)."""
+    extra = sorted((q for q in boards if counts.get(q, 0) >= min_games), key=lambda q: -counts[q])
+    for lb in ARCADE_LIKE:
+        if lb in mapping or lb == "Arcade":
+            have = mapping.setdefault(lb, [])
+            have += [q for q in extra if q not in have]
+    return mapping
+
 def load_aliases():
     d = json.load(open(os.path.join(HERE, "..", "matching", "platform_aliases.json"), encoding="utf-8"))
     d.pop("_about", None)
@@ -68,13 +96,18 @@ def main(out="build/out", lb_file=None):
     if lb_file and os.path.exists(lb_file):
         lb_names = sorted(set(lb_names) | {l.strip() for l in open(lb_file, encoding="utf-8") if l.strip()})
     mapping, unmatched = resolve(lb_names, wd, aliases)
+    boards = arcade_boards()
+    mapping = add_arcade(mapping, boards, counts)
+    unmatched = [u for u in unmatched if u not in mapping]
+    print(f"arcade boards: {len(boards):,} on Wikidata, {sum(1 for b in boards if counts.get(b)):,} with games")
     json.dump({"launchbox": mapping, "wikidata": {q: names.get(q, q) for q in counts if counts[q] >= 5},
                "unmatched": unmatched}, open(f"{out}/platforms.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     rep = ["# Platform map", "", f"LaunchBox platforms matched: {len(mapping)}. Unmatched: {len(unmatched)}.", "",
            "## Unmatched (add to matching/platform_aliases.json if Wikidata has them under another name)", ""]
     rep += [f"- {u}" for u in unmatched]
     rep += ["", "## Matched", "", "| LaunchBox | Wikidata |", "|---|---|"]
-    rep += [f"| {lb} | {', '.join(f'{names.get(q, q)} ({q}, {counts[q]:,})' for q in qs)} |" for lb, qs in sorted(mapping.items())]
+    rep += [f"| {lb} | {', '.join(f'{names.get(q, q)} ({q}, {counts[q]:,})' for q in qs[:12])}{' ...' if len(qs) > 12 else ''} |"
+            for lb, qs in sorted(mapping.items())]
     open(f"{out}/platforms_report.md", "w", encoding="utf-8").write("\n".join(rep) + "\n")
     print(f"{len(mapping)} LaunchBox platforms matched, {len(unmatched)} unmatched: {', '.join(unmatched[:40])}")
 

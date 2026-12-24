@@ -28,3 +28,9 @@ def test_wikidata_labels_with_slash_and_series():
     m, un = resolve(["Sega Genesis", "NEC PC-9801"], {"Q1": ("Sega Genesis/Mega Drive", 900), "Q2": ("NEC PC-9800 series", 200)},
                     {"NEC PC-9801": ["PC-9800"]})
     assert m == {"Sega Genesis": ["Q1"], "NEC PC-9801": ["Q2"]}
+
+def test_arcade_boards_join_arcade():
+    from platforms import add_arcade
+    m = add_arcade({"Arcade": ["Q192851"], "Sony Playstation": ["Q10677"]}, {"Q1", "Q2", "Q3"}, {"Q1": 50, "Q2": 3, "Q192851": 2000})
+    assert m["Arcade"] == ["Q192851", "Q1", "Q2"]           # Q3 has no games
+    assert m["Sony Playstation"] == ["Q10677"]
