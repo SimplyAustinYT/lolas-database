@@ -3,7 +3,7 @@
 """Join the collected parts into the published database and a coverage report.
 
   python build/assemble.py <build/out folder>
-Writes <out>/lolas-db.json.gz and <out>/report.md. Stops without writing the
+Writes <out>/lolas-db.jsonl.gz and <out>/report.md. Stops without writing the
 database if the result looks broken, so a bad week never replaces a good one.
 """
 import collections, datetime as dt, gzip, json, os, sys
@@ -73,25 +73,26 @@ def report(games, entities):
                      f"{pct(c['series'], c['games'])} | {pct(c['awards'], c['games'])} | {pct(c['dev'], c['games'])} |")
     return "\n".join(lines) + "\n"
 
-HELPER_FIELDS = ("id", "name", "wiki", "keys", "platforms", "released", "dev", "pub", "genres", "series",
-                 "scores", "ids", "compat", "dumpNames")
 # which LaunchBox platform each emulator's rating is for: a rating only shows on that platform
 COMPAT_PLATFORMS = {"rpcs3": ["Sony Playstation 3"], "pcsx2": ["Sony Playstation 2"], "xenia": ["Microsoft Xbox 360"],
                     "shadps4": ["Sony Playstation 4"], "vita3k": ["Sony Playstation Vita"]}
 
-def write_helper(out, db):
-    """lolas-helper.jsonl.gz: the same data for the LOLAS helper, one game per line so it can be read
-    a game at a time (low memory). Line 1 holds everything that is not a game."""
-    head = {k: v for k, v in db.items() if k != "games"}
-    game_ids = {g["id"] for g in db["games"]}
-    head["names"] = {q: n for q, n in db["names"].items() if q not in game_ids}   # platforms, companies, genres
-    head["compatPlatforms"] = COMPAT_PLATFORMS
-    head["games"] = len(db["games"])
-    with gzip.open(f"{out}/lolas-helper.jsonl.gz", "wt", encoding="utf-8") as fh:
+def write_db(out, head, games):
+    """lolas-db.jsonl.gz, the one database file: line 1 holds everything that is not a game,
+    then one game per line, so any reader (the LOLAS helper included) can take it a game at a time."""
+    head = dict(head, compatPlatforms=COMPAT_PLATFORMS, games=len(games))
+    with gzip.open(f"{out}/lolas-db.jsonl.gz", "wt", encoding="utf-8") as fh:
         fh.write(json.dumps(head, ensure_ascii=False, separators=(",", ":")) + "\n")
-        for g in db["games"]:
-            fh.write(json.dumps({k: g[k] for k in HELPER_FIELDS if k in g}, ensure_ascii=False, separators=(",", ":")) + "\n")
-    print(f"wrote lolas-helper.jsonl.gz, {os.path.getsize(f'{out}/lolas-helper.jsonl.gz') / 1e6:.1f} MB")
+        for g in games:
+            fh.write(json.dumps(g, ensure_ascii=False, separators=(",", ":")) + "\n")
+    print(f"wrote {len(games)} games, {os.path.getsize(f'{out}/lolas-db.jsonl.gz') / 1e6:.1f} MB")
+
+def read_db(path):
+    """The whole database as one dict, games in db["games"] (for scripts and tests)."""
+    with gzip.open(path, "rt", encoding="utf-8") as fh:
+        db = json.loads(fh.readline())
+        db["games"] = [json.loads(l) for l in fh if l.strip()]
+    return db
 
 def main(out="build/out"):
     entities = json.load(open(f"{out}/entities.json", encoding="utf-8"))
@@ -127,14 +128,13 @@ def main(out="build/out"):
             if q in by_id: by_id[q]["compat"] = c
     if os.path.exists(f"{out}/platforms.json"):
         extra["platforms"] = json.load(open(f"{out}/platforms.json", encoding="utf-8"))["launchbox"]
-    db = {"format": 1, "built": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),
-          "sources": sources, "credits": "See CREDITS.md in https://github.com/SimplyAustinYT/lolas-database",
-          "names": entities, **extra, "games": games}
-    with gzip.open(f"{out}/lolas-db.json.gz", "wt", encoding="utf-8") as fh:
-        json.dump(db, fh, ensure_ascii=False, separators=(",", ":"))
-    write_helper(out, db)
+    game_ids = {g["id"] for g in games}
+    head = {"format": 1, "built": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),
+            "sources": sources, "credits": "See CREDITS.md in https://github.com/SimplyAustinYT/lolas-database",
+            # names of platforms, companies, genres, outlets... (each game carries its own name)
+            "names": {q: n for q, n in entities.items() if q not in game_ids}, **extra}
+    write_db(out, head, games)
     open(f"{out}/report.md", "w", encoding="utf-8").write(report(games, entities))
-    print(f"wrote {len(games)} games, {os.path.getsize(f'{out}/lolas-db.json.gz') / 1e6:.1f} MB")
 
 if __name__ == "__main__":
     main(*sys.argv[1:])

@@ -99,7 +99,8 @@ def audit(db):
     return "\n".join(head + out) + "\n"
 
 def main(out="build/out"):
-    db = json.load(gzip.open(f"{out}/lolas-db.json.gz", "rt", encoding="utf-8"))
+    from assemble import read_db
+    db = read_db(f"{out}/lolas-db.jsonl.gz")
     text = audit(db)
     open(f"{out}/audit.md", "w", encoding="utf-8").write(text)
     print(text)

@@ -13,7 +13,7 @@ def test_refuses_small_build(tmp_path):
         assemble.main(str(tmp_path)); assert False, "should have stopped"
     except SystemExit:
         pass
-    assert not os.path.exists(tmp_path / "lolas-db.json.gz")
+    assert not os.path.exists(tmp_path / "lolas-db.jsonl.gz")
 
 def test_builds_with_keys(tmp_path, monkeypatch):
     monkeypatch.setattr(assemble, "MIN_GAMES", 1)
@@ -21,9 +21,9 @@ def test_builds_with_keys(tmp_path, monkeypatch):
                       "platforms": ["Q10677"], "scores": [{"by": "Q9", "score": 80.0, "raw": "8/10"}]}],
           {f"Q{i}": f"E{i}" for i in range(2, 1200)})
     assemble.main(str(tmp_path))
-    db = json.load(gzip.open(tmp_path / "lolas-db.json.gz", "rt"))
+    db = assemble.read_db(str(tmp_path / "lolas-db.jsonl.gz"))
     assert db["games"][0]["keys"] == ["punisher"]
-    assert db["names"]["Q1"] == "Punisher, The"
+    assert "Q1" not in db["names"]                          # games carry their own names
     assert "Games: **1**" in open(tmp_path / "report.md").read()
 
 def test_optional_stages_joined(tmp_path, monkeypatch):
@@ -36,15 +36,15 @@ def test_optional_stages_joined(tmp_path, monkeypatch):
     json.dump({"launchbox": {"Sony Playstation": ["Q10677"]}}, open(tmp_path / "platforms.json", "w"))
     (tmp_path / "broken.json").write_text("{")
     assemble.main(str(tmp_path))
-    db = json.load(gzip.open(tmp_path / "lolas-db.json.gz", "rt"))
+    db = assemble.read_db(str(tmp_path / "lolas-db.jsonl.gz"))
     assert db["launchbox"] == {"100": "Q1"}                # link to a missing game dropped
     assert db["serials"] == {"SLUS-1": "Q1"} and db["games"][0]["compat"] == {"pcsx2": "Perfect"}
     assert db["games"][0]["dumpNames"] == ["Game (USA)"] and "libretro-database" in db["sources"]
 
-def test_helper_file(tmp_path, monkeypatch):
+def test_one_game_per_line(tmp_path, monkeypatch):
     import gzip, json as _j
     test_builds_with_keys(tmp_path, monkeypatch)
-    lines = gzip.open(tmp_path / "lolas-helper.jsonl.gz", "rt", encoding="utf-8").read().splitlines()
+    lines = gzip.open(tmp_path / "lolas-db.jsonl.gz", "rt", encoding="utf-8").read().splitlines()
     head = _j.loads(lines[0])
     assert head["format"] == 1 and head["games"] == len(lines) - 1 and "compatPlatforms" in head
     assert all("id" in _j.loads(l) for l in lines[1:])

@@ -1,6 +1,11 @@
-# Database file format (`lolas-db.json.gz`, format 1)
+# Database file format (`lolas-db.jsonl.gz`, format 1)
 
-Download: the `db-latest` release. One gzip-compressed JSON object, rebuilt every Monday.
+Download: the `db-latest` release. One file, the whole database, rebuilt every Monday.
+It is gzip-compressed JSON Lines: **line 1** is everything that is not a game, then **one game per
+line**, so a reader can take it a game at a time (the LOLAS helper does, to keep memory low).
+In Python: `build/assemble.py` `read_db(path)` gives it back as one dict.
+
+Line 1:
 
 ```jsonc
 {
@@ -8,14 +13,17 @@ Download: the `db-latest` release. One gzip-compressed JSON object, rebuilt ever
   "built": "2026-12-28T04:50Z",
   "sources": { "wikidata": {"licence": "CC0-1.0", "url": "..."}, ... },   // what this build used
   "credits": "See CREDITS.md ...",
-  "names":    { "Q10677": "PlayStation", "Q150248": "Metacritic", ... },   // names for every ID used below
+  "names":    { "Q10677": "PlayStation", "Q150248": "Metacritic", ... },   // platforms, companies, genres, outlets (games carry their own name)
   "platforms": { "Sony Playstation": ["Q10677"], ... },                    // LaunchBox platform -> Wikidata IDs
   "launchbox": { "12345": "Q1", ... },                                      // LaunchBox Games DB ID -> game
   "serials":   { "SLUS-00067": "Q1", ... },                                 // disc/cart serial -> game
   "crcs":      { "1A2B3C4D": "Q1", ... },                                   // No-Intro/Redump file CRC32 -> game
-  "games": [ { ...game... }, ... ]
+  "compatPlatforms": { "rpcs3": ["Sony Playstation 3"], ... },              // which platform each emulator's rating is for
+  "games": 181813                                                           // how many game lines follow
 }
 ```
+
+Then each line is one game (below).
 
 A section is missing when that source was unavailable for the week; readers must cope.
 

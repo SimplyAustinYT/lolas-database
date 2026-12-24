@@ -3,7 +3,7 @@
 """The one set of matching rules, used by the build (LaunchBox link) and by the user side.
 
 Build side:  Index(games, platform_map, entity_names).by_name(...)
-User side:   m = Matcher(json.load(gzip.open("lolas-db.json.gz")))
+User side:   m = Matcher(read_db("lolas-db.jsonl.gz"))      # build/assemble.py read_db
              m.match({"title": ..., "platform": ..., "year": ..., "developer": ...,
                       "launchbox_id": ..., "steam": ..., "wikipedia": ..., "serial": ...,
                       "crc": ..., "file": ..., "alternate_names": [...]})
