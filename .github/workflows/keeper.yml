@@ -1,0 +1,37 @@
+name: Player history keeper
+# GitHub's timer has not been starting players.yml for this repo, so this job samples every hour
+# itself for about five hours, then starts a fresh copy of itself. players/hour.sh skips an hour
+# that already has a sample, so it can never double-count or overspend Steam's limit.
+# Added with the owner's permission (24 Dec 2026). To stop it: Actions > Player history keeper >
+# "..." > Disable workflow.
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: player-history-keeper
+  cancel-in-progress: false
+jobs:
+  keep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 345
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.12" }
+      - run: python -m pip install -q pytest && python -m pytest -q tests/test_track.py tests/test_steam_store.py
+      - name: Sample every hour for about five hours
+        run: |
+          end=$(( $(date +%s) + 5 * 3600 ))
+          while true; do
+            bash players/hour.sh || echo "::warning::this hour's sample failed"
+            now=$(date +%s); next=$(( (now / 3600 + 1) * 3600 + 300 ))   # minute 05 of the next hour
+            [ $next -gt $end ] && break
+            sleep $(( next - now ))
+          done
+      - name: Start the next keeper
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run keeper.yml --ref main -R "$GITHUB_REPOSITORY"

@@ -1,7 +1,7 @@
 #!/bin/bash
 # SPDX-License-Identifier: GPL-3.0-only
 # One hour's player sample: Steam player counts, netplay rooms, a batch of Steam store scores.
-# Used by players.yml. Run from the repo root.
+# Used by players.yml and keeper.yml. Run from the repo root.
 # Takes a fresh copy of the data branch each time and does nothing if this hour already has a sample.
 set -u
 rm -rf store; git worktree prune
