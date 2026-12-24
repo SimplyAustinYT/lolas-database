@@ -1,0 +1,29 @@
+name: Check IGDB keys
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.12" }
+      - name: Log in to IGDB and ask for one game
+        env:
+          IGDB_CLIENT_ID: ${{ secrets.IGDB_CLIENT_ID }}
+          IGDB_CLIENT_SECRET: ${{ secrets.IGDB_CLIENT_SECRET }}
+        run: |
+          python - <<'PY'
+          import os, sys
+          sys.path.insert(0, "build")
+          import igdb
+          cid, sec = os.environ["IGDB_CLIENT_ID"].strip(), os.environ["IGDB_CLIENT_SECRET"].strip()
+          if not cid or not sec: sys.exit("IGDB keys are not set")
+          tok = igdb.token(cid, sec)
+          rows = igdb.post(igdb.GAMES, "fields name,aggregated_rating,aggregated_rating_count; where slug = \"the-witcher-3-wild-hunt\";",
+                           {"Client-ID": cid, "Authorization": f"Bearer {tok}"})
+          print("IGDB keys work:", rows)
+          PY
