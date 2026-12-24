@@ -23,13 +23,19 @@ jobs:
       - run: python -m pip install -q pytest && python -m pytest -q tests/test_track.py tests/test_steam_store.py
       - name: Sample every hour for about five hours
         run: |
-          end=$(( $(date +%s) + 5 * 3600 ))
+          set -o pipefail
+          end=$(( $(date +%s) + 5 * 3600 )); unhealthy=0
           while true; do
             bash players/hour.sh || echo "::warning::this hour's sample failed"
+            # the health check, after each hour (its own timer doesn't fire either)
+            if ! python players/health.py store/data | tee -a "$GITHUB_STEP_SUMMARY"; then
+              echo "::error::health check failed at $(date -u +%H:%MZ)"; unhealthy=1
+            fi
             now=$(date +%s); next=$(( (now / 3600 + 1) * 3600 + 300 ))   # minute 05 of the next hour
             [ $next -gt $end ] && break
             sleep $(( next - now ))
           done
+          exit $unhealthy      # a failed health check fails the run, so GitHub emails the owner
       - name: Start the next keeper
         if: always()
         env:
