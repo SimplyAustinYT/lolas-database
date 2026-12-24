@@ -37,6 +37,10 @@ def load_games(out):
                 g["keys"] = ks
             yield g
 
+SAMPLE_PLATFORMS = {"Nintendo Entertainment System", "Super Nintendo Entertainment System", "Sony Playstation",
+                    "Sony Playstation 2", "Sega Genesis", "Arcade", "Nintendo Switch", "Microsoft Xbox 360",
+                    "Nintendo DS", "Windows", "Commodore 64"}
+
 def match(xml_path, out):
     pm = json.load(open(f"{out}/platforms.json", encoding="utf-8"))["launchbox"]
     ents = {}
@@ -56,6 +60,7 @@ def match(xml_path, out):
     links, stats = {}, collections.Counter()
     per_plat = collections.defaultdict(collections.Counter)
     why, why_plat = collections.Counter(), collections.defaultdict(collections.Counter)
+    samples = collections.defaultdict(list)
     for lbid, name, plat, year, wurl, dev in games:
         q, how = idx.by_wiki(wurl), "wiki"
         miss = collections.Counter()
@@ -72,6 +77,8 @@ def match(xml_path, out):
         else:
             r = max(miss, key=RANK.get) if miss else "no name found"
             why[r] += 1; why_plat[plat][r] += 1
+            if plat in SAMPLE_PLATFORMS and len(samples[(plat, r)]) < 400:
+                samples[(plat, r)].append(f"{name} ({year or '?'})")
     json.dump(links, open(f"{out}/lbdb.json", "w", encoding="utf-8"), separators=(",", ":"))
     lines = ["# LaunchBox link", "", f"LaunchBox games: {stats['games']:,}. Linked: {len(links):,} "
              f"({100 * len(links) / max(1, stats['games']):.0f}%) - by Wikipedia link {stats['wiki']:,}, "
@@ -84,6 +91,9 @@ def match(xml_path, out):
         lines.append(f"| {p} | {c['games']:,} | {100 * c['linked'] / c['games']:.0f}% | {top} |")
     lines[4:6] = ["| LaunchBox platform | Games | Linked | Main reasons for misses |", "|---|---|---|---|"]
     lines += ["", "## Why games were not linked", ""] + [f"- {r}: {n:,}" for r, n in why.most_common()]
+    lines += ["", "## Sample misses (every 20th of the first 400, to find matching gaps)", ""]
+    for (p, r), names in sorted(samples.items()):
+        lines.append(f"- **{p}, {r}:** " + "; ".join(names[::20]))
     open(f"{out}/lbdb_report.md", "w", encoding="utf-8").write("\n".join(lines) + "\n")
     print(lines[2])
 
