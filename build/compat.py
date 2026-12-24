@@ -69,13 +69,19 @@ def pcsx2_statuses(doc):
     return out
 
 def titles_of(doc, *fields):
-    res = doc.get("results", doc) if isinstance(doc, dict) else {}
-    out = {}
+    """{serial: title} from a dict keyed by serial, or a list of records with a game_id/id field."""
+    res = doc.get("results", doc) if isinstance(doc, dict) else doc
     if isinstance(res, dict):
-        for gid, r in res.items():
-            if isinstance(r, dict):
-                t = next((r[f] for f in fields if isinstance(r.get(f), str) and r[f]), None)
-                if t: out[norm(gid)] = t
+        items = res.items()
+    elif isinstance(res, list):
+        items = ((r.get("game_id") or r.get("id"), r) for r in res if isinstance(r, dict))
+    else:
+        items = []
+    out = {}
+    for gid, r in items:
+        if gid and isinstance(r, dict):
+            t = next((r[f] for f in fields if isinstance(r.get(f), str) and r[f]), None)
+            if t: out[norm(gid)] = t
     return out
 
 def join(statuses, serial_to_q, emulator, into, titles=None, platform=None, index=None):
@@ -88,7 +94,7 @@ def join(statuses, serial_to_q, emulator, into, titles=None, platform=None, inde
             q = index.by_name([titles[s]], platform, None)
             STATS[emulator]["by title" if q else "title not found"] += 1
         else:
-            STATS[emulator]["no serial link, no title"] += 1
+            STATS[emulator]["no serial link, no title" if index else "no serial link (title matching off)"] += 1
         if not q: continue
         prev = into[q].get(emulator)
         # several serials (regions) per game: keep the best rating
@@ -116,7 +122,12 @@ def main(out, rpcs3_file=None, pcsx2_file=None, xenia=None, shadps4=None, vita3k
     if rpcs3_file and os.path.exists(rpcs3_file):
         doc = json.load(open(rpcs3_file, encoding="utf-8"))
         st = rpcs3_statuses(doc)
-        n = join(st, s2q, "rpcs3", into, titles_of(doc, "title", "name"), "Sony Playstation 3", index)
+        tt = titles_of(doc, "title", "name")
+        res = doc.get("results") if isinstance(doc, dict) else None
+        sample = next(iter(res.values())) if isinstance(res, dict) and res else (res[0] if isinstance(res, list) and res else None)
+        print(f"RPCS3 export: results is {type(res).__name__}, {len(tt):,} titles; first entry fields: "
+              f"{sorted(sample) if isinstance(sample, dict) else sample!r}"[:300])
+        n = join(st, s2q, "rpcs3", into, tt, "Sony Playstation 3", index)
         lines.append(f"- RPCS3: {len(st):,} game IDs rated, {n:,} linked to games")
     else:
         lines.append("- RPCS3: list not available this build")

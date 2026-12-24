@@ -33,3 +33,8 @@ def test_trackers(tmp_path):
     s = tmp_path / "s.jsonl"
     s.write_text(_j.dumps({"title": "CUSA00001 - The Last of Us Remastered", "labels": ["status-ingame"]}), encoding="utf-8")
     assert c.tracker_statuses(str(s), "shadps4") == [("CUSA00001", "The Last of Us Remastered", "In-game")]
+
+def test_titles_from_dict_and_list():
+    import compat as c
+    assert c.titles_of({"results": {"BLUS-30443": {"title": "Demon's Souls", "status": "Playable"}}}, "title") == {"BLUS30443": "Demon's Souls"}
+    assert c.titles_of({"results": [{"game_id": "BLUS30443", "title": "Demon's Souls"}]}, "title") == {"BLUS30443": "Demon's Souls"}
