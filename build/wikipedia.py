@@ -137,23 +137,29 @@ def parse_scores(wikitext, game_platforms, names):
 
 # ---------- fetching ----------
 
-def wikitexts(titles):
-    """{title as asked: wikitext} for up to 50 titles, following redirects."""
-    url = API + "?" + urllib.parse.urlencode({
-        "action": "query", "prop": "revisions", "rvprop": "content", "rvslots": "main", "redirects": "1",
-        "titles": "|".join(titles), "format": "json", "formatversion": "2", "maxlag": "5"})
-    d = http(url)
-    if "error" in d:
-        raise RuntimeError(d["error"])
-    q = d.get("query", {})
+def wikitexts(titles, fetch=None):
+    """{title as asked: wikitext} for up to 50 titles, following redirects.
+    Wikipedia sends the text of a batch of long articles in parts: a reply that stops early carries
+    "continue", and the rest comes from asking again with it (without this, long articles came back empty)."""
+    fetch = fetch or http
+    base = {"action": "query", "prop": "revisions", "rvprop": "content", "rvslots": "main", "redirects": "1",
+            "titles": "|".join(titles), "format": "json", "formatversion": "2", "maxlag": "5"}
     back = {t: t for t in titles}
-    for r in q.get("normalized", []) + q.get("redirects", []):
-        for orig, t in list(back.items()):
-            if t == r["from"]: back[orig] = r["to"]
-    text = {}
-    for p in q.get("pages", []):
-        revs = p.get("revisions") or []
-        if revs: text[p["title"]] = revs[0].get("slots", {}).get("main", {}).get("content", "")
+    text, cont = {}, {}
+    for _ in range(60):
+        d = fetch(API + "?" + urllib.parse.urlencode({**base, **cont}))
+        if "error" in d:
+            raise RuntimeError(d["error"])
+        q = d.get("query", {})
+        for r in q.get("normalized", []) + q.get("redirects", []):
+            for orig, t in list(back.items()):
+                if t == r["from"]: back[orig] = r["to"]
+        for p in q.get("pages", []):
+            revs = p.get("revisions") or []
+            if revs and p["title"] not in text:
+                text[p["title"]] = revs[0].get("slots", {}).get("main", {}).get("content", "")
+        cont = d.get("continue") or {}
+        if not cont: break
     return {orig: text.get(t, "") for orig, t in back.items()}
 
 def main(out):
@@ -180,6 +186,7 @@ def main(out):
         for t in chunk:
             txt = texts.get(t, "")
             stats["articles"] += 1
+            if not txt: stats["no text"] += 1
             if review_box(txt): stats["with a review box"] += 1
             for q, plats in by_title[t]:
                 sc = parse_scores(txt, plats, names)

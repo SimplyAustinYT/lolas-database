@@ -127,7 +127,8 @@
  "MS-DOS": [
   "DOS",
   "MS-DOS",
-  "IBM PC compatible"
+  "IBM PC compatible",
+  "IBM PC DOS"
  ],
  "Windows": [
   "Microsoft Windows",
@@ -185,7 +186,8 @@
   "PC Engine SuperGrafx"
  ],
  "Nintendo 3DS": [
-  "Nintendo 3DS"
+  "Nintendo 3DS",
+  "New Nintendo 3DS"
  ],
  "Nintendo 64": [
   "Nintendo 64"
@@ -559,5 +561,71 @@
  "Sega Hikaru": [
   "Sega Hikaru",
   "Hikaru"
+ ],
+ "Steam": [
+  "Microsoft Windows",
+  "Windows"
+ ],
+ "Epic Games": [
+  "Microsoft Windows",
+  "Windows"
+ ],
+ "EA": [
+  "Microsoft Windows",
+  "Windows"
+ ],
+ "GOG": [
+  "Microsoft Windows",
+  "Windows"
+ ],
+ "Ubisoft Connect": [
+  "Microsoft Windows",
+  "Windows"
+ ],
+ "Xbox Game Pass": [
+  "Microsoft Windows",
+  "Windows",
+  "Xbox One",
+  "Xbox Series X and Series S"
+ ],
+ "Xbox Live Arcade": [
+  "Xbox 360"
+ ],
+ "Microsoft Windows": [
+  "Microsoft Windows"
+ ],
+ "PC": [
+  "Microsoft Windows"
+ ],
+ "Sega MegaDrive": [
+  "Sega Genesis/Mega Drive",
+  "Mega Drive",
+  "Sega Mega Drive"
+ ],
+ "Sega MegaDrive Japan": [
+  "Sega Genesis/Mega Drive",
+  "Mega Drive"
+ ],
+ "Sega Mega Drive": [
+  "Sega Genesis/Mega Drive",
+  "Mega Drive"
+ ],
+ "Nintendo Famicom": [
+  "Nintendo Entertainment System",
+  "Family Computer",
+  "Famicom"
+ ],
+ "Namco 2x6": [
+  "Namco System 246",
+  "Namco System 256",
+  "Namco System 2x6"
+ ],
+ "Sega Chihiro": [
+  "Chihiro",
+  "Sega Chihiro"
+ ],
+ "Sega Lindbergh": [
+  "Sega Lindbergh",
+  "Lindbergh"
  ]
 }

@@ -43,3 +43,9 @@ def test_board_named_platform_gets_board_and_arcade():
     out = P.add_board_platforms(mapping, ["Sega Model 2", "Casio Loopy"], boards, {})
     assert out["Sega Model 2"] == ["Q1188468", "Q192851", "Q1369174"]
     assert "Casio Loopy" not in out
+
+
+def test_full_label_beats_shortened_label():
+    wd = {"Q172742": ("Nintendo Entertainment System", 50), "Q183259": ("Super Nintendo Entertainment System", 90)}
+    out, _ = platforms.resolve(["Nintendo Entertainment System"], wd, {})
+    assert out["Nintendo Entertainment System"] == ["Q172742"]

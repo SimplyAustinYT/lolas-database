@@ -41,3 +41,19 @@ def test_single_score_and_junk():
 def test_per_field_platform_names():
     s = w.parse_scores("{{Video game multiple console reviews|MC_PS3=77/100|MC_X360=79/100}}", ["Q48263"], {"Q48263": "Xbox 360"})
     assert {(x.get("platform"), x["score"]) for x in s} == {(None, 77), ("Q48263", 79)}
+
+
+def test_wikitexts_follows_continue():
+    import wikipedia as W
+    calls = []
+    def fake(url):
+        calls.append(url)
+        if "rvcontinue" not in url:
+            return {"continue": {"rvcontinue": "123|456", "continue": "||"},
+                    "query": {"redirects": [{"from": "B", "to": "B (game)"}],
+                              "pages": [{"title": "A", "revisions": [{"slots": {"main": {"content": "text A"}}}]},
+                                        {"title": "B (game)"}]}}
+        return {"query": {"pages": [{"title": "A"},
+                                    {"title": "B (game)", "revisions": [{"slots": {"main": {"content": "text B"}}}]}]}}
+    out = W.wikitexts(["A", "B"], fetch=fake)
+    assert out == {"A": "text A", "B": "text B"} and len(calls) == 2

@@ -74,26 +74,33 @@ def short_names(lb):
 def resolve(lb_names, wd_platforms, aliases, min_games=5):
     """lb_names: LaunchBox platform names. wd_platforms: {qid: (label, game_count)}.
     Returns {lb_name: [qids]} and the names left unmatched."""
-    by_key = collections.defaultdict(list)
+    by_key = collections.defaultdict(list)       # the label as Wikidata writes it
+    by_short = collections.defaultdict(list)     # the label with its first word(s) dropped: "NEC PC-8800" -> "PC-8800"
     for q, (label, n) in wd_platforms.items():
         if not label: continue
         forms = {label} | {part.strip() for part in label.split("/")}      # "Sega Genesis/Mega Drive"
         for f in list(forms):
             if f.endswith(" series"): forms.add(f[:-7])                     # "NEC PC-9800 series"
-        for f in list(forms):
-            forms.update(short_names(f))                                    # "NEC PC-8800" -> "PC-8800"
         for f in forms:
             if key(f) and (n, q) not in by_key[key(f)]: by_key[key(f)].append((n, q))
+        for f in forms:
+            for sf in short_names(f):
+                if key(sf) and (n, q) not in by_short[key(sf)]: by_short[key(sf)].append((n, q))
+    def hits(table, names, least):
+        found = []
+        for c in names:
+            for n, q in sorted(table.get(key(c), []), reverse=True):
+                if q not in found and n >= least: found.append(q)
+        return found
     out, unmatched = {}, []
     for lb in lb_names:
-        qids = []
-        for c in [lb] + aliases.get(lb, []):          # named exactly: any size of platform
-            for n, q in sorted(by_key.get(key(c), []), reverse=True):
-                if q not in qids and n >= 1: qids.append(q)
+        named = [lb] + aliases.get(lb, [])
+        # A full Wikidata label wins over a shortened one, so "Nintendo Entertainment System" is the NES
+        # and never also "Super Nintendo Entertainment System" with "Super" dropped.
+        qids = hits(by_key, named, 1) or hits(by_short, named, 1)
         if not qids:                                  # maker dropped: needs a few games to trust
             for c in short_names(lb):
-                for n, q in sorted(by_key.get(key(c), []), reverse=True):
-                    if q not in qids and n >= min_games: qids.append(q)
+                qids = hits(by_key, [c], min_games) or hits(by_short, [c], min_games)
                 if qids: break
         if qids: out[lb] = qids
         else: unmatched.append(lb)
