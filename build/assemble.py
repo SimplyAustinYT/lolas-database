@@ -14,6 +14,14 @@ MIN_GAMES = 150_000
 SOURCES = {
     "wikidata": {"licence": "CC0-1.0", "url": "https://www.wikidata.org/"},
 }
+OPTIONAL = {  # file -> source entry, added only when the stage produced it
+    "lbdb.json": ("launchbox", {"use": "ID links only (LaunchBox ID -> LOLAS ID); no LaunchBox content",
+                                "url": "https://gamesdb.launchbox-app.com/"}),
+    "dumps.json": ("libretro-database", {"licence": "MIT", "url": "https://github.com/libretro/libretro-database",
+                                         "notice": "Copyright (c) libretro team. Includes No-Intro and Redump naming."}),
+    "compat.json": ("emulator-compatibility", {"use": "RPCS3 and PCSX2 compatibility ratings",
+                                               "url": "https://rpcs3.net/compatibility, https://github.com/PCSX2/pcsx2"}),
+}
 
 def load_games(out):
     with open(f"{out}/games.jsonl", encoding="utf-8") as fh:
@@ -71,9 +79,35 @@ def main(out="build/out"):
     if problems:
         print("\n".join(problems[:50]))
         raise SystemExit(f"{len(problems)} problems - database not written")
+    sources = dict(SOURCES)
+    extra = {}
+    def opt(fn):
+        path = f"{out}/{fn}"
+        if not os.path.exists(path): return None
+        try:
+            data = json.load(open(path, encoding="utf-8"))
+        except Exception as e:
+            print(f"ignoring {fn}: {e}"); return None
+        name, meta = OPTIONAL[fn]; sources[name] = meta
+        return data
+    by_id = {g["id"]: g for g in games}
+    lb = opt("lbdb.json")
+    if lb: extra["launchbox"] = {k: v[0] for k, v in lb.items() if v[0] in by_id}
+    dumps = opt("dumps.json")
+    if dumps:
+        extra["serials"] = {k: q for k, q in dumps.get("serials", {}).items() if q in by_id}
+        extra["crcs"] = {k: q for k, q in dumps.get("crcs", {}).items() if q in by_id}
+        for q, ns in dumps.get("names", {}).items():
+            if q in by_id: by_id[q]["dumpNames"] = ns
+    comp = opt("compat.json")
+    if comp:
+        for q, c in comp.items():
+            if q in by_id: by_id[q]["compat"] = c
+    if os.path.exists(f"{out}/platforms.json"):
+        extra["platforms"] = json.load(open(f"{out}/platforms.json", encoding="utf-8"))["launchbox"]
     db = {"format": 1, "built": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),
-          "sources": SOURCES, "credits": "See CREDITS.md in https://github.com/SimplyAustinYT/lolas-database",
-          "names": entities, "games": games}
+          "sources": sources, "credits": "See CREDITS.md in https://github.com/SimplyAustinYT/lolas-database",
+          "names": entities, **extra, "games": games}
     with gzip.open(f"{out}/lolas-db.json.gz", "wt", encoding="utf-8") as fh:
         json.dump(db, fh, ensure_ascii=False, separators=(",", ":"))
     open(f"{out}/report.md", "w", encoding="utf-8").write(report(games, entities))

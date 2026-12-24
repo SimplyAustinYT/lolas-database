@@ -3,33 +3,98 @@ on:
   schedule:
     - cron: "23 4 * * 1"     # every Monday
   workflow_dispatch:
+    inputs:
+      reuse_run:
+        description: "Run ID whose Wikidata files to reuse (leave empty for a fresh pull)"
+        required: false
+        default: ""
 permissions:
   contents: write
+  actions: read
 concurrency:
   group: build-database
   cancel-in-progress: false
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    timeout-minutes: 240
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
         with: { python-version: "3.12" }
-      - run: python -m pip install -q pytest && python -m pytest -q tests
+      - run: python -m pip install -q pytest pyyaml && python -m pytest -q tests
+
+      - name: Reuse Wikidata files from an earlier run
+        if: ${{ inputs.reuse_run != '' }}
+        uses: actions/download-artifact@v5
+        with:
+          name: wikidata-raw
+          path: build/out
+          run-id: ${{ inputs.reuse_run }}
+          github-token: ${{ github.token }}
       - name: Collect Wikidata
+        if: ${{ inputs.reuse_run == '' }}
         run: python build/wikidata.py build/out
+      - name: Keep the raw Wikidata files for reuse
+        uses: actions/upload-artifact@v5
+        with:
+          name: wikidata-raw
+          path: |
+            build/out/games.jsonl
+            build/out/entities.json
+          retention-days: 14
+
+      # Optional sources: a failure here never stops the build; the database is built without that source.
+      - name: Download LaunchBox metadata
+        id: lbdl
+        continue-on-error: true
+        run: |
+          mkdir -p dl && curl -fsSL --retry 3 -A "LOLAS-database (github.com/SimplyAustinYT/lolas-database)" \
+            -o dl/Metadata.zip https://gamesdb.launchbox-app.com/Metadata.zip
+          unzip -oq dl/Metadata.zip Metadata.xml -d dl && ls -la dl
+      - name: Platform map
+        run: |
+          if [ -f dl/Metadata.xml ]; then python build/launchbox.py platforms dl/Metadata.xml build/out/lb_platforms.txt || true; fi
+          python build/platforms.py build/out build/out/lb_platforms.txt
+      - name: LaunchBox link
+        if: ${{ steps.lbdl.outcome == 'success' }}
+        continue-on-error: true
+        run: python build/launchbox.py match dl/Metadata.xml build/out
+      - name: Remove LaunchBox files
+        if: always()
+        run: rm -rf dl/Metadata.zip dl/Metadata.xml
+      - name: No-Intro / Redump names (libretro-database)
+        continue-on-error: true
+        run: |
+          git clone -q --depth 1 --filter=blob:none --sparse https://github.com/libretro/libretro-database dl/libretro
+          git -C dl/libretro sparse-checkout set metadat/no-intro metadat/redump
+          python build/libretro.py dl/libretro build/out
+      - name: Emulator compatibility
+        continue-on-error: true
+        run: |
+          curl -fsSL --retry 3 -A "LOLAS-database" -o dl/rpcs3.json "https://rpcs3.net/compatibility?api=v1&export" || true
+          curl -fsSL --retry 3 -o dl/pcsx2.yaml https://raw.githubusercontent.com/PCSX2/pcsx2/master/bin/resources/GameIndex.yaml || true
+          python build/compat.py build/out dl/rpcs3.json dl/pcsx2.yaml
+
       - name: Assemble and check
         run: python build/assemble.py build/out
       - name: Data sweep
         run: python build/audit.py build/out
-      - run: cat build/out/report.md build/out/audit.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Summary
+        if: always()
+        run: |
+          for f in report lbdb_report dumps_report compat_report audit; do
+            [ -f build/out/$f.md ] && cat build/out/$f.md >> "$GITHUB_STEP_SUMMARY" && echo >> "$GITHUB_STEP_SUMMARY"
+          done
+          ls -la build/out
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           tag="db-latest"
           gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --title "LOLAS database (latest)" \
-            --notes "Latest weekly build. Download lolas-db.json.gz. Sources and licences: CREDITS.md."
-          gh release upload "$tag" build/out/lolas-db.json.gz build/out/report.md build/out/audit.md --clobber
-          gh release edit "$tag" --notes "Built $(date -u +%F). Download lolas-db.json.gz. Coverage: report.md. Sources and licences: CREDITS.md."
+            --notes "Latest weekly build."
+          files="build/out/lolas-db.json.gz build/out/report.md build/out/audit.md"
+          for f in lbdb_report dumps_report compat_report; do [ -f build/out/$f.md ] && files="$files build/out/$f.md"; done
+          gh release upload "$tag" $files --clobber
+          gh release edit "$tag" --notes "Built $(date -u +%F). Download lolas-db.json.gz. Reports: report.md, audit.md and the per-source reports. Sources and licences: CREDITS.md."

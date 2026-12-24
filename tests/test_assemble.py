@@ -25,3 +25,18 @@ def test_builds_with_keys(tmp_path, monkeypatch):
     assert db["games"][0]["keys"] == ["punisher"]
     assert db["names"]["Q1"] == "Punisher, The"
     assert "Games: **1**" in open(tmp_path / "report.md").read()
+
+def test_optional_stages_joined(tmp_path, monkeypatch):
+    monkeypatch.setattr(assemble, "MIN_GAMES", 1)
+    write(tmp_path, [{"id": "Q1", "name": "Game", "names": ["Game"], "platforms": ["Q10677"]}],
+          {f"Q{i}": f"E{i}" for i in range(2, 1200)})
+    json.dump({"100": ["Q1", "wiki"], "101": ["Q999", "name"]}, open(tmp_path / "lbdb.json", "w"))
+    json.dump({"serials": {"SLUS-1": "Q1"}, "crcs": {"AAAAAAAA": "Q1"}, "names": {"Q1": ["Game (USA)"]}}, open(tmp_path / "dumps.json", "w"))
+    json.dump({"Q1": {"pcsx2": "Perfect"}}, open(tmp_path / "compat.json", "w"))
+    json.dump({"launchbox": {"Sony Playstation": ["Q10677"]}}, open(tmp_path / "platforms.json", "w"))
+    (tmp_path / "broken.json").write_text("{")
+    assemble.main(str(tmp_path))
+    db = json.load(gzip.open(tmp_path / "lolas-db.json.gz", "rt"))
+    assert db["launchbox"] == {"100": "Q1"}                # link to a missing game dropped
+    assert db["serials"] == {"SLUS-1": "Q1"} and db["games"][0]["compat"] == {"pcsx2": "Perfect"}
+    assert db["games"][0]["dumpNames"] == ["Game (USA)"] and "libretro-database" in db["sources"]
