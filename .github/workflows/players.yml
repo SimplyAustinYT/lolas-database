@@ -2,6 +2,7 @@ name: Player history
 on:
   schedule:
     - cron: "17 * * * *"   # hourly
+    - cron: "47 * * * *"   # back-up timer: skipped when this hour already has a sample
   workflow_dispatch:
 permissions:
   contents: write
@@ -23,19 +24,30 @@ jobs:
           else
             git worktree add --orphan -b data store
           fi
+      - name: One sample per hour
+        id: guard
+        run: |
+          if ls store/data/raw/$(date -u +%F)/$(date -u +%H)*.csv >/dev/null 2>&1; then
+            echo "This hour already has a sample; nothing to do."; echo "skip=1" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/setup-python@v6
+        if: steps.guard.outputs.skip != '1'
         with: { python-version: "3.12" }
       - run: python -m pip install -q pytest && python -m pytest -q tests
+        if: steps.guard.outputs.skip != '1'
       - name: Refresh the Steam list from Wikidata (once a day)
+        if: steps.guard.outputs.skip != '1'
         run: |
           mkdir -p store/data
           if [ ! -f store/data/steam_apps.txt ] || [ "$(date -u +%H)" = "00" ]; then
             python players/build_list.py store/data/steam_apps.txt || test -f store/data/steam_apps.txt
           fi
       - run: python players/track.py store/data/steam_apps.txt store/data
+        if: steps.guard.outputs.skip != '1'
         env:
           STEAM_BUDGET: "3500"   # 3,500 x 24 runs = 84,000 calls, under Steam's 100,000 a day
       - name: Save
+        if: steps.guard.outputs.skip != '1'
         working-directory: store
         run: |
           git config user.name "lolas-database bot"
