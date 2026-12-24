@@ -44,12 +44,12 @@ jobs:
             { echo "healthy=0"; echo "problems<<EOF"; echo "Test alert, sent on purpose to check that you get notified. Nothing is wrong."; echo "EOF"; } >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          if [ "$EVENT" = "workflow_run" ]; then
+          if [ "$EVENT" = "workflow_run" ] && [ "$RUN_CONCLUSION" != "success" ]; then
             case "$RUN_CONCLUSION" in
               failure|timed_out|startup_failure) problems="**$RUN_NAME** failed: $RUN_URL" ;;
-              success) [ "$RUN_NAME" = "Health check" ] && healthy=1 ;;
             esac
           else
+            # a job that just worked, the timer, or a manual run: check everything, and close the issue if all is well
             # watchdog: fresh samples and a recent database, whatever started (or didn't start) the jobs
             git fetch -q origin data && git worktree add -q store origin/data
             if python players/health.py store/data > health.txt; then healthy=1
