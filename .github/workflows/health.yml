@@ -1,0 +1,20 @@
+name: Health check
+on:
+  schedule:
+    - cron: "47 */2 * * *"   # every 2 hours
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - name: Check out data branch
+        run: git fetch origin data && git worktree add store origin/data
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.12" }
+      - run: python players/health.py store/data | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash
+        # pipefail is on in GitHub's bash, so a failed check still fails the run

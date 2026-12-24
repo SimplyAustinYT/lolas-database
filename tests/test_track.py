@@ -100,3 +100,22 @@ def test_archive_packs_finished_months_only(tmp_path):
     assert rows[1] == ["2026-12-31T23:17Z", "steam", "570", "5"]
     os.makedirs(f"{root}/archived", exist_ok=True); open(f"{root}/archived/2026-12", "w").close()
     assert archive.months_to_archive(root, dt.date(2027, 1, 2)) == []
+
+def test_health_ok_and_stale(tmp_path):
+    import health
+    root = str(tmp_path)
+    t = dt.datetime(2026, 12, 24, 10, 17, tzinfo=dt.timezone.utc)
+    track.append_raw(root, t, [("steam", str(i), 5) for i in range(3000)])
+    open(f"{root}/steam_apps.txt", "w").write("\n".join(map(str, range(120000))))
+    problems, _ = health.check(root, t + dt.timedelta(minutes=30))
+    assert problems == []
+    problems, _ = health.check(root, t + dt.timedelta(hours=5))
+    assert any("hours old" in p for p in problems)
+
+def test_health_flags_thin_run(tmp_path):
+    import health
+    root = str(tmp_path)
+    t = dt.datetime(2026, 12, 24, 10, 17, tzinfo=dt.timezone.utc)
+    track.append_raw(root, t, [("steam", "1", 5)])
+    problems, _ = health.check(root, t)
+    assert any("Steam answers" in p for p in problems) and any("Steam list" in p for p in problems)
