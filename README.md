@@ -32,6 +32,19 @@ Steam allows 100,000 calls a day, so each run spends 3,500: games with 100+
 players last time are checked every hour, the rest in rotation. A failed lookup
 is skipped, never saved as 0 players. History starts from the first run.
 
+## What runs when
+
+| Job | When | What |
+|---|---|---|
+| Player history keeper (`keeper.yml`) | always running; restarts itself every ~5 hours | each hour: a player sample (`players/hour.sh`), the health check, and starts the weekly build or monthly archive if they're overdue (`players/due.sh`) |
+| Player history (`players.yml`) | GitHub's hourly timer (has not been firing for this repo), or by hand | the same hourly sample; skipped if the hour already has one |
+| Build database (`build.yml`) | Mondays, or when the keeper finds the last build over 7 days old | the whole database, published to the `db-latest` release |
+| Archive (`archive.yml`) | days 1-7 of each month, or started by the keeper | packs last month's hourly samples into a `history-YYYY-MM` release |
+| Health check (`health.yml`) | every 2 hours by GitHub's timer, and after every keeper hour | fails (and GitHub emails the owner) if samples stop |
+| Check IGDB keys (`igdb-check.yml`) | by hand | logs in to IGDB once with the project's secrets |
+
+To stop the keeper: Actions > Player history keeper > "..." > Disable workflow.
+
 ## Licence and credits
 
 Code: [GNU GPL v3](LICENSE). Notices, warranty disclaimer and trademarks: [NOTICE.md](NOTICE.md).
