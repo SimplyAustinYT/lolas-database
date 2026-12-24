@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 SimplyAustinYT. See LICENSE, NOTICE.md and CREDITS.md.
-"""Steam store facts per game, a few hundred games each hour (Steam's store allows about 200
+"""Steam store facts per game, about 500 games each hour (Steam's store allows about 200
 requests every 5 minutes, so the whole list takes weeks; the busiest games go first and each
 game is checked again after 30 days).
 
@@ -15,7 +15,8 @@ UA = "LOLAS-database/0.2 (https://github.com/SimplyAustinYT/lolas-database)"
 DETAILS = "https://store.steampowered.com/api/appdetails?appids={}&filters=metacritic"
 REVIEWS = "https://api.steampowered.com/IUserReviewsService/GetAppReviews/v1/?input_json={}"
 RECHECK_DAYS = 30
-GAP = 1.6                      # seconds between store calls: under 200 per 5 minutes
+GAP = 1.6                      # seconds after each store-page call: under 200 per 5 minutes
+REVIEW_GAP = 0.4               # the reviews call is on api.steampowered.com, not the store
 FIELDS = ["appid", "checked", "mc", "review_desc", "positive", "negative", "total"]
 
 class RateLimited(Exception):
@@ -78,7 +79,7 @@ def save(path, known):
 
 def main(apps_file="store/data/steam_apps.txt", root="store/data", fetch=get_json, sleep=time.sleep):
     appids = [int(x) for x in open(apps_file) if x.strip()]
-    budget = int(os.environ.get("STORE_BUDGET", "150"))
+    budget = int(os.environ.get("STORE_BUDGET", "500"))
     path = f"{root}/steam_store.csv"
     known = load(path)
     state = json.load(open(f"{root}/state.json")) if os.path.exists(f"{root}/state.json") else {}
@@ -89,7 +90,7 @@ def main(apps_file="store/data/steam_apps.txt", root="store/data", fetch=get_jso
     for a in todo:
         try:
             score = parse_details(fetch(DETAILS.format(a)), a); sleep(GAP)
-            rev = parse_reviews(fetch(reviews_url(a))); sleep(GAP)
+            rev = parse_reviews(fetch(reviews_url(a))); sleep(REVIEW_GAP)
         except RateLimited:
             print("Steam asked us to slow down; stopping this run"); break
         except Exception as e:

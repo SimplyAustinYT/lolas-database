@@ -19,7 +19,7 @@ if [ ! -f store/data/steam_apps.txt ] || [ "$(date -u +%H)" = "00" ]; then
   python players/build_list.py store/data/steam_apps.txt || test -f store/data/steam_apps.txt || exit 1
 fi
 STEAM_BUDGET=3500 python players/track.py store/data/steam_apps.txt store/data || exit 1
-STORE_BUDGET=150 timeout 720 python players/steam_store.py store/data/steam_apps.txt store/data \
+STORE_BUDGET=500 timeout 1800 python players/steam_store.py store/data/steam_apps.txt store/data \
   || echo "steam store step failed (sampling still saved)"
 cd store
 git config user.name "lolas-database bot"
