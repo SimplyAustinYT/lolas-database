@@ -27,6 +27,12 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
+      - name: Connect the private player history
+        id: history
+        continue-on-error: true
+        env:
+          HISTORY_TOKEN: ${{ secrets.HISTORY_TOKEN }}
+        run: bash players/connect_history.sh
       - uses: actions/setup-python@v6
         with: { python-version: "3.12" }
       - name: Decide
@@ -51,9 +57,10 @@ jobs:
           else
             # a job that just worked, the timer, or a manual run: check everything, and close the issue if all is well
             # watchdog: fresh samples and a recent database, whatever started (or didn't start) the jobs
-            git fetch -q origin data && git worktree add -q store origin/data
-            if python players/health.py store/data > health.txt; then healthy=1
-            else problems="The hourly health check fails:"$'\n\n'"$(cat health.txt)"; fi
+            if git worktree add -q store history/data 2>/dev/null; then
+              if python players/health.py store/data > health.txt; then healthy=1
+              else problems="The hourly health check fails:"$'\n\n'"$(cat health.txt)"; fi
+            else problems="The private player history (lolas-history) can't be reached: the HISTORY_TOKEN secret may be missing or expired."; fi
             built=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/db-latest" -q '[.assets[]|select(.name=="lolas-db.jsonl.gz")|.updated_at][0]' || echo "")
             if [ -z "$built" ]; then problems="$problems"$'\n\n'"The database file lolas-db.jsonl.gz is missing from the db-latest release."
             else

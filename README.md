@@ -17,11 +17,13 @@ and is never uploaded.
 
 ## Player history
 
-The **Player history** job runs hourly and saves to the `data` branch:
+The **Player history** job runs hourly. Its samples are kept in a separate **private**
+repository (the `data` branch of `lolas-history`), reached with the `HISTORY_TOKEN` secret;
+the code here is open, and anyone can run it to collect their own history. Layout:
 
 - `data/raw/YYYY-MM-DD/HHMM.csv` - one file per run, kept 35 days
 - `data/daily/<source>/YYYY-MM.csv` - daily low / average / peak, kept for good
-- **Releases** `history-YYYY-MM` - every hourly sample for that month in one
+- **Releases** `history-YYYY-MM` (in the private repo) - every hourly sample for that month in one
   compressed file, kept for good (made in the first days of the next month).
   Raw files are only removed after their month's archive is safely published.
 

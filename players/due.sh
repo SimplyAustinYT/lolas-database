@@ -18,7 +18,7 @@ fi
 # monthly archive: from the 1st to the 7th, if last month has no archive marker on the data branch
 if [ "$(date -u +%d)" -le 7 ]; then
   prev=$(date -u -d "$(date -u +%Y-%m-01) -1 day" +%Y-%m)
-  if ! git ls-tree -r --name-only origin/data 2>/dev/null | grep -q "^data/archived/$prev"; then
+  if ! git ls-tree -r --name-only history/data 2>/dev/null | grep -q "^data/archived/$prev"; then
     if [ $(( now - $(last archive.yml) )) -gt 86400 ] && ! busy archive.yml; then
       echo "archive for $prev is due: starting it"; gh workflow run archive.yml --ref main -R "$repo"
     fi

@@ -55,11 +55,13 @@ jobs:
           IGDB_CLIENT_ID: ${{ secrets.IGDB_CLIENT_ID }}
           IGDB_CLIENT_SECRET: ${{ secrets.IGDB_CLIENT_SECRET }}
         run: python build/igdb.py build/out
-      - name: Steam store scores (collected hourly on the data branch)
+      - name: Steam store scores (collected hourly in the private player history)
         continue-on-error: true
+        env:
+          HISTORY_TOKEN: ${{ secrets.HISTORY_TOKEN }}
         run: |
           mkdir -p dl
-          git fetch -q --depth 1 origin data && git show origin/data:data/steam_store.csv > dl/steam_store.csv || true
+          bash players/connect_history.sh && git show history/data:data/steam_store.csv > dl/steam_store.csv || true
           python build/steam_scores.py dl/steam_store.csv build/out
       - name: Download LaunchBox metadata
         id: lbdl
