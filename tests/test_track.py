@@ -144,3 +144,9 @@ def test_everything_still_comes_round():
     seen = set()
     for _ in range(20): seen.update(track.pick(apps, state, budget=8))
     assert seen == set(apps)
+
+
+def test_unanswered_apps_count_as_quiet():
+    state = {"last": {}, "zeros": {"5": 1}}
+    track.no_answer(state, [5, 6, 7], [("steam", "7", 3)])
+    assert state["zeros"] == {"5": 2, "6": 1}

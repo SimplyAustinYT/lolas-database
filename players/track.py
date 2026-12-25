@@ -116,6 +116,17 @@ def sample(appids, fetch=get_json, workers=8):
         print("netplay lobby unavailable:", e)
     return rows
 
+def no_answer(state, todo, rows):
+    """Apps Steam has no player count for (removed or never released) count as 0-player readings,
+    so they join the quiet games checked about once a week instead of using a daily slot.
+    Only called when most of the run was answered, so a Steam outage changes nothing."""
+    answered = {key for src, key, n in rows if src == "steam"}
+    zeros = state.setdefault("zeros", {})
+    for a in todo:
+        k = str(a)
+        if k not in answered:
+            zeros[k] = zeros.get(k, 0) + 1
+
 def append_raw(root, when, rows):
     folder = f"{root}/raw/{when:%Y-%m-%d}"
     os.makedirs(folder, exist_ok=True)
@@ -172,6 +183,8 @@ def main(apps_file="store/data/steam_apps.txt", root="store/data"):
     rows = sample(todo)
     record(state, rows)
     ok = sum(1 for r in rows if r[0] == "steam")
+    if todo and ok >= len(todo) // 2:
+        no_answer(state, todo, rows)
     print(f"steam: {ok}/{len(todo)} answered ({len(appids)} tracked), netplay games: {len(rows) - ok}")
     if ok == 0 and todo:
         raise SystemExit("Steam gave no answers this run - nothing written")
