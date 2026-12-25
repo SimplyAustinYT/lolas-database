@@ -115,7 +115,17 @@ IGDB_PLATFORMS = {
     "PC-9800 Series": "Q183505", "PC-8800 Series": "Q1338888", "Apple II": "Q201652", "Apple IIGS": "Q1282269",
     "BBC Microcomputer System": "Q749976", "Acorn Archimedes": "Q41357", "Acorn Electron": "Q342163", "ColecoVision": "Q1046862",
     "3DO Interactive Multiplayer": "Q229429", "Philips CD-i": "Q1023103", "Windows Phone": "Q4885200", "Playdate": "Q63993524",
-    "Neo Geo AES": "Q1054350", "Amstrad GX4000": "Q981935", "Atari Jaguar": "Q650601", "Atari Lynx": "Q753600",
+    "Neo Geo AES": "Q1054350", "Super Famicom": "Q183259", "Family Computer": "Q172742", "Nintendo DSi": "Q170323",
+    "Sharp X68000": "Q1758277", "FM Towns": "Q531896", "Sega 32X": "Q1063978", "Neo Geo Pocket Color": "Q1977455",
+    "Neo Geo Pocket": "Q939881", "WonderSwan": "Q1065792", "WonderSwan Color": "Q1048035", "Vectrex": "Q767631",
+    "Intellivision": "Q1061441", "Commodore VIC-20": "Q918232", "Commodore Plus/4": "Q868568", "Amiga CD32": "Q695161",
+    "TRS-80": "Q14523564", "Oric": "Q12746424", "Dragon 32/64": "Q1238768", "Sharp X1": "Q2710884", "PC-FX": "Q1136902",
+    "Turbografx-16/PC Engine CD": "Q10854461", "SG-1000": "Q1136956", "Odyssey 2 / Videopac G7000": "Q576932",
+    "Virtual Boy": "Q164651", "Pokémon mini": "Q1759168", "Sega Pico": "Q1374482", "PocketStation": "Q1147129",
+    "MSX2": "Q853547", "Commodore 128": "Q1115919", "N-Gage": "Q336434", "Ouya": "Q1391641", "Game & Watch": "Q215034",
+    "Super Cassette Vision": "Q8018077", "Fairchild Channel F": "Q1053294", "Arcadia 2001": "Q1196518",
+    "Bally Astrocade": "Q805385", "Acorn Atom": "Q2043357", "ZX81": "Q263250",
+    "Texas Instruments TI-99": "Q454390", "Neo Geo MVS": "Q1054350", "Amstrad GX4000": "Q981935", "Atari Jaguar": "Q650601", "Atari Lynx": "Q753657", "Atari 7800": "Q753600", "Atari 5200": "Q743222", "Atari Jaguar CD": "Q2739670",
 }
 
 def igdb_platform_ids(names):
