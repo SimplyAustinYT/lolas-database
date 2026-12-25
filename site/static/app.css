@@ -3,6 +3,10 @@
 *{box-sizing:border-box}
 html{background:var(--bg)}
 body{margin:0;background:var(--bg);color:var(--text);font-family:'Red Hat Display',system-ui,sans-serif;font-size:15px;line-height:1.45}
+/* page frame: header, content that fills the window, then the footer, so a short page never leaves the footer floating mid-screen */
+body{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
+body>main{flex:1 0 auto;width:100%;box-sizing:border-box}
+body>.top,body>.foot{flex:none}
 a{color:var(--blue);text-decoration:none}a:hover{color:var(--hi)}
 .wrap{max-width:1180px;margin:0 auto;padding:0 24px}
 .sr{position:absolute;left:-9999px}
@@ -28,7 +32,7 @@ img{display:block}
 .suggest small{color:var(--dim);display:block;font-size:12px}
 @media (max-width:760px){.search{flex:1 1 100%;margin-left:0}.top{position:static}.top-row{gap:12px 18px}}
 /* layout */
-main{padding-top:22px;padding-bottom:56px;min-height:70vh;outline:none}
+main{padding-top:22px;padding-bottom:56px;outline:none}
 .loading,.empty{color:var(--dim);padding:40px 0}
 h1{margin:0;font-size:36px;font-weight:900;color:var(--hi);line-height:1.15}
 h2{margin:0 0 12px;font-size:14px;font-weight:700;letter-spacing:1.2px;color:var(--hi);text-transform:uppercase}
@@ -145,6 +149,7 @@ dl.kv dd{margin:0}
 .filters label{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--dim)}
 .filters select{max-width:230px;background:#316282;color:#fff;border:0;border-radius:3px;padding:8px 10px;font:500 13px 'Red Hat Display',sans-serif;min-height:36px}
 .filters .count{margin-left:auto}
-.foot{background:var(--bar);color:var(--dim);font-size:12px;padding:22px 0}
-.foot p{margin:4px 0;text-align:center}
+.foot{background:var(--bar);color:var(--dim);font-size:12px;line-height:1.5;padding:22px 0 26px;border-top:1px solid var(--line);margin-top:auto;position:relative;z-index:1}
+.foot p{margin:4px auto;text-align:center;max-width:760px}
+@media (max-width:620px){.foot{padding:18px 0 22px}.foot p{text-align:left;font-size:11.5px}}
 @media (prefers-reduced-motion:reduce){.capsule{transition:none}}

@@ -34,7 +34,7 @@
     const list = urls.filter(Boolean);
     const data = esc(JSON.stringify(list.slice(1)));
     const first = list[0] ? `<img src="${esc(list[0])}" alt="" loading="lazy" decoding="async" data-next="${data}">` : "";
-    return `<div class="art ${cls || ""}">${first}${list.length ? "" : panel(name)}</div>`;
+    return `<div class="art ${cls || ""}" data-name="${esc(name || "")}">${first}${list.length ? "" : panel(name)}</div>`;
   }
   const panel = (name) => `<div class="title-panel">${esc(name)}</div>`;
   // A picture that fails to load tries the next one (no inline handlers, so the page can run under a strict CSP).
@@ -130,13 +130,24 @@
       if (page === "game" && arg) { setNav(""); await gamePage(arg); }
       else if (page === "search") { setNav(""); await searchPage(arg); }
       else if (page === "platforms") { setNav("platforms"); await platformsPage(); }
-      else if (page === "platform" && arg) { setNav("platforms"); await listPage("platform", arg); }
+      else if (page === "platform" && arg) {
+        setNav("platforms");
+        try { await listPage("platform", arg); }
+        catch (e) {     // an old platform link: the platform list renamed its page
+          const moved = await getJSON("data/platform_moved.json").catch(() => ({}));
+          if (moved[arg]) { location.replace("#/platform/" + enc(moved[arg])); return; }
+          throw e;
+        }
+      }
       else if (page === "genre" && arg) { setNav("browse"); await listPage("genre", arg); }
       else if (page === "browse") { setNav("browse"); await browsePage(); }
       else if (page === "about") { setNav("about"); await aboutPage(); }
       else { setNav("home"); await homePage(); }
     } catch (e) {
-      app.innerHTML = `<div class="empty"><h1>Something went wrong</h1><p>${esc(e.message)}</p><p><a href="#/">Back to the home page</a></p></div>`;
+      const gone = /^404\b/.test(e.message || "");
+      app.innerHTML = gone
+        ? `<div class="empty"><h1>Page not found</h1><p>This page isn't in the database (any more). Try the search box, or:</p><p><a href="#/">Home</a> · <a href="#/platforms">All platforms</a> · <a href="#/browse">Browse</a></p></div>`
+        : `<div class="empty"><h1>Something went wrong</h1><p>${esc(e.message)}</p><p><a href="#/">Back to the home page</a></p></div>`;
     }
   }
   window.addEventListener("hashchange", route);

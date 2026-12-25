@@ -412,6 +412,13 @@ def build(db_path, data_root, out):
             if info.get("aka"): page["aka"] = info["aka"][:12]
         with open(f"{out}/data/platform/{s}.json", "w", encoding="utf-8") as fh:
             json.dump(page, fh, ensure_ascii=False, separators=(",", ":"))
+    if PL:     # links to the old Wikidata-named platform pages keep working: old page name -> new one
+        moved = {}
+        for q, lst in q_plat.items():
+            old, new = slug(label(q)), slug(PL[lst[0][0]]["name"])
+            if old != new and old and label(q) != q: moved.setdefault(old, new)
+        with open(f"{out}/data/platform_moved.json", "w", encoding="utf-8") as fh:
+            json.dump(moved, fh, ensure_ascii=False, separators=(",", ":"))
     plat_list.sort(key=lambda x: -x["games"])
     with open(f"{out}/data/platforms.json", "w", encoding="utf-8") as fh:
         json.dump(plat_list, fh, ensure_ascii=False, separators=(",", ":"))
