@@ -1,0 +1,36 @@
+name: Player history gatekeeper
+# Deploys the full daily player history to the private Cloudflare Worker that hands it out one game
+# at a time (history-api/). Started daily by the keeper; does nothing until the Cloudflare secrets exist.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: history-api
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - name: Connect the private player history
+        env:
+          HISTORY_TOKEN: ${{ secrets.HISTORY_TOKEN }}
+        run: bash players/connect_history.sh
+      - uses: actions/setup-node@v5
+        with: { node-version: "22" }
+      - name: Test the gatekeeper
+        run: node history-api/test.mjs
+      - name: Build the private shards
+        run: |
+          git worktree add -q store history/data
+          python3 history-api/build.py store/data history-api/shards
+      - name: Deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::notice::Cloudflare secrets not set yet: the gatekeeper is not deployed"; exit 0; fi
+          cd history-api && npx -y wrangler@4 deploy

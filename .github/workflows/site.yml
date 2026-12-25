@@ -37,6 +37,8 @@ jobs:
           gh release download db-latest -p lolas-db.jsonl.gz -D dl
           bash players/connect_history.sh && git worktree add -q dl/store history/data || echo "::warning::player history not reachable; site built without it"
       - name: Build the site
+        env:
+          HISTORY_API: ${{ vars.HISTORY_API }}   # the history gatekeeper's address, once it is deployed
         run: python site/build_site.py dl/lolas-db.jsonl.gz dl/store/data _site
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

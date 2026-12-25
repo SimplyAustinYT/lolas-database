@@ -200,6 +200,11 @@ def cap(text):
 def mode(text):
     return cap(re.sub(r" video game$", "", text or ""))
 
+def history_api():
+    """The gatekeeper's address from the HISTORY_API setting (an https origin, nothing else), or None."""
+    v = (os.environ.get("HISTORY_API") or "").strip().rstrip("/")
+    return v if re.fullmatch(r"https://[a-z0-9.-]+(:\d+)?", v) else None
+
 def build(db_path, data_root, out):
     if os.path.isdir(out): shutil.rmtree(out)
     here = os.path.dirname(os.path.abspath(__file__))
@@ -318,6 +323,12 @@ def build(db_path, data_root, out):
             "launchbox": len(header.get("launchbox") or {}), "steamGames": len(steam_to_game),
             "tracked": len(counts), "playersAt": utc, "platforms": plat_list[:8], "platformCount": len(plat_list),
             "mostPlayed": top, "withArt": sum(1 for g in games if (g.get("art") or {}).get("igdb"))}
+    api = history_api()
+    if api:   # the gatekeeper that hands out each game's full history (history-api/)
+        home["historyApi"] = api
+        idx = f"{out}/index.html"
+        html = open(idx, encoding="utf-8").read().replace("connect-src 'self'", f"connect-src 'self' {api}")
+        open(idx, "w", encoding="utf-8").write(html)
     with open(f"{out}/data/home.json", "w", encoding="utf-8") as fh:
         json.dump(home, fh, ensure_ascii=False, separators=(",", ":"))
     print(f"site: {len(games)} games in {len(shards)} shards, {len(search)} search files, "

@@ -69,3 +69,12 @@ def test_build_without_player_data(tmp_path):
     db = tmp_path / "db.jsonl.gz"; write_db(db, [{"id": "Q5", "name": "Solo"}])
     home = S.build(str(db), str(tmp_path / "missing"), str(tmp_path / "out"))
     assert home["mostPlayed"] == [] and home["playersAt"] is None
+
+def test_history_api_setting(tmp_path, monkeypatch):
+    db = tmp_path / "db.jsonl.gz"; write_db(db, [{"id": "Q5", "name": "Solo"}])
+    monkeypatch.setenv("HISTORY_API", "https://lolas-history.example.workers.dev/")
+    home = S.build(str(db), str(tmp_path / "missing"), str(tmp_path / "out"))
+    assert home["historyApi"] == "https://lolas-history.example.workers.dev"
+    assert "connect-src 'self' https://lolas-history.example.workers.dev" in (tmp_path / "out" / "index.html").read_text()
+    monkeypatch.setenv("HISTORY_API", "javascript:alert(1)")
+    assert "historyApi" not in S.build(str(db), str(tmp_path / "missing"), str(tmp_path / "out2"))

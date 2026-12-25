@@ -259,7 +259,7 @@
       const main = app.querySelector(".media .main");
       main.innerHTML = `<img src="${esc(b.dataset.big)}" alt="" decoding="async" data-next="[]">`;
     }));
-    if (g.players) players(app.querySelector("#players"), g.players);
+    if (g.players) players(app.querySelector("#players"), g.players, g.steam);
   }
   const chipBlock = (title, list) => list && list.length ? `<div style="display:flex;flex-direction:column;gap:6px"><span class="note">${esc(title)}:</span><div class="chips">${list.slice(0, 8).map((x) => `<span class="chip">${esc(x)}</span>`).join("")}</div></div>` : "";
   const revClass = (p) => (p >= 70 ? "rev-pos" : p >= 40 ? "rev-mixed" : "rev-neg");
@@ -286,7 +286,7 @@
   }
 
   // Player graph: last 48 hourly samples, 30 days and all time (daily average and peak).
-  function players(el, p) {
+  function players(el, p, steamId) {
     const hourly = (p.hourly || []).map((x) => [new Date(x[0]), x[1]]);
     const daily = (p.daily || []).map((x) => [new Date(x[0] + "T12:00Z"), x[1], x[2]]);
     const now = hourly.length ? hourly[hourly.length - 1] : null;
@@ -296,6 +296,8 @@
     if (daily.length >= 2) {
       views.push(["30 days", daily.slice(-30).map((x) => [x[0], x[1], x[2]])]);
     }
+    const api = homeData && homeData.historyApi;
+    if (api && steamId) views.push(["All time", null]);   // loaded one game at a time from the history gatekeeper
     el.innerHTML = `<div class="graph-head"><div style="display:flex;flex-direction:column;gap:4px"><span class="label">Players right now (Steam)</span>
       <div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:12px"><span style="font-size:34px;font-weight:900;color:#fff">${now ? n(now[1]) : "–"}</span>
       ${peak != null ? `<span class="note" style="font-size:14px">24-hour peak ${n(peak)}</span>` : ""}</div></div>
@@ -303,7 +305,21 @@
       <div class="graph"></div>
       <p class="note" style="margin:10px 0 0">${now ? `Last sample ${esc(when(now[0].toISOString()))}. ` : ""}Busy games are sampled every hour, quieter ones in rotation. The 30-day view shows each day's average with the peak shaded.</p>`;
     const g = el.querySelector(".graph");
-    const draw = (i) => { if (views[i]) chart(g, views[i][1], i > 0); else g.innerHTML = `<p class="note">Not enough samples yet.</p>`; };
+    const draw = async (i) => {
+      const v = views[i];
+      if (!v) { g.innerHTML = `<p class="note">Not enough samples yet.</p>`; return; }
+      if (v[1] === null) {
+        g.innerHTML = `<p class="note">Loading the full history…</p>`;
+        try {
+          const r = await fetch(api + "/history/" + enc(steamId));
+          if (r.status === 429) { g.innerHTML = `<p class="note">Too many games looked up in a minute. Try again shortly.</p>`; return; }
+          const d = r.ok ? await r.json() : { daily: [] };
+          v[1] = (d.daily || []).map((x) => [new Date(x[0] + "T12:00Z"), x[1], x[2]]);
+        } catch (e) { g.innerHTML = `<p class="note">The full history couldn't be loaded right now.</p>`; return; }
+        if (v[1].length < 2) { g.innerHTML = `<p class="note">No longer history for this game yet.</p>`; v[1] = null; return; }
+      }
+      chart(g, v[1], i > 0);
+    };
     el.querySelectorAll(".tabs button").forEach((b) => b.addEventListener("click", () => {
       el.querySelectorAll(".tabs button").forEach((x) => { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
       draw(+b.dataset.v);
@@ -387,7 +403,7 @@
       <div class="panel" style="display:flex;flex-direction:column;gap:10px;font-size:15px">
         <p style="margin:0">The LOLAS database is one open file of game facts, built every week from public sources. It was made for the LOLAS LaunchBox and Big Box theme, so the theme can show names, scores and links for every game with no keys or sign-ups.</p>
         <p style="margin:0">It holds ${n(d.games)} games. Nothing about anyone's own games, collection or computer is in it: matching to a library happens only on that person's PC.</p>
-        <p style="margin:0">Player numbers come from Steam every hour. This site shows the last 48 hours and the last 30 days; the full history is kept privately.</p>
+        <p style="margin:0">Player numbers come from Steam every hour. Each game's page shows its full history; copying, scraping or republishing the player data in bulk is not allowed.</p>
         <p style="margin:0">Pictures are never stored. This site loads them straight from Steam and IGDB by their IDs; they belong to their publishers.</p></div>
       <div class="panel"><h2>Sources</h2><table class="list"><tbody>
         <tr><td>Wikidata</td><td>names, platforms, dates, people, series, links (CC0)</td></tr>
@@ -401,6 +417,7 @@
       </tbody></table><p class="note" style="margin:12px 0 0">Full credits and licences are in CREDITS.md in the database's repository.</p></div></div>`;
   }
 
-  getJSON("data/home.json").then((d) => { document.getElementById("built").textContent = "database built " + builtDate(d.built); }).catch(() => {});
-  route();
+  let homeData = null;
+  getJSON("data/home.json").then((d) => { homeData = d; document.getElementById("built").textContent = "database built " + builtDate(d.built); })
+    .catch(() => {}).finally(route);
 })();

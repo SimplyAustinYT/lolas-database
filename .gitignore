@@ -5,3 +5,5 @@ store/
 library*.json
 inputs/
 *.xml
+history-api/shards/
+history-api/node_modules/

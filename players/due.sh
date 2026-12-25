@@ -32,3 +32,7 @@ fi
 # alerts: runs started with the job's own token never start the Alert job, so ask for its full check
 # every hour; it opens the "needs attention" issue on any problem and closes it once all is well
 if ! busy alert.yml; then gh workflow run alert.yml --ref main -R "$repo" || echo "could not start the alert check"; fi
+# player-history gatekeeper (Cloudflare): refresh the full history it hands out once a day
+if [ $(( now - $(last history-api.yml) )) -gt $(( 24 * 3600 )) ] && ! busy history-api.yml; then
+  echo "history gatekeeper refresh is due: starting it"; gh workflow run history-api.yml --ref main -R "$repo" || true
+fi
