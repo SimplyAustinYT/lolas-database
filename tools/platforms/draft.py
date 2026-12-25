@@ -386,7 +386,7 @@ def apply_decisions(out, decisions, report, qgames=None, sources=None):
                 if n and key(n): tiers[t][key(n)].add(oid)
         for n in own:                                # "Microsoft MSX" is also "MSX"
             for k in keys_of(n):
-                if " " in k or len(k) >= 4: tiers[1][k].add(oid)
+                if len(k) >= 3: tiers[1][k].add(oid)
     prefer = {key(k): v for k, v in decisions.get("lookup_prefer", {}).items()}
     lookup, clashes = {}, []
     for t in (0, 1):
