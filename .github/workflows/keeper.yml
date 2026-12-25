@@ -40,6 +40,9 @@ jobs:
             bash players/due.sh || echo "::warning::could not check for due jobs"
             now=$(date +%s); next=$(( (now / 3600 + 1) * 3600 + 300 ))   # minute 05 of the next hour
             [ $next -gt $end ] && break
+            # new code on main: hand over now, so fixes go live within the hour instead of at the next restart
+            head=$(git ls-remote origin refs/heads/main | cut -f1)
+            if [ -n "$head" ] && [ "$head" != "$GITHUB_SHA" ]; then echo "main has new code ($head); restarting the keeper on it"; break; fi
             sleep $(( next - now ))
           done
           exit $unhealthy      # a failed health check fails the run, so GitHub emails the owner
