@@ -321,6 +321,97 @@ def build(folder):
     report["aka_dropped_clashes"] = sorted(clashes)
     return out, report, families
 
+LIST_FIELDS = ("wikidata", "igdb", "igdb_slug", "mobygames", "mobygames_slug", "gamefaqs", "screenscraper", "tgdb", "libretro")
+
+def merge_into(target, src, as_system=True, store=False):
+    for f in LIST_FIELDS:
+        for v in src.get(f, []): add(target.setdefault(f, []), v)
+    for h, v in src.get("handles", {}).items():
+        if isinstance(v, list):
+            for x in v: add(target.setdefault("handles", {}).setdefault(h, []), x)
+        else: target.setdefault("handles", {}).setdefault(h, v)
+    target["aka"] = sorted(set(target.get("aka", [])) | set(src.get("aka", [])) | {src["name"]} - {target["name"]})
+    target.setdefault("variants", []).extend(src.get("variants", []))
+    if as_system:
+        target.setdefault("systems", []).append({k: src[k] for k in ("name", "launchbox", "games", "wikidata", "igdb", "short")
+                                                 if src.get(k)} | ({"store": True} if store else {}))
+
+def apply_decisions(out, decisions, report, qgames=None, sources=None):
+    """Families become one platform (members kept as systems), stores become tags, then a name lookup is built."""
+    qgames = qgames or {}
+    seen = {}
+    for oid in list(out):                       # two entries with one name (two Wikidata items for BlackBerry OS)
+        k = key(out[oid]["name"])
+        if k in seen and not out[oid].get("launchbox"):
+            merge_into(out[seen[k]], out[oid], as_system=False); del out[oid]
+        else: seen.setdefault(k, oid)
+    by_lb = {p["launchbox"]: oid for oid, p in out.items() if p.get("launchbox")}
+    by_name = {key(p["name"]): oid for oid, p in out.items()}
+    find = lambda n: by_lb.get(n) or by_name.get(key(n))
+    used_up = set()
+    for fam in decisions.get("families", []):
+        members = [(n, find(n)) for n in fam["members"]]
+        missing = [n for n, oid in members if not oid]
+        if missing: report["family_members_not_found"].append((fam["id"], missing))
+        members = [(n, oid) for n, oid in members if oid]
+        if not members: continue
+        first = out[members[0][1]]
+        fp = {"name": fam["name"], "launchbox": [out[o]["launchbox"] for _, o in members if out[o].get("launchbox")],
+              "type": first.get("type"), "maker": first.get("maker"), "family": True, "aka": list(fam.get("aka", []))}
+        for _, o in members: merge_into(fp, out[o])
+        fp["games"] = sum(qgames.get(q, 0) for q in fp.get("wikidata", []))
+        fp["key"] = fam["id"]
+        used_up |= {o for _, o in members}
+        out[fam["id"] if fam["id"] not in out or fam["id"] in used_up else fam["id"] + "-family"] = fp
+    for o in used_up:
+        if o in out and not out[o].get("family"): del out[o]
+    for name, target in decisions.get("stores", {}).items():
+        oid = find(name)
+        if target and target not in out:
+            report["store_target_missing"].append((name, target)); continue
+        if oid and oid in out and not out[oid].get("family"):
+            if target: merge_into(out[target], out[oid], store=True)
+            del out[oid]
+        if target: add(out[target].setdefault("stores", []), name)
+    # name lookup for frontends: a platform's own names first (name, LaunchBox names, systems, short handles),
+    # then its other names; a name two platforms claim at the same level is left out
+    tiers = [collections.defaultdict(set), collections.defaultdict(set)]
+    for oid, p in out.items():
+        own = [p["name"]] + [s["name"] for s in p.get("systems", [])] + \
+              ([p["launchbox"]] if isinstance(p.get("launchbox"), str) else p.get("launchbox", [])) + \
+              p.get("handles", {}).get("es", [])
+        other = p.get("aka", []) + p.get("libretro", []) + ([p["short"]] if p.get("short") else [])
+        for t, names in ((0, own), (1, other)):
+            for n in names:
+                if n and key(n): tiers[t][key(n)].add(oid)
+        for n in own:                                # "Microsoft MSX" is also "MSX"
+            for k in keys_of(n):
+                if " " in k or len(k) >= 4: tiers[1][k].add(oid)
+    prefer = {key(k): v for k, v in decisions.get("lookup_prefer", {}).items()}
+    lookup, clashes = {}, []
+    for t in (0, 1):
+        for k, v in sorted(tiers[t].items()):
+            if k in lookup: continue
+            if k in prefer and prefer[k] in out: lookup[k] = prefer[k]
+            elif len(v) == 1: lookup[k] = next(iter(v))
+            else: clashes.append((k, sorted(v)))
+    for k, v in prefer.items():
+        if v in out: lookup[k] = v
+    for n, v in decisions.get("extra_names", {}).items():
+        if v in out: lookup.setdefault(key(n), v)
+        else: report["extra_name_target_missing"].append((n, v))
+    # arcade boards the frontends list that nothing else placed are arcade systems
+    if "arcade" in out:
+        for r in (sources or {}).get("batocera", []):
+            if r.get("hardware") == "arcade" and key(r["id"]) not in lookup and key(r.get("name", "")) not in lookup:
+                lookup[key(r["id"])] = lookup[key(r["name"])] = "arcade"
+                out["arcade"]["variants"].append({"name": r["name"], "es": r["id"], "from": "batocera"})
+    for name, target in decisions.get("stores", {}).items():       # a store name finds the platform it sells for
+        if target in out: lookup.setdefault(key(name), target)
+    clashes = [c for c in clashes if c[0] not in lookup]
+    report["lookup_names_left_out_two_owners"] = clashes
+    return out, lookup
+
 def write_reports(out, report, families, dest):
     cov = lambda f: sum(1 for p in out.values() if f(p))
     n = len(out); lb = cov(lambda p: p.get("launchbox")); new = n - lb
@@ -337,6 +428,7 @@ def write_reports(out, report, families, dest):
         L += [f"## {k} ({len(rows)})"] + [f"- {r}" for r in rows[:500]] + [""]
     open(os.path.join(dest, "report.md"), "w", encoding="utf-8").write("\n".join(L))
     D = ["# Platform decisions", "", summary, "", "## Proposed families (one platform with variants?)", ""]
+    if not families: D.append("All decided (tools/platforms/decisions.json). Anything new would be listed here.")
     for f in families:
         D.append(f"- {' + '.join(f['platforms'][:12])}{' …' if len(f['platforms']) > 12 else ''} ({f['n']} links: "
                  f"{'; '.join(f['evidence'][:3])})")
@@ -350,7 +442,15 @@ def main(argv):
     folder, dest = argv[0], argv[1]
     os.makedirs(dest, exist_ok=True)
     out, report, families = build(folder)
-    json.dump(out, open(os.path.join(dest, "xref.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    dec = os.path.join(HERE, "decisions.json")
+    lookup = {}
+    if os.path.exists(dec):
+        qgames = {u["q"]: u["games"] for u in load(folder, "ours", {"used": []})["used"]}
+        out, lookup = apply_decisions(out, json.load(open(dec, encoding="utf-8")), report, qgames,
+                                      {"batocera": load(folder, "batocera", [])})
+        families = []
+    json.dump({"platforms": out, "lookup": lookup}, open(os.path.join(dest, "xref.json"), "w", encoding="utf-8"),
+              ensure_ascii=False, indent=1)
     print(write_reports(out, report, families, dest))
 
 if __name__ == "__main__":

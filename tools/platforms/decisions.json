@@ -1,0 +1,24 @@
+{
+ "_about": "Choices made by a person (SimplyAustinYT, 25 Dec 2026) that the platform draft applies. Families: LaunchBox platforms that are one machine become one platform; each member stays as a system (a filter) inside it. Stores are a tag on the real platform, never a platform. Every system games use that LaunchBox lacks is kept, named in LaunchBox's 'Maker System' style.",
+ "families": [
+  {"id": "arcade", "name": "Arcade", "members": ["Arcade", "Sega Model 1", "Sega Model 2", "Sega Model 3", "Sega System 16",
+    "Sega System 32", "Sega Naomi", "Sega Naomi 2", "Sega ST-V", "Sega Triforce", "Sega Hikaru", "Sammy Atomiswave",
+    "Namco System 22", "Taito Type X", "ZiNc", "SNK Neo Geo MVS"],
+   "note": "MUGEN and OpenBOR are game engines, not arcade hardware, so they stay platforms of their own."},
+  {"id": "neogeo", "name": "SNK Neo Geo", "members": ["SNK Neo Geo AES", "SNK Neo Geo MVS"],
+   "note": "MVS is in both: a Neo Geo system and an arcade board."},
+  {"id": "msx", "name": "Microsoft MSX", "members": ["Microsoft MSX", "Microsoft MSX2", "Microsoft MSX2+"]},
+  {"id": "atari8bit", "name": "Atari 800", "members": ["Atari 800", "Atari XEGS", "Atari 400"],
+   "aka": ["Atari 8-bit", "Atari 8-bit family", "Atari 400/800/XL/XE"]}
+ ],
+ "stores": {
+  "Steam": "windows", "GOG": "windows", "Epic Games": "windows", "EA": "windows", "Ubisoft Connect": "windows",
+  "Xbox Game Pass": "windows", "Xbox Live Arcade": "xbox360", "WiiWare": "wii", "Virtual Console": null,
+  "Sony PSP Minis": "psp", "Epic Games Store": "windows"
+ },
+ "lookup_prefer": {"SNK Neo Geo MVS": "neogeo", "Neo Geo MVS": "neogeo"},
+ "extra_names": {"msx1": "msx", "msx2": "msx", "msx2+": "msx", "msxturbor": "msx", "MSX Turbo R": "msx",
+   "atarixe": "atari8bit", "Atari XE": "atari8bit", "windows9x": "windows", "Microsoft Windows 9x": "windows",
+   "sufami": "snes", "SuFami Turbo": "snes", "neogeo": "neogeo", "Neo-Geo": "neogeo", "msx": "msx"},
+ "extras": "all"
+}
