@@ -6,7 +6,9 @@
 The keys are the project's own (GitHub secrets); users never need one. Pages through IGDB's games
 that have a critic average (aggregated_rating), 500 at a time, under IGDB's 4 requests a second,
 and joins them to our games by the IGDB ID (slug) Wikidata gives (P5794). Only the score and how
-many critic reviews it averages are kept. Writes igdb_scores.json and igdb_report.md.
+many critic reviews it averages are kept. Then, for our games IGDB has, the IDs of their cover,
+one artwork and one screenshot on IGDB's image server (the pictures are never copied).
+Writes igdb_scores.json, igdb_art.json and igdb_report.md.
 Without keys it writes nothing and says so (the build carries on).
 """
 import json, os, sys, time, urllib.error, urllib.parse, urllib.request
@@ -75,16 +77,60 @@ def join(out, by_slug):
                     result[g["id"]] = [rec]; break
     return result
 
+def slugs_of(out):
+    """Every IGDB slug Wikidata gives one of our games: {slug: our game id}."""
+    found = {}
+    with open(f"{out}/games.jsonl", encoding="utf-8") as fh:
+        for line in fh:
+            g = json.loads(line)
+            for slug in g.get("ids", {}).get("igdb", []):
+                found.setdefault(slug, g["id"])
+    return found
+
+def art_from(row):
+    """The IDs of a game's pictures on IGDB's image server (images.igdb.com): its cover, plus one
+    artwork and one screenshot for a page banner. Only the short IDs are kept, never the pictures."""
+    art = {}
+    if isinstance(row.get("cover"), dict) and row["cover"].get("image_id"):
+        art["cover"] = row["cover"]["image_id"]
+    for key, name in (("artworks", "artwork"), ("screenshots", "screenshot")):
+        items = [x for x in row.get(key) or [] if isinstance(x, dict) and x.get("image_id")]
+        if items: art[name] = items[0]["image_id"]
+    return art
+
+def fetch_art(cid, tok, slugs, sleep=time.sleep, poster=post, batch=PAGE):
+    """{our game id: art} for our games IGDB has, asked by slug, 500 at a time."""
+    hdr = {"Client-ID": cid, "Authorization": f"Bearer {tok}"}
+    out, items = {}, sorted(slugs)
+    for i in range(0, len(items), batch):
+        chunk = items[i:i + batch]
+        names = ",".join(json.dumps(x) for x in chunk)
+        body = (f"fields slug,cover.image_id,artworks.image_id,screenshots.image_id; "
+                f"where slug = ({names}); limit {batch};")
+        for r in poster(GAMES, body, hdr) or []:
+            art = art_from(r)
+            if art and r.get("slug") in slugs: out[slugs[r["slug"]]] = art
+        sleep(0.3)
+    return out
+
 def main(out):
     cid, secret = os.environ.get("IGDB_CLIENT_ID", "").strip(), os.environ.get("IGDB_CLIENT_SECRET", "").strip()
     if not cid or not secret:
         print("IGDB: no keys set (IGDB_CLIENT_ID / IGDB_CLIENT_SECRET secrets) - skipped"); return
-    rows = fetch_all(cid, token(cid, secret))
+    tok = token(cid, secret)
+    rows = fetch_all(cid, tok)
     by_slug = scores_from(rows)
     result = join(out, by_slug)
     json.dump(result, open(f"{out}/igdb_scores.json", "w", encoding="utf-8"), separators=(",", ":"))
     lines = ["# IGDB critic averages", "", f"- IGDB games with a critic average: {len(rows):,}",
              f"- with {MIN_CRITICS}+ critics: {len(by_slug):,}", f"- joined to our games: {len(result):,}"]
+    try:
+        art = fetch_art(cid, tok, slugs_of(out))
+        json.dump(art, open(f"{out}/igdb_art.json", "w", encoding="utf-8"), separators=(",", ":"))
+        lines += [f"- games with IGDB pictures (cover/artwork/screenshot IDs): {len(art):,} "
+                  f"(covers {sum(1 for a in art.values() if 'cover' in a):,})"]
+    except Exception as e:                           # pictures are extra: never fail the scores for them
+        lines += [f"- IGDB pictures not read this time: {e}"]
     open(f"{out}/igdb_report.md", "w", encoding="utf-8").write("\n".join(lines) + "\n")
     print("\n".join(lines))
 

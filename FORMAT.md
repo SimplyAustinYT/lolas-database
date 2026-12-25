@@ -46,6 +46,7 @@ A section is missing when that source was unavailable for the week; readers must
 | `awards`, `nominations` | `[{"id": award ID, "year"?}]` |
 | `ids` | other sites: `steam`, `gog`, `pcgw`, `hltb`, `moby`, `igdb`, `gaminghistory`, `klov`, `metacritic`, `humble`, `epic`, `thegamesdb`, `gamefaqs`, `giantbomb`, ... (lists of strings) |
 | `compat` | `{"rpcs3": "Playable", "pcsx2": "Perfect"}` |
+| `art` | `{"igdb": {"cover": "co1wyy", "artwork": "ar5l8", "screenshot": "sc8ab1"}}`: picture IDs on IGDB's image server, shown as `https://images.igdb.com/igdb/image/upload/t_cover_big/<id>.jpg` (sizes: t_cover_big, t_screenshot_big, t_1080p). Steam games need no IDs: their pictures come from the Steam app ID. |
 
 ## Matching a user's game (on their PC)
 

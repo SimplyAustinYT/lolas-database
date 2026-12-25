@@ -26,6 +26,9 @@ OPTIONAL = {  # file -> source entry, added only when the stage produced it
                                             "url": "https://en.wikipedia.org/"}),
     "igdb_scores.json": ("igdb", {"use": "IGDB's critic score average (3+ critics), joined by Wikidata's IGDB IDs",
                                   "url": "https://www.igdb.com/", "terms": "Twitch Developer Services Agreement"}),
+    "igdb_art.json": ("igdb-images", {"use": "IDs of each game's cover, artwork and screenshot on IGDB's image server "
+                                       "(images.igdb.com); the pictures themselves are never copied",
+                                       "url": "https://www.igdb.com/", "terms": "Twitch Developer Services Agreement"}),
     "steam_store.json": ("steam-store", {"use": "Metacritic score shown on each game's Steam store page, and Steam's "
                                           "own user review summary", "url": "https://store.steampowered.com/"}),
 }
@@ -145,6 +148,9 @@ def main(out="build/out"):
         more = opt(fn)
         for q, sc in (more or {}).items():
             if q in by_id: add_scores(by_id[q], sc)
+    art = opt("igdb_art.json")
+    for q, a in (art or {}).items():
+        if q in by_id: by_id[q]["art"] = {"igdb": a}
     if os.path.exists(f"{out}/platforms.json"):
         extra["platforms"] = json.load(open(f"{out}/platforms.json", encoding="utf-8"))["launchbox"]
     game_ids = {g["id"] for g in games}

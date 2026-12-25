@@ -21,3 +21,15 @@ def test_no_keys_skips(tmp_path, monkeypatch, capsys):
     monkeypatch.delenv("IGDB_CLIENT_ID", raising=False); monkeypatch.delenv("IGDB_CLIENT_SECRET", raising=False)
     igdb.main(str(tmp_path))
     assert "skipped" in capsys.readouterr().out and not (tmp_path / "igdb_scores.json").exists()
+
+
+def test_art_ids_only():
+    import igdb as I
+    row = {"slug": "x", "cover": {"id": 1, "image_id": "co1abc"}, "artworks": [{"image_id": "ar9"}], "screenshots": []}
+    assert I.art_from(row) == {"cover": "co1abc", "artwork": "ar9"}
+    calls = []
+    def poster(url, body, hdr):
+        calls.append(body)
+        return [{"slug": "a", "cover": {"image_id": "c1"}}, {"slug": "zz", "cover": {"image_id": "c9"}}]
+    out = I.fetch_art("id", "tok", {"a": "Q1", "b": "Q2"}, sleep=lambda s: None, poster=poster, batch=500)
+    assert out == {"Q1": {"cover": "c1"}} and '"a","b"' in calls[0]
