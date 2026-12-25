@@ -61,7 +61,7 @@ def test_each_run_writes_its_own_file(tmp_path):
 
 def test_pick_busy_first_then_rotation():
     apps = list(range(1, 11))
-    state = {"last": {"3": 500, "7": 150, "5": 2}}
+    state = {"last": {**{str(a): 1 for a in range(1, 11)}, "3": 500, "7": 150, "5": 2}}
     first = track.pick(apps, state, budget=4)
     assert first[:2] == [3, 7] and len(first) == 4
     second = track.pick(apps, state, budget=4)
@@ -70,7 +70,9 @@ def test_pick_busy_first_then_rotation():
 
 def test_pick_covers_everything_over_time():
     apps = list(range(100)); state = {}; seen = set()
-    for _ in range(10): seen.update(track.pick(apps, state, budget=10))
+    for _ in range(20):
+        got = track.pick(apps, state, budget=10); seen.update(got)
+        state.setdefault("last", {}).update({str(a): 1 for a in got})     # as record() does
     assert seen == set(apps)
 
 def test_pick_respects_budget_when_all_busy():
@@ -123,7 +125,8 @@ def test_health_flags_thin_run(tmp_path):
 
 def test_dormant_games_get_a_quarter_of_the_rotation():
     apps = list(range(1, 101))
-    state = {"last": {str(a): 0 for a in range(1, 81)}, "zeros": {str(a): 3 for a in range(1, 81)}}
+    state = {"last": {**{str(a): 0 for a in range(1, 81)}, **{str(a): 1 for a in range(81, 101)}},
+             "zeros": {str(a): 3 for a in range(1, 81)}}
     got = track.pick(apps, state, budget=20)
     assert len(got) == 20
     assert sum(1 for a in got if a <= 80) == 5            # dormant: a quarter
@@ -140,7 +143,8 @@ def test_record_counts_zero_streaks():
 
 def test_everything_still_comes_round():
     apps = list(range(1, 51))
-    state = {"last": {str(a): 0 for a in range(1, 41)}, "zeros": {str(a): 5 for a in range(1, 41)}}
+    state = {"last": {**{str(a): 0 for a in range(1, 41)}, **{str(a): 1 for a in range(41, 51)}},
+             "zeros": {str(a): 5 for a in range(1, 41)}}
     seen = set()
     for _ in range(20): seen.update(track.pick(apps, state, budget=8))
     assert seen == set(apps)
@@ -150,3 +154,11 @@ def test_unanswered_apps_count_as_quiet():
     state = {"last": {}, "zeros": {"5": 1}}
     track.no_answer(state, [5, 6, 7], [("steam", "7", 3)])
     assert state["zeros"] == {"5": 2, "6": 1}
+
+
+def test_never_sampled_popular_games_first():
+    apps = list(range(1, 101))
+    state = {"last": {str(a): 1 for a in range(1, 91)}}        # 91-100 never sampled
+    got = track.pick(apps, state, budget=10, popular={"95": 800000, "92": 50})
+    assert got[0] == 95 and 92 in got[:5]
+    assert set(range(91, 96)) <= set(got) or len([a for a in got if a > 90]) == 5   # half the room at most

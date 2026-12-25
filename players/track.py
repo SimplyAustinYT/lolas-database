@@ -38,7 +38,17 @@ def rotate(group, state, cursor_key, room):
     state[cursor_key] = (cur + n) % len(group)
     return [group[(cur + i) % len(group)] for i in range(n)]
 
-def pick(appids, state, budget):
+def popularity(root):
+    """Steam review counts from the store pages already read: a rough guide to which
+    never-sampled games are likely busy (The Witcher 3 has 860,000 reviews)."""
+    path = f"{root}/steam_store.csv"
+    out = {}
+    if os.path.exists(path):
+        for r in csv.DictReader(open(path, encoding="utf-8")):
+            if (r.get("total") or "").isdigit(): out[r["appid"]] = int(r["total"])
+    return out
+
+def pick(appids, state, budget, popular=None):
     """Choose which apps to sample this run: busy games (100+ players) every run, then the
     other games in rotation. Games that keep showing 0 players get a quarter of the rotation,
     so every game that has any players comes round about once a day."""
@@ -51,6 +61,16 @@ def pick(appids, state, budget):
     dset = set(dormant)
     active = [a for a in rest if a not in dset]
     room = max(0, budget - len(busy))
+    # Games never sampled yet come first, most-reviewed first, so a popular game isn't left
+    # waiting days for the rotation to reach it (it then joins the hourly group if busy).
+    popular = popular or {}
+    fresh = sorted((a for a in active if str(a) not in last and str(a) not in zeros), key=lambda a: -popular.get(str(a), 0))
+    fresh = fresh[:room // 2]
+    if fresh:
+        fset = set(fresh)
+        active = [a for a in active if a not in fset]
+        room -= len(fresh)
+        busy = busy + fresh
     d_room = min(len(dormant), int(room * DORMANT_SHARE)) if active else min(len(dormant), room)
     a_room = min(len(active), room - d_room)
     d_room = min(len(dormant), room - a_room)          # hand back what the active group can't use
@@ -179,7 +199,7 @@ def main(apps_file="store/data/steam_apps.txt", root="store/data"):
     state_path = f"{root}/state.json"
     state = json.load(open(state_path)) if os.path.exists(state_path) else {}
     now = dt.datetime.now(dt.timezone.utc)
-    todo = pick(appids, state, budget)
+    todo = pick(appids, state, budget, popularity(root))
     rows = sample(todo)
     record(state, rows)
     ok = sum(1 for r in rows if r[0] == "steam")
