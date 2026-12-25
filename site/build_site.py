@@ -425,6 +425,14 @@ def build(db_path, data_root, out):
             "mostPlayed": top, "withArt": sum(1 for g in games if (g.get("art") or {}).get("igdb")),
             "trending": {"up": up[:10], "down": down[:10]}, "newOnSteam": new_on_steam,
             "topRated": [row(q) for q in rated[:24]], "genres": genre_list[:12], "genreCount": len(genre_list)}
+    # version stamps, so browsers pick up new scripts and styles straight after a rebuild
+    import hashlib
+    idx = f"{out}/index.html"
+    html = open(idx, encoding="utf-8").read()
+    for f in ("app.js", "app.css"):
+        v = hashlib.sha256(open(f"{out}/{f}", "rb").read()).hexdigest()[:10]
+        html = html.replace(f'"{f}"', f'"{f}?v={v}"')
+    open(idx, "w", encoding="utf-8").write(html)
     api = history_api()
     if api:   # the gatekeeper that hands out each game's full history (history-api/)
         home["historyApi"] = api
