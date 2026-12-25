@@ -1,0 +1,41 @@
+name: Platform cross-reference draft
+# Gathers platform names and IDs from LaunchBox, Wikidata, IGDB and the open frontend lists, and drafts the
+# cross-reference with a report. Run by hand; it changes nothing in the database or website.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  draft:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.12" }
+      - name: Latest database and LaunchBox metadata
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p dl
+          gh release download db-latest -p lolas-db.jsonl.gz -D dl
+          curl -sfL --retry 3 -A "LOLAS-database/0.2 (https://github.com/SimplyAustinYT/lolas-database)" \
+            -o dl/Metadata.zip https://gamesdb.launchbox-app.com/Metadata.zip
+          unzip -oq dl/Metadata.zip Metadata.xml -d dl && rm dl/Metadata.zip
+      - name: Collect
+        env:
+          IGDB_CLIENT_ID: ${{ secrets.IGDB_CLIENT_ID }}
+          IGDB_CLIENT_SECRET: ${{ secrets.IGDB_CLIENT_SECRET }}
+        run: python tools/platforms/collect.py px/sources --db dl/lolas-db.jsonl.gz --metadata dl/Metadata.xml
+      - name: Draft
+        run: |
+          python tools/platforms/draft.py px/sources px/draft
+          head -c 60000 px/draft/report.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v5
+        with:
+          name: platforms-draft
+          path: px/
+          retention-days: 14
+      - name: Remove LaunchBox files
+        if: always()
+        run: rm -rf dl
