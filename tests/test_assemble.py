@@ -74,3 +74,15 @@ def test_steam_only_games_added(tmp_path, monkeypatch):
     db = assemble.read_db(str(tmp_path / "lolas-db.jsonl.gz"))
     assert [g["id"] for g in db["games"]] == ["Q1", "steam:40"]   # a Wikidata game keeps its Steam ID
     assert db["games"][1]["keys"][0] == "new game" and "steam-only" in db["sources"]
+
+def test_igdb_facts_only_fill_gaps(tmp_path, monkeypatch):
+    monkeypatch.setattr(assemble, "MIN_GAMES", 1)
+    write(tmp_path, [{"id": "Q1", "name": "A", "names": ["A"]},
+                     {"id": "Q2", "name": "B", "names": ["B"], "platforms": ["Q10677"], "released": {"": 1999}}],
+          {f"Q{i}": f"E{i}" for i in range(3, 1200)})
+    json.dump({"Q1": {"year": 1998, "platforms": ["Nintendo 64", "Some Odd System", "Nintendo 64"]},
+               "Q2": {"year": 2005, "platforms": ["PC (Microsoft Windows)"]}}, open(tmp_path / "igdb_facts.json", "w"))
+    assemble.main(str(tmp_path))
+    g = {x["id"]: x for x in assemble.read_db(str(tmp_path / "lolas-db.jsonl.gz"))["games"]}
+    assert g["Q1"]["released"] == {"": 1998} and g["Q1"]["platforms"] == ["Q184839"]
+    assert g["Q2"]["released"] == {"": 1999} and g["Q2"]["platforms"] == ["Q10677"]     # Wikidata's own facts kept

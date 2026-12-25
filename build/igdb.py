@@ -11,7 +11,7 @@ one artwork and one screenshot on IGDB's image server (the pictures are never co
 Writes igdb_scores.json, igdb_art.json and igdb_report.md.
 Without keys it writes nothing and says so (the build carries on).
 """
-import json, os, sys, time, urllib.error, urllib.parse, urllib.request
+import datetime as dt, json, os, sys, time, urllib.error, urllib.parse, urllib.request
 
 TOKEN = "https://id.twitch.tv/oauth2/token"
 GAMES = "https://api.igdb.com/v4/games"
@@ -98,18 +98,34 @@ def art_from(row):
         if items: art[name] = items[0]["image_id"]
     return art
 
-def fetch_art(cid, tok, slugs, sleep=time.sleep, poster=post, batch=PAGE):
-    """{our game id: art} for our games IGDB has, asked by slug, 500 at a time."""
+def facts_from(row):
+    """IGDB's first release year and platform names for a game: {"year": 1998, "platforms": [...]}."""
+    f = {}
+    t = row.get("first_release_date")
+    if isinstance(t, (int, float)):
+        y = dt.datetime.fromtimestamp(t, dt.timezone.utc).year
+        if 1940 <= y <= 2040: f["year"] = y
+    names = [p["name"] for p in row.get("platforms") or [] if isinstance(p, dict) and p.get("name")]
+    if names: f["platforms"] = names
+    return f
+
+def fetch_art(cid, tok, slugs, sleep=time.sleep, poster=post, batch=PAGE, facts=None):
+    """{our game id: art} for our games IGDB has, asked by slug, 500 at a time. With facts (a dict),
+    the same calls also fill {our game id: facts_from(row)}."""
     hdr = {"Client-ID": cid, "Authorization": f"Bearer {tok}"}
     out, items = {}, sorted(slugs)
     for i in range(0, len(items), batch):
         chunk = items[i:i + batch]
         names = ",".join(json.dumps(x) for x in chunk)
-        body = (f"fields slug,cover.image_id,artworks.image_id,screenshots.image_id; "
+        body = (f"fields slug,cover.image_id,artworks.image_id,screenshots.image_id,first_release_date,platforms.name; "
                 f"where slug = ({names}); limit {batch};")
         for r in poster(GAMES, body, hdr) or []:
+            if r.get("slug") not in slugs: continue
             art = art_from(r)
-            if art and r.get("slug") in slugs: out[slugs[r["slug"]]] = art
+            if art: out[slugs[r["slug"]]] = art
+            if facts is not None:
+                f = facts_from(r)
+                if f: facts[slugs[r["slug"]]] = f
         sleep(0.3)
     return out
 
@@ -125,8 +141,12 @@ def main(out):
     lines = ["# IGDB critic averages", "", f"- IGDB games with a critic average: {len(rows):,}",
              f"- with {MIN_CRITICS}+ critics: {len(by_slug):,}", f"- joined to our games: {len(result):,}"]
     try:
-        art = fetch_art(cid, tok, slugs_of(out))
+        facts = {}
+        art = fetch_art(cid, tok, slugs_of(out), facts=facts)
         json.dump(art, open(f"{out}/igdb_art.json", "w", encoding="utf-8"), separators=(",", ":"))
+        json.dump(facts, open(f"{out}/igdb_facts.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+        lines += [f"- games with IGDB release years / platforms: {sum(1 for f in facts.values() if 'year' in f):,} / "
+                  f"{sum(1 for f in facts.values() if 'platforms' in f):,}"]
         lines += [f"- games with IGDB pictures (cover/artwork/screenshot IDs): {len(art):,} "
                   f"(covers {sum(1 for a in art.values() if 'cover' in a):,})"]
     except Exception as e:                           # pictures are extra: never fail the scores for them

@@ -33,3 +33,12 @@ def test_art_ids_only():
         return [{"slug": "a", "cover": {"image_id": "c1"}}, {"slug": "zz", "cover": {"image_id": "c9"}}]
     out = I.fetch_art("id", "tok", {"a": "Q1", "b": "Q2"}, sleep=lambda s: None, poster=poster, batch=500)
     assert out == {"Q1": {"cover": "c1"}} and '"a","b"' in calls[0]
+
+def test_facts_from_rows():
+    import igdb as I
+    assert I.facts_from({"first_release_date": 896486400, "platforms": [{"name": "Nintendo 64"}, {"id": 3}]}) == \
+        {"year": 1998, "platforms": ["Nintendo 64"]}
+    facts = {}
+    I.fetch_art("id", "tok", {"a": "Q1"}, sleep=lambda s: None, facts=facts,
+                poster=lambda u, b, h: [{"slug": "a", "first_release_date": 896486400}])
+    assert facts == {"Q1": {"year": 1998}}
