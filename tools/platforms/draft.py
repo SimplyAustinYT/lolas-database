@@ -110,6 +110,8 @@ def build(folder):
     wd = load(folder, "wikidata", {})
     q_to_lb = collections.defaultdict(set)
     for lb, qs in lbmap.items():
+        if lb not in anchors:      # a frontend name in our map that isn't a LaunchBox platform (MAME, FBneo...)
+            report["map_names_not_in_launchbox"].append((lb, qs)); continue
         for q in qs: q_to_lb[q].add(lb)
     for q in sorted(set(used) | set(q_to_lb)):
         info = wd.get(q, {"label": used.get(q, {}).get("label", "")})

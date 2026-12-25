@@ -32,6 +32,7 @@ jobs:
           python tools/platforms/draft.py px/sources px/draft
           head -c 60000 px/draft/report.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v5
+        if: always()
         with:
           name: platforms-draft
           path: px/
