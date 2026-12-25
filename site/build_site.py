@@ -227,6 +227,15 @@ def build(db_path, data_root, out):
         games = [json.loads(l) for l in fh if l.strip()]
     names = header.get("names", {})
     label = lambda q: names.get(q) or q
+    # the LOLAS platform list (one platform per machine, LaunchBox names, systems as filters), when the file has it
+    PL = (header.get("platform_list") or {}).get("platforms") or {}
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tools", "platforms"))
+    q_plat = {}
+    if PL:
+        import attach
+        q_plat = attach.q_index(PL)
+    plat_label = lambda q: PL[q_plat[q][0][0]]["name"] if q in q_plat else label(q)
+    game_systems = {}       # game -> {platform name: [system names]}
 
     reviews = dict(store)
     for g in games:   # reviews in the database fill any the hourly pass has not reached
@@ -292,7 +301,15 @@ def build(db_path, data_root, out):
         if card: card_sources[card["source"]] += 1
         pop = pops[g["id"]]
         year = years[g["id"]]
-        plats = [label(p) for p in g.get("platforms") or []]
+        if PL:        # with the platform list, items it leaves out (cross-platform, personal computer...) list nothing
+            plats = [PL[p]["name"] for p in g.get("plat") or [] if p in PL]
+            per = collections.defaultdict(list)
+            for q in g.get("platforms") or []:
+                for pid, sn in q_plat.get(q, []):
+                    if sn and pid in PL and sn not in per[PL[pid]["name"]]: per[PL[pid]["name"]].append(sn)
+            if per: game_systems[g["id"]] = dict(per)
+        else:
+            plats = [label(p) for p in g.get("platforms") or []]
         st = first_id(g, "steam")
         rec = {"id": g["id"], "name": g["name"], "year": year, "platforms": plats,
                "dev": [label(x) for x in g.get("dev") or []], "pub": [label(x) for x in g.get("pub") or []],
@@ -310,11 +327,12 @@ def build(db_path, data_root, out):
             if s.get("method") == OC_REC: outlet = "OpenCritic critics recommend"
             elif s.get("method") == OC_TOP: outlet = "OpenCritic top critic average"
             others.append([outlet, s.get("raw") or str(s.get("score")),
-                           label(s["platform"]) if s.get("platform") else None])
+                           plat_label(s["platform"]) if s.get("platform") else None])
         rec["scores"] = others
         rel = g.get("released") or {}
         if len([p for p in rel if p]) > 1 or len(set(rel.values())) > 1:
-            rec["releases"] = sorted(([label(p) if p else "", y] for p, y in rel.items() if isinstance(y, int)), key=lambda r: (r[1], r[0]))
+            rec["releases"] = sorted(([plat_label(p) if p else "", y] for p, y in rel.items() if isinstance(y, int)), key=lambda r: (r[1], r[0]))
+        if g.get("stores"): rec["stores"] = g["stores"]
         if g["id"] in notable:
             r = related(g)
             if r: rec["related"] = r
@@ -372,14 +390,28 @@ def build(db_path, data_root, out):
         json.dump(genre_list, fh, ensure_ascii=False, separators=(",", ":"))
 
     plat_list = []
+    by_pname = {v["name"]: v for v in PL.values()}
     for p, ids in platform_games.items():
         ids.sort(key=lambda q: -pops[q])
         s = slug(p)
         plat_list.append({"name": p, "slug": s, "games": len(ids)})
-        rows = []
-        rows = [row(q) for q in ids[:PLATFORM_LIST]]
+        sys_count = collections.Counter(x for q in ids for x in game_systems.get(q, {}).get(p, []))
+        pick = ids[:PLATFORM_LIST]
+        if sys_count:              # every system's best-known games make the page, so each filter has games
+            have = set(pick)
+            for x in sys_count:
+                extra = [q for q in ids if x in game_systems.get(q, {}).get(p, []) and q not in have][:100]
+                pick += extra; have.update(extra)
+        rows = [row(q) + ([game_systems[q][p]] if p in game_systems.get(q, {}) else []) for q in pick]
+        page = {"name": p, "games": len(ids), "list": rows}
+        info = by_pname.get(p)
+        if sys_count: page["systems"] = sys_count.most_common()
+        if info:
+            for k in ("type", "maker", "short", "stores"):
+                if info.get(k): page[k] = info[k]
+            if info.get("aka"): page["aka"] = info["aka"][:12]
         with open(f"{out}/data/platform/{s}.json", "w", encoding="utf-8") as fh:
-            json.dump({"name": p, "games": len(ids), "list": rows}, fh, ensure_ascii=False, separators=(",", ":"))
+            json.dump(page, fh, ensure_ascii=False, separators=(",", ":"))
     plat_list.sort(key=lambda x: -x["games"])
     with open(f"{out}/data/platforms.json", "w", encoding="utf-8") as fh:
         json.dump(plat_list, fh, ensure_ascii=False, separators=(",", ":"))

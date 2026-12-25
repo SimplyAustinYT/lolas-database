@@ -20,5 +20,8 @@
  "extra_names": {"msx1": "msx", "msx2": "msx", "msx2+": "msx", "msxturbor": "msx", "MSX Turbo R": "msx",
    "atarixe": "atari8bit", "Atari XE": "atari8bit", "windows9x": "windows", "Microsoft Windows 9x": "windows",
    "sufami": "snes", "SuFami Turbo": "snes", "neogeo": "neogeo", "Neo-Geo": "neogeo", "msx": "msx"},
+ "same_as": {"Q848991": "Q6368", "Q189210": "Q6368"},
+ "store_items": {"Q337535": ["windows", "Steam"], "Q739711": ["windows", "Epic Games Store"],
+   "Q2014637": ["wii", "WiiWare"], "Q821067": [null, "Virtual Console"]},
  "extras": "all"
 }

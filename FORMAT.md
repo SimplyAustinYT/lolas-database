@@ -48,6 +48,28 @@ A section is missing when that source was unavailable for the week; readers must
 | `compat` | `{"rpcs3": "Playable", "pcsx2": "Perfect"}` |
 | `art` | `{"igdb": {"cover": "co1wyy", "artwork": "ar5l8", "screenshot": "sc8ab1"}}`: picture IDs on IGDB's image server, shown as `https://images.igdb.com/igdb/image/upload/t_cover_big/<id>.jpg` (sizes: t_cover_big, t_screenshot_big, t_1080p). Steam games need no IDs: their pictures come from the Steam app ID. |
 
+## Platforms (`platform_list` in line 1; `plat`, `sys`, `stores` on each game)
+
+One list of platforms, the same for every frontend. Games keep their Wikidata `platforms` as before; these fields are added.
+
+- `platform_list.platforms`: `{id: entry}`, one entry per machine. `id` is short and stable (`nes`, `snes`, `megadrive`,
+  `arcade`, `windows`...). `name` is the LaunchBox platform name (for systems LaunchBox lacks: the same "Maker System"
+  style). Also: `launchbox` (its LaunchBox name, or a list for a family), `type` (Console, Computer, Handheld, Arcade,
+  Mobile, Pinball, PC / OS), `maker`, `short` (NES, PS1), `systems` (the LaunchBox platforms a family holds, e.g. Arcade
+  holds Sega Naomi, Sega Model 3...), `variants` (models and regional names inside it, e.g. Family Computer inside NES),
+  `stores` (Steam, GOG, WiiWare... as tags, never platforms), `aka` (every other name it goes by), and its IDs elsewhere:
+  `wikidata`, `igdb`, `igdb_slug`, `mobygames`, `mobygames_slug`, `gamefaqs`, `screenscraper`, `tgdb`, `libretro`,
+  `handles.es` (EmulationStation / RetroPie / Batocera folder names), `handles.playnite`.
+- `platform_list.lookup`: `{name key: id}`. Any name a frontend, scraper or person uses for a platform ("famicom", "sfc",
+  "mega drive", "tg16", "cps2", "steam") -> our id. Keys are lower case, punctuation removed (see `matching/names.py`).
+  A name two platforms could both claim is left out rather than guessed.
+- Each game: `plat` = our platform ids, `sys` = system or variant names where known ("CP System II", "Family Computer"),
+  `stores` = stores where Wikidata lists one as the platform.
+
+Built each week from LaunchBox, Wikidata, IGDB, Playnite, Skyscraper, ES-DE, Batocera and RetroPie names and IDs
+(`tools/platforms/`). Choices a person made (which platforms are one machine, stores as tags) are in
+`tools/platforms/decisions.json`; anything new that needs a choice is listed in `platforms_decisions.md` on the release.
+
 ## Matching a user's game (on their PC)
 
 See [MATCHING.md](MATCHING.md). In short, stop at the first hit:

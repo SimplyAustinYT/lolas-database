@@ -78,6 +78,14 @@ jobs:
         if: ${{ steps.lbdl.outcome == 'success' }}
         continue-on-error: true
         run: python build/launchbox.py match dl/Metadata.xml build/out
+      - name: Platform sources (LaunchBox platform names, frontend lists, IGDB platforms)
+        continue-on-error: true
+        env:
+          IGDB_CLIENT_ID: ${{ secrets.IGDB_CLIENT_ID }}
+          IGDB_CLIENT_SECRET: ${{ secrets.IGDB_CLIENT_SECRET }}
+        run: |
+          if [ -f dl/Metadata.xml ]; then python tools/platforms/collect.py build/px --metadata dl/Metadata.xml
+          else python tools/platforms/collect.py build/px; fi
       - name: Remove LaunchBox files
         if: always()
         run: rm -rf dl/Metadata.zip dl/Metadata.xml
@@ -103,6 +111,14 @@ jobs:
         run: python build/assemble.py build/out
       - name: Data sweep
         run: python build/audit.py build/out
+      - name: Platform list (one platform per machine, LaunchBox names, systems as filters; see FORMAT.md)
+        continue-on-error: true
+        run: |
+          python tools/platforms/collect.py build/px --keep --db build/out/lolas-db.jsonl.gz
+          python tools/platforms/draft.py build/px build/px/draft
+          python tools/platforms/attach.py build/out/lolas-db.jsonl.gz build/px/draft/xref.json
+          cp build/px/draft/decisions.md build/out/platforms_decisions.md
+          { echo "## Platform list"; head -3 build/px/draft/decisions.md | tail -1; } >> "$GITHUB_STEP_SUMMARY"
       - name: Summary
         if: always()
         run: |
@@ -118,6 +134,7 @@ jobs:
           gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --title "LOLAS database (latest)" \
             --notes "Latest weekly build."
           files="build/out/lolas-db.jsonl.gz build/out/report.md build/out/audit.md"
+          [ -f build/out/platforms_decisions.md ] && files="$files build/out/platforms_decisions.md"
           for f in platforms_report wikipedia_report igdb_report lbdb_report dumps_report compat_report; do [ -f build/out/$f.md ] && files="$files build/out/$f.md"; done
           for old in lolas-db.json.gz lolas-helper.jsonl.gz; do gh release delete-asset "$tag" "$old" -y 2>/dev/null || true; done
           gh release upload "$tag" $files --clobber

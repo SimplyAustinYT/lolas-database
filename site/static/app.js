@@ -442,11 +442,14 @@
     const decades = [...new Set(d.list.map((r) => r[2] && Math.floor(r[2] / 10) * 10).filter(Boolean))].sort();
     const back = kind === "genre" ? `<a href="#/browse">Genres</a>` : `<a href="#/platforms">Platforms</a>`;
     app.innerHTML = `<div class="stack"><div class="crumbs">${back} › ${esc(d.name)}</div>
-      <div><h1>${esc(d.name)}</h1><p class="note" style="font-size:14px;margin:6px 0 0">${n(d.games)} games${d.games > d.list.length ? `; the ${n(d.list.length)} best known are here. Use the search box for the rest` : ""}.</p></div>
+      <div><h1>${esc(d.name)}</h1><p class="note" style="font-size:14px;margin:6px 0 0">${n(d.games)} games${d.games > d.list.length ? `; the ${n(d.list.length)} best known are here. Use the search box for the rest` : ""}.</p>
+        ${d.aka && d.aka.length ? `<p class="note" style="margin:6px 0 0">Also known as: ${d.aka.map(esc).join(", ")}</p>` : ""}
+        ${d.stores && d.stores.length ? `<p class="note" style="margin:6px 0 0">Stores: ${d.stores.map(esc).join(", ")}</p>` : ""}</div>
       <form class="filters" aria-label="Sort and filter">
         <label>Sort by <select name="sort"><option value="pop">Best known</option><option value="score">Highest score</option><option value="new">Newest</option><option value="old">Oldest</option><option value="az">Name A–Z</option></select></label>
         <label>Score <select name="min"><option value="0">Any</option><option value="1">Has a score</option><option value="60">60+</option><option value="75">75+</option><option value="90">90+</option></select></label>
         <label>Released <select name="dec"><option value="">Any time</option>${decades.map((x) => `<option value="${x}">${x}s</option>`).join("")}</select></label>
+        ${d.systems && d.systems.length > 1 ? `<label>System <select name="sys"><option value="">All</option>${d.systems.map(([x, c]) => `<option value="${esc(x)}">${esc(x)} (${n(c)})</option>`).join("")}</select></label>` : ""}
         ${kind === "genre" ? `<label>Platform <select name="plat"><option value="">Any</option>${[...new Set(d.list.map((r) => r[7]).filter(Boolean))].sort().map((p) => `<option>${esc(p)}</option>`).join("")}</select></label>` : ""}
         <span class="note count" aria-live="polite"></span>
       </form>
@@ -456,14 +459,14 @@
     const draw = () => {
       const f = Object.fromEntries(new FormData(form));
       let list = d.list.filter((r) => (+f.min === 0 || (+f.min === 1 ? r[3] : num(r[3]) >= +f.min))
-        && (!f.dec || (r[2] && Math.floor(r[2] / 10) * 10 === +f.dec)) && (!f.plat || r[7] === f.plat));
+        && (!f.dec || (r[2] && Math.floor(r[2] / 10) * 10 === +f.dec)) && (!f.plat || r[7] === f.plat) && (!f.sys || (r[9] || []).includes(f.sys)));
       const by = { pop: (a, b) => b[8] - a[8], score: (a, b) => num(b[3]) - num(a[3]) || b[8] - a[8],
         new: (a, b) => (b[2] || 0) - (a[2] || 0) || b[8] - a[8], old: (a, b) => (a[2] || 9999) - (b[2] || 9999) || b[8] - a[8],
         az: (a, b) => a[1].localeCompare(b[1]) }[f.sort];
       list = list.slice().sort(by).slice(0, 300);
       count.textContent = `${n(list.length)}${list.length === 300 ? "+" : ""} shown`;
       rows.innerHTML = list.length ? list.map((r, i) => `<a class="row" href="#/game/${esc(r[0])}" data-name="${esc(r[1])}"><span class="n">${i + 1}</span>${capsuleArt(r[5], pic(r[6]), r[1], "small")}
-        <span class="nm">${esc(r[1])}<small>${esc([r[2], kind === "genre" ? r[7] : ""].filter(Boolean).join(" · "))}</small></span>
+        <span class="nm">${esc(r[1])}<small>${esc([r[2], kind === "genre" ? r[7] : (r[9] || []).join(", ")].filter(Boolean).join(" · "))}</small></span>
         <span class="v">${r[3] ? badge(r[3], r[4]) : ""}</span></a>`).join("") : `<p class="note">No games match these filters.</p>`;
     };
     form.addEventListener("change", draw);

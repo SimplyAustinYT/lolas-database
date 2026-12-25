@@ -193,9 +193,12 @@ def from_igdb(cid, secret):
 def main(argv):
     out = argv[0]; os.makedirs(out, exist_ok=True)
     opt = {k: v for k, v in zip(argv[1:], argv[2:]) if k.startswith("--")}
+    keep = "--keep" in argv                         # a second run (with --db) keeps what the first one fetched
+    have = lambda name: keep and os.path.exists(os.path.join(out, name + ".json"))
     save = lambda name, obj: json.dump(obj, open(os.path.join(out, name + ".json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     status = {}
     for name, url in LISTS.items():
+        if have(name): status[name] = "kept"; continue
         raw = fetch(url)
         if raw is None: status[name] = "unreachable"; continue
         try:
@@ -212,11 +215,13 @@ def main(argv):
                     {q for qs in db["launchbox_to_wikidata"].values() for q in qs})
         wd = from_wikidata(qs); save("wikidata", wd); status["wikidata"] = f"{len(wd)} of {len(qs)}"
     cid, sec = os.environ.get("IGDB_CLIENT_ID", "").strip(), os.environ.get("IGDB_CLIENT_SECRET", "").strip()
-    if cid and sec:
+    if cid and sec and not have("igdb"):
         try:
             ig = from_igdb(cid, sec); save("igdb", ig); status["igdb"] = len(ig)
         except Exception as e:
             status["igdb"] = f"failed: {e}"
+    if keep and os.path.exists(os.path.join(out, "_status.json")):
+        status = {**json.load(open(os.path.join(out, "_status.json"))), **{k: v for k, v in status.items() if v != "kept"}}
     save("_status", status)
     print(json.dumps(status, indent=1))
 

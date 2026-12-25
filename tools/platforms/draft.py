@@ -153,7 +153,8 @@ def build(folder):
         if q in STORES:
             if games: report["stores"].append((q, STORES[q], games, sorted(q_to.get(q, set()))))
             continue
-        if q in NOT_PLATFORM or any(t in " ".join(info.get("types", [])).lower() for t in NOT_PLATFORM_TYPES):
+        listed = info.get("igdb") or info.get("gamefaqs")        # game databases list it as a platform (web browser)
+        if q in NOT_PLATFORM or (not listed and any(t in " ".join(info.get("types", [])).lower() for t in NOT_PLATFORM_TYPES)):
             if games: report["wikidata_not_platforms"].append((q, label, games, info.get("types", [])[:2]))
             continue
         pids = q_to.get(q) or P.find(names=[label] + info.get("aliases", []))[0]
@@ -365,6 +366,11 @@ def apply_decisions(out, decisions, report, qgames=None, sources=None):
         out[fam["id"] if fam["id"] not in out or fam["id"] in used_up else fam["id"] + "-family"] = fp
     for o in used_up:
         if o in out and not out[o].get("family"): del out[o]
+    for q, target in decisions.get("same_as", {}).items():     # another Wikidata item for the same platform
+        home = next((o for o, p in out.items() if target in p.get("wikidata", [])), None)
+        if home:
+            for o in [o for o, p in out.items() if q in p.get("wikidata", []) and o != home]: del out[o]
+            add(out[home]["wikidata"], q)
     for name, target in decisions.get("stores", {}).items():
         oid = find(name)
         if target and target not in out:
@@ -449,7 +455,9 @@ def main(argv):
         out, lookup = apply_decisions(out, json.load(open(dec, encoding="utf-8")), report, qgames,
                                       {"batocera": load(folder, "batocera", [])})
         families = []
-    json.dump({"platforms": out, "lookup": lookup}, open(os.path.join(dest, "xref.json"), "w", encoding="utf-8"),
+    stores = {q: v for q, v in (json.load(open(dec, encoding="utf-8")).get("store_items", {}) if os.path.exists(dec) else {}).items()
+              if v[0] is None or v[0] in out}
+    json.dump({"platforms": out, "lookup": lookup, "store_items": stores}, open(os.path.join(dest, "xref.json"), "w", encoding="utf-8"),
               ensure_ascii=False, indent=1)
     print(write_reports(out, report, families, dest))
 

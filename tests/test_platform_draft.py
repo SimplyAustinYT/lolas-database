@@ -26,3 +26,12 @@ def test_own_name_beats_another_platforms_alias():
 def test_keys_drop_a_leading_maker():
     assert "game boy" in draft.keys_of("Nintendo Game Boy")
     assert draft.split_names(["PSX, PSOne, PS"]) == ["PSX", "PSOne", "PS"]
+
+def test_attach_tags_games_with_platform_system_and_store():
+    import attach
+    plats = {"arcade": {"name": "Arcade", "wikidata": ["Q192851", "Q2981666"],
+                        "variants": [{"name": "CP System II", "wikidata": "Q2981666"}]},
+             "wii": {"name": "Nintendo Wii", "wikidata": ["Q8079"]}}
+    idx = attach.q_index(plats)
+    assert attach.tag({"platforms": ["Q2981666"]}, idx) == (["arcade"], ["CP System II"])
+    assert attach.tag({"platforms": ["Q2014637"]}, idx, {"Q2014637": ["wii", "WiiWare"]}) == (["wii"], [], ["WiiWare"])
