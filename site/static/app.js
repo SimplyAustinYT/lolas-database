@@ -8,9 +8,11 @@
   const fmt = new Intl.NumberFormat("en-GB");
   const n = (x) => fmt.format(x);
 
+  const BUILD = (document.querySelector('meta[name="lolas-build"]') || {}).content || "";
   function getJSON(path) {
     if (!cache.has(path)) {
-      cache.set(path, fetch(path).then((r) => { if (!r.ok) throw new Error(r.status + " " + path); return r.json(); })
+      const url = BUILD && path.startsWith("data/") ? path + (path.includes("?") ? "&" : "?") + "b=" + encodeURIComponent(BUILD) : path;
+      cache.set(path, fetch(url).then((r) => { if (!r.ok) throw new Error(r.status + " " + path); return r.json(); })
         .catch((e) => { cache.delete(path); throw e; }));
     }
     return cache.get(path);

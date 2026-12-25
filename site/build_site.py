@@ -491,6 +491,9 @@ def build(db_path, data_root, out):
     for f in ("app.js", "app.css"):
         v = hashlib.sha256(open(f"{out}/{f}", "rb").read()).hexdigest()[:10]
         html = html.replace(f'"{f}"', f'"{f}?v={v}"')
+    # this build's stamp: the page asks for data files with it, so a refresh never mixes old and new data
+    stamp = dt.datetime.now(dt.timezone.utc).strftime("%Y%m%d%H%M")
+    html = html.replace("<head>", f'<head>\n<meta name="lolas-build" content="{stamp}">', 1)
     open(idx, "w", encoding="utf-8").write(html)
     api = history_api()
     if api:   # the gatekeeper that hands out each game's full history (history-api/)
