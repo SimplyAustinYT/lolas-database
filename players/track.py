@@ -16,7 +16,7 @@ One file per run and one file per month means old files never change, so the
 git history grows only by what each run adds.
 A failed lookup is skipped, never written as zero.
 """
-import csv, datetime as dt, glob, json, os, re, sys, time, urllib.request
+import csv, datetime as dt, glob, json, os, re, sys, time, urllib.error, urllib.request
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 
@@ -101,12 +101,18 @@ def parse_steam(doc):
     n = resp["player_count"]
     return n if isinstance(n, int) and n >= 0 else None
 
-def steam_one(appid, fetch=get_json):
+def steam_one(appid, fetch=get_json, sleep=None):
+    """One app's player count. Steam answers 404 for apps it has no count for (removed, unreleased,
+    not a game): that is a final answer, so no retry. Network errors, 5xx and 429 are retried twice."""
+    sleep = sleep or time.sleep
     for attempt in range(3):
         try:
             return appid, parse_steam(fetch(STEAM.format(appid)))
+        except urllib.error.HTTPError as e:
+            if e.code in (400, 404): return appid, None
+            sleep(2 * (attempt + 1))
         except Exception:
-            time.sleep(2 * (attempt + 1))
+            sleep(2 * (attempt + 1))
     return appid, None
 
 CRC = re.compile(r"^[0-9A-Fa-f]{8}$")

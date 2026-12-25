@@ -162,3 +162,18 @@ def test_never_sampled_popular_games_first():
     got = track.pick(apps, state, budget=10, popular={"95": 800000, "92": 50})
     assert got[0] == 95 and 92 in got[:5]
     assert set(range(91, 96)) <= set(got) or len([a for a in got if a > 90]) == 5   # half the room at most
+
+def test_no_count_answer_is_not_retried():
+    import urllib.error
+    calls, sleeps = [], []
+    def fetch(url):
+        calls.append(url)
+        raise urllib.error.HTTPError(url, 404, "Not Found", {}, None)
+    assert track.steam_one(10, fetch, sleep=sleeps.append) == (10, None)
+    assert len(calls) == 1 and sleeps == []
+    calls.clear()
+    def flaky(url):
+        calls.append(url)
+        if len(calls) < 2: raise urllib.error.HTTPError(url, 503, "busy", {}, None)
+        return {"response": {"result": 1, "player_count": 7}}
+    assert track.steam_one(11, flaky, sleep=sleeps.append) == (11, 7) and sleeps == [2]

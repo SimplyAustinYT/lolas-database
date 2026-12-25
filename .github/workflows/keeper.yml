@@ -32,18 +32,21 @@ jobs:
           set -o pipefail
           end=$(( $(date +%s) + 5 * 3600 )); unhealthy=0
           while true; do
+            started=$(date +%s)
             bash players/hour.sh || echo "::warning::this hour's sample failed"
             # the health check, after each hour (its own timer doesn't fire either)
             if ! python players/health.py store/data | tee -a "$GITHUB_STEP_SUMMARY"; then
               echo "::error::health check failed at $(date -u +%H:%MZ)"; unhealthy=1
             fi
             bash players/due.sh || echo "::warning::could not check for due jobs"
-            now=$(date +%s); next=$(( (now / 3600 + 1) * 3600 + 300 ))   # minute 05 of the next hour
+            # minute 05 of the hour after the one this sample started in; if a slow run is already past it,
+            # go straight on, so a slow hour never makes the next one get skipped
+            now=$(date +%s); next=$(( (started / 3600 + 1) * 3600 + 300 ))
             [ $next -gt $end ] && break
             # new code on main: hand over now, so fixes go live within the hour instead of at the next restart
             head=$(git ls-remote origin refs/heads/main | cut -f1)
             if [ -n "$head" ] && [ "$head" != "$GITHUB_SHA" ]; then echo "main has new code ($head); restarting the keeper on it"; break; fi
-            sleep $(( next - now ))
+            if [ $next -gt $now ]; then sleep $(( next - now )); fi
           done
           exit $unhealthy      # a failed health check fails the run, so GitHub emails the owner
       - name: Start the next keeper
