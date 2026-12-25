@@ -78,3 +78,17 @@ def test_history_api_setting(tmp_path, monkeypatch):
     assert "connect-src 'self' https://lolas-history.example.workers.dev" in (tmp_path / "out" / "index.html").read_text()
     monkeypatch.setenv("HISTORY_API", "javascript:alert(1)")
     assert "historyApi" not in S.build(str(db), str(tmp_path / "missing"), str(tmp_path / "out2"))
+
+def test_genres_trending_and_related(tmp_path):
+    games = [{"id": f"Q{i}", "name": f"Game {i}", "genres": ["Q1"], "platforms": ["Q1406"], "dev": ["Q193559"],
+              "series": [{"id": "Q900"}], "released": {"Q1406": 2000 + i, "Q10677": 2001 + i}} for i in range(1, 61)]
+    db = tmp_path / "db.jsonl.gz"; write_db(db, games)
+    import gzip as gz
+    out = tmp_path / "out"
+    S.build(str(db), str(tmp_path / "missing"), str(out))
+    gl = json.loads((out / "data" / "genres.json").read_text())
+    assert gl[0]["games"] == 60 and (out / "data" / "genre" / (gl[0]["slug"] + ".json")).exists()
+    g = json.loads((out / "data" / "games" / "1.json").read_text())["Q1"]
+    assert g["releases"] == [["Microsoft Windows", 2001], ["Q10677", 2002]]
+    assert len(g["related"]["series"][1]) == 12 and g["related"]["series"][1][0][0] == "Q2"
+    assert S.genre("Adventure video game") == "Adventure" and S.genre("Visual novel") == "Visual novel"

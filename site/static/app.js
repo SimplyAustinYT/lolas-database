@@ -38,7 +38,14 @@
   }
   const panel = (name) => `<div class="title-panel">${esc(name)}</div>`;
   // A picture that fails to load tries the next one (no inline handlers, so the page can run under a strict CSP).
-  document.addEventListener("error", (e) => { const t = e.target; if (t && t.tagName === "IMG" && t.closest(".art")) next(t); }, true);
+  document.addEventListener("error", (e) => {
+    const t = e.target;
+    if (!t || t.tagName !== "IMG") return;
+    if (t.classList.contains("bd")) {   // the page backdrop: try the next picture, else no backdrop
+      let rest = []; try { rest = JSON.parse(t.dataset.next || "[]"); } catch (x) { rest = []; }
+      if (rest.length) { t.dataset.next = JSON.stringify(rest.slice(1)); t.src = rest[0]; } else t.parentNode.remove();
+    } else if (t.closest(".art")) next(t);
+  }, true);
   const LOLAS = {
     next(img) {
       let rest = [];
@@ -123,7 +130,9 @@
       if (page === "game" && arg) { setNav(""); await gamePage(arg); }
       else if (page === "search") { setNav(""); await searchPage(arg); }
       else if (page === "platforms") { setNav("platforms"); await platformsPage(); }
-      else if (page === "platform" && arg) { setNav("platforms"); await platformPage(arg); }
+      else if (page === "platform" && arg) { setNav("platforms"); await listPage("platform", arg); }
+      else if (page === "genre" && arg) { setNav("browse"); await listPage("genre", arg); }
+      else if (page === "browse") { setNav("browse"); await browsePage(); }
       else if (page === "about") { setNav("about"); await aboutPage(); }
       else { setNav("home"); await homePage(); }
     } catch (e) {
@@ -141,6 +150,19 @@
     const srcName = { metacritic: "Metacritic", opencritic: "OpenCritic", gamerankings: "GameRankings", igdb: "IGDB" };
     const maxSrc = Math.max(1, ...d.cardSources.map((s) => s[1]));
     const f = top[0];
+    const tr = d.trending || { up: [], down: [] };
+    const pct = (v) => `<span class="${v >= 0 ? "up" : "down"}">${v >= 0 ? "▲" : "▼"} ${Math.abs(v)}%</span>`;
+    const playRow = (t, i, extra) => `<a class="row" href="#/game/${esc(t[0])}" data-name="${esc(t[1])}"><span class="n">${i + 1}</span>
+        ${capsuleArt(t[2], null, t[1], "small")}<span class="nm">${esc(t[1])}</span><span class="v">${extra}</span></a>`;
+    const listRow = (r, i) => `<a class="row" href="#/game/${esc(r[0])}" data-name="${esc(r[1])}"><span class="n">${i + 1}</span>
+        ${capsuleArt(r[5], pic(r[6]), r[1], "small")}<span class="nm">${esc(r[1])}<small>${esc([r[2], r[7]].filter(Boolean).join(" · "))}</small></span><span class="v">${r[3] ? badge(r[3], r[4]) : ""}</span></a>`;
+    const charts = [
+      ["Trending", tr.up.length ? tr.up.map((t, i) => playRow(t, i, `${n(t[3])} ${pct(t[4])}`)).join("") : "", "Players now against the same time yesterday, games with 2,000+ players."],
+      ["Falling", tr.down.length ? tr.down.map((t, i) => playRow(t, i, `${n(t[3])} ${pct(t[4])}`)).join("") : "", "Biggest drops against the same time yesterday."],
+      ["New on Steam", (d.newOnSteam || []).map((t, i) => playRow(t, i, t[3] ? `${n(t[3])} playing` : "")).join(""), "From Steam's new-release and coming-soon lists, busiest first."],
+      ["Top rated", (d.topRated || []).map(listRow).join(""), "The highest critic scores among well-known games."],
+      ["Top 100 played", top.map((t, i) => playRow(t, i, n(t[3]))).join(""), `Steam's own player counts, sampled ${at}.`],
+    ].filter((c) => c[1]);
     app.innerHTML = `<div class="stack">
       <div><h1>The database at a glance</h1><p class="note" style="font-size:14px;margin:6px 0 0">Built every week from open sources. Last built ${esc(builtDate(d.built))}.</p></div>
       <section class="stats">
@@ -168,11 +190,23 @@
           ${d.platforms.map((p) => `<tr><td><a href="#/platform/${esc(p.slug)}">${esc(p.name)}</a></td><td>${n(p.games)}</td></tr>`).join("")}
           </tbody></table><p style="margin:12px 0 0"><a href="#/platforms">All ${n(d.platformCount)} platforms →</a></p></div>
       </section>
-      ${top.length > 9 ? `<section><h2>Top 100 by players right now</h2><div class="rows">${top.slice(9).map((t, i) => `
-        <a class="row" href="#/game/${esc(t[0])}" data-name="${esc(t[1])}"><span class="n">${i + 10}</span>
-        ${capsuleArt(t[2], null, t[1], "small")}<span class="nm">${esc(t[1])}</span><span class="v">${n(t[3])}</span></a>`).join("")}</div>
-        <p class="note">Steam's own player counts, sampled ${esc(at)}.</p></section>` : ""}
+      <section class="panel charts"><div class="charts-head"><h2 style="margin:0">Charts</h2>
+        <div class="tabs" role="tablist" aria-label="Charts">${charts.map((c, i) => `<button type="button" role="tab" data-c="${i}" class="${i ? "" : "on"}" aria-selected="${i ? "false" : "true"}">${esc(c[0])}</button>`).join("")}</div></div>
+        <div class="chart-body"></div></section>
+      ${(d.genres || []).length ? `<section><h2>Browse by genre</h2><div class="chips" style="gap:8px">${d.genres.map((g) => `<a class="linkbtn" href="#/genre/${esc(g.slug)}">${esc(g.name)} <span class="note">${n(g.games)}</span></a>`).join("")}
+        <a class="linkbtn" href="#/browse">All ${n(d.genreCount)} genres →</a></div></section>` : ""}
     </div>`;
+    wireCharts(charts);
+  }
+  function wireCharts(charts) {
+    const body = app.querySelector(".chart-body");
+    if (!body) return;
+    const show = (i) => {
+      body.innerHTML = `<div class="rows">${charts[i][1]}</div><p class="note" style="margin:10px 0 0">${esc(charts[i][2])}</p>`;
+      app.querySelectorAll(".charts .tabs button").forEach((b) => { const on = +b.dataset.c === i; b.classList.toggle("on", on); b.setAttribute("aria-selected", on ? "true" : "false"); });
+    };
+    app.querySelectorAll(".charts .tabs button").forEach((b) => b.addEventListener("click", () => show(+b.dataset.c)));
+    show(0);
   }
   const stat = (a, b, c) => `<div class="stat"><span class="label">${esc(a)}</span><b>${esc(b)}</b><span>${esc(c)}</span></div>`;
   function builtDate(s) {
@@ -203,7 +237,8 @@
     const side = [g.steam && steamImg(g.steam, "header.jpg"), ig.cover && igdbImg(ig.cover, "cover_big")];
     const plat = g.platforms || [];
     const genre = (g.genres || [])[0];
-    app.innerHTML = `<div class="stack" data-name="${esc(g.name)}">
+    const bg = [g.steam && steamImg(g.steam, "library_hero.jpg"), ig.artwork && igdbImg(ig.artwork, "1080p"), ig.screenshot && igdbImg(ig.screenshot, "1080p")].filter(Boolean);
+    app.innerHTML = `${bg.length ? `<div class="backdrop" aria-hidden="true"><img src="${esc(bg[0])}" alt="" data-next="${esc(JSON.stringify(bg.slice(1)))}" class="bd"></div>` : ""}<div class="stack game" data-name="${esc(g.name)}">
       <div style="display:flex;flex-direction:column;gap:6px">
         <div class="crumbs"><a href="#/platforms">All Games</a>${plat[0] ? ` › <a href="#/platform/${esc(slug(plat[0]))}">${esc(plat[0])}</a>` : ""}${genre ? ` › ${esc(genre)}` : ""} › ${esc(g.name)}</div>
         <h1>${esc(g.name)}</h1>
@@ -218,7 +253,7 @@
           ${g.aka && g.aka.length ? `<p class="note" style="margin:0">Also known as ${esc(g.aka.slice(0, 4).join(", "))}</p>` : ""}
           <dl class="kv">
             ${g.reviews ? `<dt>All reviews</dt><dd><span class="${revClass(g.reviews.percent)}" style="font-weight:700">${esc(g.reviews.desc)}</span> <span class="note">(${n(g.reviews.total)})</span></dd>` : ""}
-            ${g.year ? `<dt>Released</dt><dd>${esc(g.year)}</dd>` : ""}
+            ${g.year ? `<dt>Released</dt><dd>${esc(g.year)}${g.releases && g.releases.length > 1 ? ` <button type="button" class="more-rel" aria-expanded="false">all dates</button><span class="rel-list" hidden>${g.releases.map((r) => `<br>${esc(r[1])}${r[0] ? " · " + esc(r[0]) : ""}`).join("")}</span>` : ""}</dd>` : ""}
             ${g.dev && g.dev.length ? `<dt>Developer</dt><dd>${esc(g.dev.slice(0, 3).join(", "))}</dd>` : ""}
             ${g.pub && g.pub.length ? `<dt>Publisher</dt><dd>${esc(g.pub.slice(0, 3).join(", "))}</dd>` : ""}
             ${g.series && g.series.length ? `<dt>Series</dt><dd>${esc(g.series.join(", "))}</dd>` : ""}
@@ -238,6 +273,7 @@
           ${g.scores.slice(0, 10).map((s) => `<tr><td>${esc(s[0])}${s[2] ? ` <span class="note">(${esc(s[2])})</span>` : ""}</td><td>${esc(s[1])}</td></tr>`).join("")}</tbody></table></div>` : ""}
       </section>
       ${g.players ? `<section class="panel" id="players"></section>` : ""}
+      ${relatedRows(g.related)}
       <section class="grid2">
         <div class="panel"><div class="label" style="margin-bottom:12px">Details</div><dl class="kv" style="grid-template-columns:130px 1fr;font-size:14px">
           ${g.modes && g.modes.length ? `<dt>Modes</dt><dd>${esc(g.modes.join(", "))}</dd>` : ""}
@@ -260,6 +296,19 @@
       main.innerHTML = `<img src="${esc(b.dataset.big)}" alt="" decoding="async" data-next="[]">`;
     }));
     if (g.players) players(app.querySelector("#players"), g.players, g.steam);
+    const mr = app.querySelector(".more-rel");
+    if (mr) mr.addEventListener("click", () => { const l = app.querySelector(".rel-list"); l.hidden = !l.hidden; mr.setAttribute("aria-expanded", l.hidden ? "false" : "true"); mr.textContent = l.hidden ? "all dates" : "hide"; });
+  }
+  // "More in the series", "More from <developer>", "Similar games": capsules with art, like Steam's "more like this".
+  function relatedRows(r) {
+    if (!r) return "";
+    const rowOf = (title, items) => `<section><h2>${esc(title)}</h2><div class="capsules small-caps">${items.map((x) => `
+      <a class="capsule" href="#/game/${esc(x[0])}" data-name="${esc(x[1])}">${capsuleArt(x[3], pic(x[4]), x[1])}
+      <div class="capsule-info"><b>${esc(x[1])}</b><span class="note">${esc(x[2] || "")}</span></div></a>`).join("")}</div></section>`;
+    const ser = r.series && (/^the /i.test(r.series[0]) ? r.series[0] : "the " + r.series[0]);
+    return [r.series && rowOf("More in " + ser + " series", r.series[1]),
+            r.dev && rowOf("More from " + r.dev[0], r.dev[1]),
+            r.similar && rowOf("Similar games", r.similar[0])].filter(Boolean).join("");
   }
   const chipBlock = (title, list) => list && list.length ? `<div style="display:flex;flex-direction:column;gap:6px"><span class="note">${esc(title)}:</span><div class="chips">${list.slice(0, 8).map((x) => `<span class="chip">${esc(x)}</span>`).join("")}</div></div>` : "";
   const revClass = (p) => (p >= 70 ? "rev-pos" : p >= 40 ? "rev-mixed" : "rev-neg");
@@ -386,14 +435,49 @@
       <div class="plats">${list.map((p) => `<a class="plat" href="#/platform/${esc(p.slug)}"><span>${esc(p.name)}</span><span>${n(p.games)}</span></a>`).join("")}</div></div>`;
   }
 
-  async function platformPage(s) {
-    const d = await getJSON("data/platform/" + enc(s) + ".json");
+  // A platform's or genre's best-known games, with Steam-style sorting and filters (all in the page: up to 1,000 games).
+  async function listPage(kind, s) {
+    const d = await getJSON(`data/${kind}/` + enc(s) + ".json");
     document.title = d.name + " · LOLAS database";
-    app.innerHTML = `<div class="stack"><div class="crumbs"><a href="#/platforms">Platforms</a> › ${esc(d.name)}</div>
-      <div><h1>${esc(d.name)}</h1><p class="note" style="font-size:14px;margin:6px 0 0">${n(d.games)} games${d.games > d.list.length ? `; the ${n(d.list.length)} best known are listed. Use the search box for the rest` : ""}.</p></div>
-      <div class="rows">${d.list.map((r, i) => `<a class="row" href="#/game/${esc(r[0])}" data-name="${esc(r[1])}"><span class="n">${i + 1}</span>${capsuleArt(r[5], pic(r[6]), r[1], "small")}
-        <span class="nm">${esc(r[1])}${r[2] ? `<small>${esc(r[2])}</small>` : ""}</span>
-        <span class="v">${r[3] ? badge(r[3], r[4]) : ""}</span></a>`).join("")}</div></div>`;
+    const decades = [...new Set(d.list.map((r) => r[2] && Math.floor(r[2] / 10) * 10).filter(Boolean))].sort();
+    const back = kind === "genre" ? `<a href="#/browse">Genres</a>` : `<a href="#/platforms">Platforms</a>`;
+    app.innerHTML = `<div class="stack"><div class="crumbs">${back} › ${esc(d.name)}</div>
+      <div><h1>${esc(d.name)}</h1><p class="note" style="font-size:14px;margin:6px 0 0">${n(d.games)} games${d.games > d.list.length ? `; the ${n(d.list.length)} best known are here. Use the search box for the rest` : ""}.</p></div>
+      <form class="filters" aria-label="Sort and filter">
+        <label>Sort by <select name="sort"><option value="pop">Best known</option><option value="score">Highest score</option><option value="new">Newest</option><option value="old">Oldest</option><option value="az">Name A–Z</option></select></label>
+        <label>Score <select name="min"><option value="0">Any</option><option value="1">Has a score</option><option value="60">60+</option><option value="75">75+</option><option value="90">90+</option></select></label>
+        <label>Released <select name="dec"><option value="">Any time</option>${decades.map((x) => `<option value="${x}">${x}s</option>`).join("")}</select></label>
+        ${kind === "genre" ? `<label>Platform <select name="plat"><option value="">Any</option>${[...new Set(d.list.map((r) => r[7]).filter(Boolean))].sort().map((p) => `<option>${esc(p)}</option>`).join("")}</select></label>` : ""}
+        <span class="note count" aria-live="polite"></span>
+      </form>
+      <div class="rows list-rows"></div></div>`;
+    const form = app.querySelector(".filters"), rows = app.querySelector(".list-rows"), count = app.querySelector(".count");
+    const num = (t) => (t ? parseFloat(String(t).replace("%", "")) * (/^\d\.\d$/.test(t) ? 10 : 1) : -1);
+    const draw = () => {
+      const f = Object.fromEntries(new FormData(form));
+      let list = d.list.filter((r) => (+f.min === 0 || (+f.min === 1 ? r[3] : num(r[3]) >= +f.min))
+        && (!f.dec || (r[2] && Math.floor(r[2] / 10) * 10 === +f.dec)) && (!f.plat || r[7] === f.plat));
+      const by = { pop: (a, b) => b[8] - a[8], score: (a, b) => num(b[3]) - num(a[3]) || b[8] - a[8],
+        new: (a, b) => (b[2] || 0) - (a[2] || 0) || b[8] - a[8], old: (a, b) => (a[2] || 9999) - (b[2] || 9999) || b[8] - a[8],
+        az: (a, b) => a[1].localeCompare(b[1]) }[f.sort];
+      list = list.slice().sort(by).slice(0, 300);
+      count.textContent = `${n(list.length)}${list.length === 300 ? "+" : ""} shown`;
+      rows.innerHTML = list.length ? list.map((r, i) => `<a class="row" href="#/game/${esc(r[0])}" data-name="${esc(r[1])}"><span class="n">${i + 1}</span>${capsuleArt(r[5], pic(r[6]), r[1], "small")}
+        <span class="nm">${esc(r[1])}<small>${esc([r[2], kind === "genre" ? r[7] : ""].filter(Boolean).join(" · "))}</small></span>
+        <span class="v">${r[3] ? badge(r[3], r[4]) : ""}</span></a>`).join("") : `<p class="note">No games match these filters.</p>`;
+    };
+    form.addEventListener("change", draw);
+    form.addEventListener("submit", (e) => e.preventDefault());
+    draw();
+  }
+
+  async function browsePage() {
+    document.title = "Browse · LOLAS database";
+    const [genres, plats] = await Promise.all([getJSON("data/genres.json"), getJSON("data/platforms.json")]);
+    app.innerHTML = `<div class="stack"><div><h1>Browse</h1><p class="note" style="font-size:14px;margin:6px 0 0">${n(genres.length)} genres and ${n(plats.length)} platforms. Each page sorts and filters its best-known games.</p></div>
+      <section><h2>Genres</h2><div class="plats">${genres.map((g) => `<a class="plat" href="#/genre/${esc(g.slug)}"><span>${esc(g.name)}</span><span>${n(g.games)}</span></a>`).join("")}</div></section>
+      <section><h2>Biggest platforms</h2><div class="plats">${plats.slice(0, 24).map((p) => `<a class="plat" href="#/platform/${esc(p.slug)}"><span>${esc(p.name)}</span><span>${n(p.games)}</span></a>`).join("")}</div>
+      <p style="margin:12px 0 0"><a href="#/platforms">All ${n(plats.length)} platforms →</a></p></section></div>`;
   }
 
   async function aboutPage() {

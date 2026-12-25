@@ -13,14 +13,18 @@ pages read:
   data/games/<n>.json             1,000 shards of games, by the number in the Q id
   data/search/<xx>.json           games with a word starting with those two letters
   data/platforms.json             every platform with its game count
-  data/platform/<slug>.json       the 400 best-known games on a platform
+  data/platform/<slug>.json       the 1,000 best-known games on a platform
+  data/genres.json, data/genre/<slug>.json   the same per genre
 No picture is copied: pages load pictures from Steam and IGDB by ID.
 """
-import collections, csv, glob, gzip, json, os, re, shutil, sys, unicodedata
+import collections, csv, datetime as dt, glob, gzip, json, os, re, shutil, sys, unicodedata
 
 SHARDS = 1000
 DAILY_DAYS = 30        # the website shows the last 30 days only: the long-run player history stays private
-PLATFORM_LIST = 400
+PLATFORM_LIST = 1000   # best-known games listed per platform and per genre (pages filter and sort these)
+GENRE_MIN = 50         # genres with fewer games get no page
+RELATED_FOR = 60000    # the best-known games get "more in the series / from the developer / similar" rows
+TREND_MIN = 2000       # trending: games with at least this many players now or a day ago
 SEARCH_STOP = {"the", "of", "a", "an", "and", "in", "on", "to", "for", "de", "la", "le", "el", "les", "der", "die", "das"}
 METACRITIC, OPENCRITIC, GAMERANKINGS, IGDB, STEAM = "Q150248", "Q21039459", "Q3100484", "IGDB", "Q337535"
 OC_TOP, OC_REC = "Q114712322", "Q119576498"
@@ -200,6 +204,11 @@ def cap(text):
 def mode(text):
     return cap(re.sub(r" video game$", "", text or ""))
 
+def genre(text):
+    """Wikidata's genre labels without the trailing "video game" / "game" ("Adventure video game" -> "Adventure")."""
+    t = re.sub(r" (video )?games?$", "", text or "")
+    return cap(t or text)
+
 def history_api():
     """The gatekeeper's address from the HISTORY_API setting (an https origin, nothing else), or None."""
     v = (os.environ.get("HISTORY_API") or "").strip().rstrip("/")
@@ -209,7 +218,7 @@ def build(db_path, data_root, out):
     if os.path.isdir(out): shutil.rmtree(out)
     here = os.path.dirname(os.path.abspath(__file__))
     shutil.copytree(os.path.join(here, "static"), out)
-    for d in ("games", "search", "platform"): os.makedirs(f"{out}/data/{d}", exist_ok=True)
+    for d in ("games", "search", "platform", "genre"): os.makedirs(f"{out}/data/{d}", exist_ok=True)
 
     hourly, daily, latest = read_players(data_root)
     store = read_store(data_root)
@@ -236,17 +245,58 @@ def build(db_path, data_root, out):
     search = collections.defaultdict(list)
     platform_games = collections.defaultdict(list)
     card_sources = collections.Counter()
-    pops = {}
+    pops = {g["id"]: popularity(g, reviews) for g in games}
+    cards = {g["id"]: score_card(g) for g in games}
+    years = {g["id"]: year_of(g) for g in games}
+    pic_of = lambda g: ((g.get("art") or {}).get("igdb") or {}).get("artwork") or ((g.get("art") or {}).get("igdb") or {}).get("screenshot")
+    item = lambda q: [q, by_id[q]["name"], years[q], first_id(by_id[q], "steam"), pic_of(by_id[q])]
+    series_idx, dev_idx, genre_idx = (collections.defaultdict(list) for _ in range(3))
     for g in games:
-        card = score_card(g)
+        for x in g.get("series") or []:
+            if isinstance(x, dict) and x.get("id"): series_idx[x["id"]].append(g["id"])
+        for d in (g.get("dev") or [])[:2]: dev_idx[d].append(g["id"])
+        for ge in g.get("genres") or []: genre_idx[ge].append(g["id"])
+    for idx in (dev_idx, genre_idx):
+        for lst in idx.values(): lst.sort(key=lambda q: -pops[q])
+    for lst in series_idx.values(): lst.sort(key=lambda q: (years[q] or 9999, -pops[q]))
+    notable = set(sorted(pops, key=lambda q: -pops[q])[:RELATED_FOR])
+
+    def related(g):
+        """Rows for the game page: more in the series, more from the developer, similar games."""
+        q, out_rows, used = g["id"], {}, {g["id"]}
+        ser = next((x["id"] for x in g.get("series") or [] if isinstance(x, dict) and len(series_idx.get(x.get("id"), [])) > 1), None)
+        if ser:
+            lst = series_idx[ser]
+            if len(lst) > 12:   # long series: the games around this one
+                i = lst.index(q); start = max(0, min(i - 6, len(lst) - 13)); lst = lst[start:start + 13]
+            out_rows["series"] = [label(ser), [item(x) for x in lst if x != q][:12]]
+            used |= set(lst)
+        dv = (g.get("dev") or [None])[0]
+        if dv and len(dev_idx.get(dv, [])) > 1:
+            more = [x for x in dev_idx[dv][:30] if x not in used][:8]
+            if more: out_rows["dev"] = [label(dv), [item(x) for x in more]]; used |= set(more)
+        mine = set(g.get("genres") or [])
+        if mine:
+            plats = set(g.get("platforms") or [])
+            score = collections.Counter()
+            for ge in mine:
+                for x in genre_idx[ge][:400]:
+                    if x not in used: score[x] += 1
+            ranked = sorted(score, key=lambda x: (-score[x], -bool(plats & set(by_id[x].get("platforms") or [])), -pops[x]))
+            sim = [x for x in ranked if score[x] >= min(2, len(mine))][:8]
+            if sim: out_rows["similar"] = [[item(x) for x in sim]]
+        return out_rows
+
+    for g in games:
+        card = cards[g["id"]]
         if card: card_sources[card["source"]] += 1
-        pop = popularity(g, reviews); pops[g["id"]] = pop
-        year = year_of(g)
+        pop = pops[g["id"]]
+        year = years[g["id"]]
         plats = [label(p) for p in g.get("platforms") or []]
         st = first_id(g, "steam")
         rec = {"id": g["id"], "name": g["name"], "year": year, "platforms": plats,
                "dev": [label(x) for x in g.get("dev") or []], "pub": [label(x) for x in g.get("pub") or []],
-               "genres": [cap(label(x)) for x in g.get("genres") or []], "modes": [mode(label(x)) for x in g.get("modes") or []],
+               "genres": [genre(label(x)) for x in g.get("genres") or []], "modes": [mode(label(x)) for x in g.get("modes") or []],
                "engine": [label(x) for x in g.get("engine") or []],
                "series": [label(s["id"]) for s in g.get("series") or [] if isinstance(s, dict)],
                "aka": [n for n in g.get("names") or [] if n != g["name"]][:6],
@@ -262,6 +312,12 @@ def build(db_path, data_root, out):
             others.append([outlet, s.get("raw") or str(s.get("score")),
                            label(s["platform"]) if s.get("platform") else None])
         rec["scores"] = others
+        rel = g.get("released") or {}
+        if len([p for p in rel if p]) > 1 or len(set(rel.values())) > 1:
+            rec["releases"] = sorted(([label(p) if p else "", y] for p, y in rel.items() if isinstance(y, int)), key=lambda r: (r[1], r[0]))
+        if g["id"] in notable:
+            r = related(g)
+            if r: rec["related"] = r
         if g.get("compat"): rec["compat"] = [[COMPAT_NAMES.get(k, k), v] for k, v in g["compat"].items()]
         if g.get("awards"): rec["awards"] = [[label(a["id"]), a.get("year")] for a in g["awards"] if isinstance(a, dict)]
         art = (g.get("art") or {}).get("igdb")
@@ -295,17 +351,33 @@ def build(db_path, data_root, out):
         with open(f"{out}/data/search/{k}.json", "w", encoding="utf-8") as fh:
             json.dump(part, fh, ensure_ascii=False, separators=(",", ":"))
 
+    def row(q):
+        """A list row: [id, name, year, score text, score colour, Steam ID, IGDB picture, first platform, popularity]."""
+        g, c = by_id[q], cards[q]
+        return [q, g["name"], years[q], c["text"] if c else None, c["colour"] if c else None, first_id(g, "steam"), pic_of(g),
+                label((g.get("platforms") or [None])[0]) if g.get("platforms") else None, pops[q]]
+
+    genre_list, by_name = [], collections.defaultdict(set)
+    for ge, ids in genre_idx.items():   # "Action game" and "action video game" become one "Action" page
+        by_name[genre(label(ge))].update(ids)
+    for name, idset in by_name.items():
+        if len(idset) < GENRE_MIN: continue
+        ids = sorted(idset, key=lambda q: -pops[q]); s_ = slug(name)
+        genre_list.append({"name": name, "slug": s_, "games": len(ids)})
+        with open(f"{out}/data/genre/{s_}.json", "w", encoding="utf-8") as fh:
+            json.dump({"name": name, "games": len(ids), "list": [row(q) for q in ids[:PLATFORM_LIST]]}, fh,
+                      ensure_ascii=False, separators=(",", ":"))
+    genre_list.sort(key=lambda x: -x["games"])
+    with open(f"{out}/data/genres.json", "w", encoding="utf-8") as fh:
+        json.dump(genre_list, fh, ensure_ascii=False, separators=(",", ":"))
+
     plat_list = []
     for p, ids in platform_games.items():
         ids.sort(key=lambda q: -pops[q])
         s = slug(p)
         plat_list.append({"name": p, "slug": s, "games": len(ids)})
         rows = []
-        for q in ids[:PLATFORM_LIST]:
-            g = by_id[q]; c = score_card(g)
-            a = (g.get("art") or {}).get("igdb") or {}
-            rows.append([q, g["name"], year_of(g), c["text"] if c else None, c["colour"] if c else None, first_id(g, "steam"),
-                         a.get("artwork") or a.get("screenshot")])
+        rows = [row(q) for q in ids[:PLATFORM_LIST]]
         with open(f"{out}/data/platform/{s}.json", "w", encoding="utf-8") as fh:
             json.dump({"name": p, "games": len(ids), "list": rows}, fh, ensure_ascii=False, separators=(",", ":"))
     plat_list.sort(key=lambda x: -x["games"])
@@ -318,11 +390,41 @@ def build(db_path, data_root, out):
         q = steam_to_game.get(appid)
         if q: top.append([q, by_id[q]["name"], appid, c])
         if len(top) >= 100: break
+    # trending: busy games whose players moved most against about a day ago
+    up, down = [], []
+    if utc:
+        t1 = dt.datetime.strptime(utc, "%Y-%m-%dT%H:%MZ")
+        for appid, c1 in counts.items():
+            q = steam_to_game.get(appid)
+            if not q: continue
+            old = [(abs((t1 - dt.datetime.strptime(t, "%Y-%m-%dT%H:%MZ")).total_seconds() / 3600 - 24), c)
+                   for t, c in hourly.get(appid, []) if 20 <= (t1 - dt.datetime.strptime(t, "%Y-%m-%dT%H:%MZ")).total_seconds() / 3600 <= 28]
+            if not old: continue
+            c0 = min(old)[1]
+            if max(c0, c1) < TREND_MIN or c0 <= 0: continue
+            pct = round(100 * (c1 - c0) / c0)
+            (up if pct > 0 else down).append([q, by_id[q]["name"], appid, c1, pct])
+        up.sort(key=lambda r: -r[4]); down.sort(key=lambda r: r[4])
+    # new on Steam: games from Steam's new-release and coming-soon lists, busiest first
+    new_ids = []
+    p_new = f"{data_root}/steam_store_new.txt" if data_root else None
+    if p_new and os.path.exists(p_new):
+        new_ids = [l.strip() for l in open(p_new, encoding="utf-8") if l.strip().isdigit()]
+    this_year = int(utc[:4]) if utc else dt.date.today().year
+    fresh = [(a, steam_to_game[a]) for a in dict.fromkeys(new_ids)     # the lists also hold top sellers: new games only
+             if a in steam_to_game and (years[steam_to_game[a]] or this_year) >= this_year - 1]
+    fresh.sort(key=lambda aq: (-(counts.get(aq[0]) or 0), -pops[aq[1]]))
+    new_on_steam = [[q, by_id[q]["name"], a, counts.get(a)] for a, q in fresh[:12]]
+    # top rated: the best critic scores among well-known games
+    rated = [q for q in cards if cards[q] and cards[q]["score"] >= 88 and pops[q] >= 600]
+    rated.sort(key=lambda q: (-cards[q]["score"], -pops[q]))
     home = {"built": header.get("built"), "games": len(games), "cards": sum(card_sources.values()),
             "cardSources": [[s, card_sources.get(s, 0)] for s in ("metacritic", "opencritic", "gamerankings", "igdb")],
             "launchbox": len(header.get("launchbox") or {}), "steamGames": len(steam_to_game),
             "tracked": len(counts), "playersAt": utc, "platforms": plat_list[:8], "platformCount": len(plat_list),
-            "mostPlayed": top, "withArt": sum(1 for g in games if (g.get("art") or {}).get("igdb"))}
+            "mostPlayed": top, "withArt": sum(1 for g in games if (g.get("art") or {}).get("igdb")),
+            "trending": {"up": up[:10], "down": down[:10]}, "newOnSteam": new_on_steam,
+            "topRated": [row(q) for q in rated[:24]], "genres": genre_list[:12], "genreCount": len(genre_list)}
     api = history_api()
     if api:   # the gatekeeper that hands out each game's full history (history-api/)
         home["historyApi"] = api
