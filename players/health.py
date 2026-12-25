@@ -55,7 +55,56 @@ def check(root, now):
         st = json.load(open(state))
         notes.append(f"rotation cursor {st.get('cursor', 0):,}, busy games {sum(1 for v in st.get('last', {}).values() if v >= 100):,}, "
                      f"dormant (0 players {2}+ times in a row) {sum(1 for v in st.get('zeros', {}).values() if v >= 2):,}")
+    behaviour(root, now, runs, problems, notes)
     return problems, notes
+
+BUSY = 100
+STORE_LIST_MAX_AGE_DAYS = 3
+STORE_SCORES_MAX_AGE_DAYS = 2
+
+def behaviour(root, now, runs, problems, notes):
+    """Is the tracking doing what it should, not just running?"""
+    tracked = set()
+    apps = f"{root}/steam_apps.txt"
+    if os.path.exists(apps):
+        tracked = {x.strip() for x in open(apps) if x.strip()}
+    # 1. New games from Steam's own store lists reach the tracked list, and the store lists are read daily.
+    extra_path, stamp_path = f"{root}/steam_store_new.txt", f"{root}/steam_store_new.updated"
+    if os.path.exists(extra_path):
+        extra = {x.strip() for x in open(extra_path) if x.strip()}
+        missing = extra - tracked
+        notes.append(f"games added from Steam's store lists: {len(extra):,}")
+        if missing: problems.append(f"{len(missing)} games from Steam's store lists are not being tracked")
+    if os.path.exists(stamp_path):
+        day = dt.date.fromisoformat(open(stamp_path).read().split()[0])
+        if (now.date() - day).days > STORE_LIST_MAX_AGE_DAYS:
+            problems.append(f"Steam's store lists (new releases) not read since {day}")
+    else:
+        notes.append("Steam's store lists not read yet (they are read at midnight)")
+    # 2. Busy games are sampled every hour: each busy game from the run before is in the last run.
+    if len(runs) >= 2:
+        def steam_counts(path):
+            return {r["key"]: r["count"] for r in csv.DictReader(open(path, encoding="utf-8")) if r["source"] == "steam"}
+        prev, last = steam_counts(runs[-2]), steam_counts(runs[-1])
+        busy = [k for k, v in prev.items() if v.isdigit() and int(v) >= BUSY]
+        if busy:
+            kept = sum(1 for k in busy if k in last)
+            notes.append(f"busy games sampled again in the next run: {kept}/{len(busy)}")
+            if kept < 0.9 * len(busy): problems.append(f"only {kept} of {len(busy)} busy games were sampled again the next hour")
+    # 3. The rotation reaches every tracked game: how many different games the last 24 hours covered.
+    day_keys = set()
+    for f in runs[-24:]:
+        day_keys |= {r["key"] for r in csv.DictReader(open(f, encoding="utf-8")) if r["source"] == "steam"}
+    if tracked:
+        notes.append(f"different Steam games answered in the last 24 samples: {len(day_keys):,} of {len(tracked):,} tracked")
+    # 4. Steam store scores (Metacritic, user reviews) keep being read.
+    store = f"{root}/steam_store.csv"
+    if os.path.exists(store):
+        rows = list(csv.DictReader(open(store, encoding="utf-8")))
+        newest = max((r["checked"] for r in rows if r.get("checked")), default=None)
+        notes.append(f"Steam store pages read: {len(rows):,}, newest {newest}")
+        if newest and (now.date() - dt.date.fromisoformat(newest)).days > STORE_SCORES_MAX_AGE_DAYS:
+            problems.append(f"Steam store pages not read since {newest}")
 
 def main(root="store/data", now=None):
     now = dt.datetime.fromisoformat(now) if now else dt.datetime.now(dt.timezone.utc)

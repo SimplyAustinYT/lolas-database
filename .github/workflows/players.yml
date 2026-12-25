@@ -17,6 +17,6 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
         with: { python-version: "3.12" }
-      - run: python -m pip install -q pytest && python -m pytest -q tests/test_track.py tests/test_steam_store.py   # only the tracker's tests: a database bug must not stop sampling
+      - run: python -m pip install -q pytest && python -m pytest -q tests/test_track.py tests/test_steam_store.py tests/test_build_list.py tests/test_health.py   # only the tracker's tests: a database bug must not stop sampling
       - name: This hour's sample (skipped if it already has one)
         run: bash players/hour.sh
