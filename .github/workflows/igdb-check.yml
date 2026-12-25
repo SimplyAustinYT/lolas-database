@@ -26,4 +26,7 @@ jobs:
           rows = igdb.post(igdb.GAMES, "fields name,aggregated_rating,aggregated_rating_count; where slug = \"the-witcher-3-wild-hunt\";",
                            {"Client-ID": cid, "Authorization": f"Bearer {tok}"})
           print("IGDB keys work:", rows)
+          art = igdb.fetch_art(cid, tok, {"the-witcher-3-wild-hunt": "Q4267401", "fifa-soccer-13": "Q1052226", "counter-strike-2": "Q116195413"})
+          print("IGDB pictures:", art)
+          if not art: sys.exit("no picture IDs came back")
           PY
