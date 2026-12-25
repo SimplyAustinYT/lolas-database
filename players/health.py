@@ -54,7 +54,8 @@ def check(root, now):
     if os.path.exists(state):
         st = json.load(open(state))
         notes.append(f"rotation cursor {st.get('cursor', 0):,}, busy games {sum(1 for v in st.get('last', {}).values() if v >= 100):,}, "
-                     f"dormant (0 players {2}+ times in a row) {sum(1 for v in st.get('zeros', {}).values() if v >= 2):,}")
+                     f"at 0 players once, waiting for their next check {sum(1 for v in st.get('zeros', {}).values() if v == 1):,}, "
+                     f"dormant (0 players 2+ times in a row, checked about weekly) {sum(1 for v in st.get('zeros', {}).values() if v >= 2):,}")
     behaviour(root, now, runs, problems, notes)
     return problems, notes
 
