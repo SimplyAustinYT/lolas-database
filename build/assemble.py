@@ -29,6 +29,9 @@ OPTIONAL = {  # file -> source entry, added only when the stage produced it
     "igdb_art.json": ("igdb-images", {"use": "IDs of each game's cover, artwork and screenshot on IGDB's image server "
                                        "(images.igdb.com); the pictures themselves are never copied",
                                        "url": "https://www.igdb.com/", "terms": "Twitch Developer Services Agreement"}),
+    "steam_only.json": ("steam-only", {"use": "games on Steam with no Wikidata item: name, year, developers, publishers, "
+                                         "genres and systems from the Steam store (id \"steam:<app ID>\")",
+                                         "url": "https://store.steampowered.com/"}),
     "steam_store.json": ("steam-store", {"use": "Metacritic score shown on each game's Steam store page, and Steam's "
                                           "own user review summary", "url": "https://store.steampowered.com/"}),
 }
@@ -114,13 +117,26 @@ def read_db(path):
 
 def main(out="build/out"):
     entities = json.load(open(f"{out}/entities.json", encoding="utf-8"))
-    games = [add_keys(g) for g in load_games(out)]
+    games = list(load_games(out))
+    # games on Steam with no Wikidata item (steam_scores.py); a Wikidata game always wins its Steam ID
+    have_steam = {s for g in games for s in g.get("ids", {}).get("steam", [])}
+    steam_only = []
+    if os.path.exists(f"{out}/steam_only.json"):
+        try:
+            steam_only = [g for g in json.load(open(f"{out}/steam_only.json", encoding="utf-8"))
+                          if g["ids"]["steam"][0] not in have_steam]
+        except Exception as e:
+            print(f"ignoring steam_only.json: {e}"); steam_only = []
+    games = [add_keys(g) for g in games + steam_only]
     for g in games: entities.setdefault(g["id"], g["name"])   # sequels/follows point at games
     problems = check(games, entities)
     if problems:
         print("\n".join(problems[:50]))
         raise SystemExit(f"{len(problems)} problems - database not written")
     sources = dict(SOURCES)
+    if steam_only:
+        sources[OPTIONAL["steam_only.json"][0]] = OPTIONAL["steam_only.json"][1]
+        print(f"{len(steam_only):,} Steam-only games added")
     extra = {}
     def opt(fn):
         path = f"{out}/{fn}"

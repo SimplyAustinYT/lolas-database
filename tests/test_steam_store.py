@@ -15,7 +15,7 @@ def test_parse():
 def test_due_order():
     today = dt.date(2026, 12, 24)
     known = {1: {"checked": "2026-12-20"}, 2: {"checked": "2026-10-01"}}
-    assert ss.due([1, 2, 3, 4, 5], known, {5: 900, 4: 200}, today, 10) == [5, 4, 3, 2]
+    assert ss.due([1, 2, 3, 4, 5], known, {5: 900, 4: 200}, today, 10) == [5, 4, 3, 1, 2]   # 1 has no store facts yet
 
 def test_run_writes_and_stops_when_slowed(tmp_path):
     (tmp_path / "apps.txt").write_text("10\n20\n30\n")
@@ -39,3 +39,35 @@ def test_scores_for_build(tmp_path):
     d = json.load(open(tmp_path / "steam_store.json"))
     assert list(d) == ["Q1"]                                 # Steam 20 is shared by two games: skipped
     assert [(s["by"], s["score"]) for s in d["Q1"]] == [("Q150248", 80), ("Q337535", 60)]
+
+def test_store_facts():
+    doc = {"730": {"success": True, "data": {"type": "game", "name": "Counter-Strike 2", "developers": ["Valve"], "publishers": ["Valve"],
+           "genres": [{"id": "1", "description": "Action"}, {"id": "29", "description": "Free To Play"}],
+           "platforms": {"windows": True, "mac": False, "linux": True}, "release_date": {"coming_soon": False, "date": "21 Aug, 2012"},
+           "detailed_description": "long text that is never kept"}}}
+    f = ss.parse_facts(doc, 730)
+    assert f == {"name": "Counter-Strike 2", "type": "game", "year": "2012", "dev": "Valve", "pub": "Valve",
+                 "genres": "Action | Free To Play", "os": "windows | linux"}
+    assert ss.parse_facts({"5": {"success": False}}, 5) == {"type": "none"}
+    assert ss.parse_facts({"6": {"success": True, "data": {"type": "game", "name": "A|B", "release_date": {"date": "Coming soon"}}}}, 6)["name"] == "A/B"
+
+def test_due_fills_missing_facts_next():
+    today = dt.date(2026, 12, 25)
+    known = {1: {"checked": "2026-12-24", "type": "game"}, 2: {"checked": "2026-12-24"}, 3: {"checked": "2026-12-24", "type": ""}}
+    assert ss.due([1, 2, 3, 4], known, {3: 500}, today, 10) == [4, 3, 2]
+
+def test_steam_only_games(tmp_path):
+    with open(tmp_path / "games.jsonl", "w") as fh:
+        fh.write(json.dumps({"id": "Q1", "name": "A", "ids": {"steam": ["10"]}}) + "\n")
+    (tmp_path / "s.csv").write_text(
+        "appid,checked,mc,review_desc,positive,negative,total,name,type,year,dev,pub,genres,os\n"
+        "10,2026-12-25,,,,,,A,game,2020,,,,windows\n"
+        "40,2026-12-25,,Very Positive,90,10,100,New Game,game,2026,Indie Co,Indie Co,Action | Indie,windows | linux\n"
+        "50,2026-12-25,,,,,,Some Soundtrack,music,2026,,,,windows\n"
+        "60,2026-12-25,,,,,,,none,,,,,\n")
+    steam_scores.main(str(tmp_path / "s.csv"), str(tmp_path))
+    only = json.load(open(tmp_path / "steam_only.json"))
+    assert [g["id"] for g in only] == ["steam:40"]           # 10 is on Wikidata; 50 is not a game; 60 has no page
+    g = only[0]
+    assert g["name"] == "New Game" and g["platforms"] == ["Q1406", "Q388"] and g["released"] == {"": 2026}
+    assert g["dev"] == ["Indie Co"] and g["genres"] == ["Action", "Indie"] and g["scores"][0]["score"] == 90

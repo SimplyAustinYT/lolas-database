@@ -62,3 +62,15 @@ def test_extra_scores_merge(tmp_path, monkeypatch):
     assemble.main(str(tmp_path))
     sc = assemble.read_db(str(tmp_path / "lolas-db.jsonl.gz"))["games"][0]["scores"]
     assert [(s["by"], s["score"]) for s in sc] == [("Q150248", 85.0), ("Q3100484", 86.5), ("Q337535", 91)]
+
+def test_steam_only_games_added(tmp_path, monkeypatch):
+    monkeypatch.setattr(assemble, "MIN_GAMES", 1)
+    write(tmp_path, [{"id": "Q1", "name": "Game", "names": ["Game"], "ids": {"steam": ["10"]}}],
+          {f"Q{i}": f"E{i}" for i in range(2, 1200)})
+    json.dump([{"id": "steam:10", "name": "Game", "names": ["Game"], "ids": {"steam": ["10"]}},
+               {"id": "steam:40", "name": "New Game", "names": ["New Game"], "ids": {"steam": ["40"]}, "released": {"": 2026}}],
+              open(tmp_path / "steam_only.json", "w"))
+    assemble.main(str(tmp_path))
+    db = assemble.read_db(str(tmp_path / "lolas-db.jsonl.gz"))
+    assert [g["id"] for g in db["games"]] == ["Q1", "steam:40"]   # a Wikidata game keeps its Steam ID
+    assert db["games"][1]["keys"][0] == "new game" and "steam-only" in db["sources"]

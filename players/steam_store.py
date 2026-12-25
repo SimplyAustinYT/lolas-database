@@ -6,18 +6,22 @@ game is checked again after 30 days).
 
   python players/steam_store.py <steam_apps.txt> <data folder>
 For each game: the Metacritic score Steam shows on its store page (appdetails, no key) and Steam's
-own user review summary (IUserReviewsService/GetAppReviews, no key). Only those numbers are kept,
-in <data>/steam_store.csv:  appid,checked,mc,review_desc,positive,negative,total
+own user review summary (IUserReviewsService/GetAppReviews, no key), plus the plain facts from the
+same store call (name, type, release year, developers, publishers, genres, systems) so games that
+are on Steam but not on Wikidata can still go in the database. No descriptions or pictures are kept.
+<data>/steam_store.csv:  appid,checked,mc,review_desc,positive,negative,total,name,type,year,dev,pub,genres,os
+(lists inside a field are joined with " | ")
 """
-import csv, datetime as dt, json, os, sys, time, urllib.error, urllib.parse, urllib.request
+import csv, datetime as dt, json, os, re, sys, time, urllib.error, urllib.parse, urllib.request
 
 UA = "LOLAS-database/0.2 (https://github.com/SimplyAustinYT/lolas-database)"
-DETAILS = "https://store.steampowered.com/api/appdetails?appids={}&filters=metacritic"
+DETAILS = "https://store.steampowered.com/api/appdetails?appids={}&filters=basic,metacritic,release_date,developers,publishers,genres,platforms&l=english"
 REVIEWS = "https://api.steampowered.com/IUserReviewsService/GetAppReviews/v1/?input_json={}"
 RECHECK_DAYS = 30
 GAP = 1.6                      # seconds after each store-page call: under 200 per 5 minutes
 REVIEW_GAP = 0.4               # the reviews call is on api.steampowered.com, not the store
-FIELDS = ["appid", "checked", "mc", "review_desc", "positive", "negative", "total"]
+FIELDS = ["appid", "checked", "mc", "review_desc", "positive", "negative", "total", "name", "type", "year", "dev", "pub", "genres", "os"]
+JOIN = " | "
 
 class RateLimited(Exception):
     pass
@@ -41,6 +45,22 @@ def parse_details(doc, appid):
     s = (mc or {}).get("score")
     return int(s) if isinstance(s, (int, float)) and 0 < s <= 100 else None
 
+def parse_facts(doc, appid):
+    """The plain store facts: {name, type, year, dev, pub, genres, os} (strings); type "none" when Steam has no page."""
+    d = (doc or {}).get(str(appid)) or {}
+    data = d.get("data") if d.get("success") else None
+    if not isinstance(data, dict): return {"type": "none"}
+    clean = lambda v: " ".join(str(v).replace("|", "/").split())[:200]
+    year = ""
+    for tok in re.findall(r"\b(19[4-9]\d|20[0-4]\d)\b", ((data.get("release_date") or {}).get("date") or "")):
+        year = tok
+    plats = data.get("platforms") or {}
+    return {"name": clean(data.get("name") or ""), "type": clean(data.get("type") or ""), "year": year,
+            "dev": JOIN.join(clean(x) for x in (data.get("developers") or [])[:5] if x),
+            "pub": JOIN.join(clean(x) for x in (data.get("publishers") or [])[:5] if x),
+            "genres": JOIN.join(clean(g.get("description")) for g in (data.get("genres") or [])[:6] if isinstance(g, dict) and g.get("description")),
+            "os": JOIN.join(k for k in ("windows", "mac", "linux") if plats.get(k))}
+
 def parse_reviews(doc):
     """(description, positive, negative, total) or None."""
     q = ((doc or {}).get("response") or doc or {}).get("query_summary") or {}
@@ -61,8 +81,11 @@ def due(appids, known, busy, today, budget):
         return (today - dt.date.fromisoformat(c)).days if c else 10 ** 6
     fresh = [a for a in appids if a not in known]
     fresh.sort(key=lambda a: (a not in busy, -busy.get(a, 0)))
+    # checked before the store facts were kept: fill those in next, busiest first
+    nofacts = [a for a in appids if a in known and not known[a].get("type") and age(a) < RECHECK_DAYS]
+    nofacts.sort(key=lambda a: -busy.get(a, 0))
     old = sorted((a for a in appids if a in known and age(a) >= RECHECK_DAYS), key=age, reverse=True)
-    return (fresh + old)[:budget]
+    return (fresh + nofacts + old)[:budget]
 
 def load(path):
     if not os.path.exists(path): return {}
@@ -89,13 +112,14 @@ def main(apps_file="store/data/steam_apps.txt", root="store/data", fetch=get_jso
     done = mc = 0
     for a in todo:
         try:
-            score = parse_details(fetch(DETAILS.format(a)), a); sleep(GAP)
+            doc = fetch(DETAILS.format(a)); sleep(GAP)
+            score, facts = parse_details(doc, a), parse_facts(doc, a)
             rev = parse_reviews(fetch(reviews_url(a))); sleep(REVIEW_GAP)
         except RateLimited:
             print("Steam asked us to slow down; stopping this run"); break
         except Exception as e:
             print(f"{a}: {e}"); sleep(GAP); continue
-        row = {"appid": a, "checked": today.isoformat(), "mc": score or ""}
+        row = {"appid": a, "checked": today.isoformat(), "mc": score or "", "name": "", **facts}
         if rev: row.update(review_desc=rev[0], positive=rev[1], negative=rev[2], total=rev[3])
         known[a] = row; done += 1; mc += bool(score)
     save(path, known)

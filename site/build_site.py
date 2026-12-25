@@ -134,7 +134,7 @@ def links(g):
     oc = first_id(g, "opencritic")
     if oc: out.insert(2 if ids.get("steam") else 1, ["OpenCritic", opencritic_url(oc, g.get("name"))])
     if g.get("wiki"): out.append(["Wikipedia", "https://en.wikipedia.org/wiki/" + g["wiki"].replace(" ", "_")])
-    out.append(["Wikidata", "https://www.wikidata.org/wiki/" + g["id"]])
+    if g["id"].startswith("Q"): out.append(["Wikidata", "https://www.wikidata.org/wiki/" + g["id"]])
     return out
 
 # ---------- players ----------
