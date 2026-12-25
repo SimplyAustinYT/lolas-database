@@ -307,7 +307,7 @@ def build(folder):
         taken.add(oid)
         e["type"] = type_of(e.pop("type_votes"), e.get("lb_category"))
         aka = sorted(n for n in e.pop("names") if key(n) not in clashes and key(n) != key(e["name"])
-                     and key(n) not in makers_k and len(n) <= 60)
+                     and key(n) not in makers_k and len(n) <= 60 and not VARIANT_NOISE.search(n))
         e["aka"] = aka
         seen, vs = set(), []
         for v in sorted(e["variants"], key=lambda v: -(v.get("games") or 0)):
