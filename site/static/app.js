@@ -33,11 +33,13 @@
   function art(urls, name, cls) {
     const list = urls.filter(Boolean);
     const data = esc(JSON.stringify(list.slice(1)));
-    const first = list[0] ? `<img src="${esc(list[0])}" alt="" loading="lazy" decoding="async" data-next="${data}" onerror="LOLAS.next(this)">` : "";
+    const first = list[0] ? `<img src="${esc(list[0])}" alt="" loading="lazy" decoding="async" data-next="${data}">` : "";
     return `<div class="art ${cls || ""}">${first}${list.length ? "" : panel(name)}</div>`;
   }
   const panel = (name) => `<div class="title-panel">${esc(name)}</div>`;
-  window.LOLAS = {
+  // A picture that fails to load tries the next one (no inline handlers, so the page can run under a strict CSP).
+  document.addEventListener("error", (e) => { const t = e.target; if (t && t.tagName === "IMG" && t.closest(".art")) next(t); }, true);
+  const LOLAS = {
     next(img) {
       let rest = [];
       try { rest = JSON.parse(img.dataset.next || "[]"); } catch (e) { rest = []; }
@@ -46,6 +48,7 @@
       img.remove(); box.insertAdjacentHTML("beforeend", panel(name ? name.dataset.name : ""));
     },
   };
+  const next = LOLAS.next;
   const capsuleArt = (appid, igdb, name, cls) => art([
     appid && steamImg(appid, "header.jpg"),
     igdb && igdb.artwork && igdbImg(igdb.artwork, "screenshot_med"),
@@ -254,7 +257,7 @@
     app.querySelectorAll(".thumbs button").forEach((b) => b.addEventListener("click", () => {
       app.querySelectorAll(".thumbs button").forEach((x) => x.classList.toggle("on", x === b));
       const main = app.querySelector(".media .main");
-      main.innerHTML = `<img src="${esc(b.dataset.big)}" alt="" decoding="async" onerror="LOLAS.next(this)" data-next="[]">`;
+      main.innerHTML = `<img src="${esc(b.dataset.big)}" alt="" decoding="async" data-next="[]">`;
     }));
     if (g.players) players(app.querySelector("#players"), g.players);
   }
