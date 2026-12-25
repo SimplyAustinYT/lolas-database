@@ -169,6 +169,19 @@ def read_players(root):
                 except (KeyError, TypeError, ValueError): pass
     return hourly, daily, latest
 
+def read_headers(root):
+    """{appid: path of its Steam header picture under /apps/<appid>/} from the hourly store pass (newer games keep
+    their pictures in a hashed folder, so the plain address is missing for them)."""
+    out = {}
+    path = f"{root}/steam_store.csv" if root else None
+    if not path or not os.path.exists(path): return out
+    with open(path, encoding="utf-8") as fh:
+        for r in csv.DictReader(fh):
+            h = (r.get("header") or "").strip()
+            if h and h not in ("-", "header.jpg") and re.fullmatch(r"[A-Za-z0-9_./-]{1,120}\.jpg", h) and ".." not in h:
+                out[r["appid"]] = h
+    return out
+
 def read_store(root):
     """Fresh Steam review summaries from the hourly store pass: {appid: (desc, percent, total, mc)}."""
     out = {}
@@ -222,6 +235,7 @@ def build(db_path, data_root, out):
 
     hourly, daily, latest = read_players(data_root)
     store = read_store(data_root)
+    headers = read_headers(data_root)
     with gzip.open(db_path, "rt", encoding="utf-8") as fh:
         header = json.loads(fh.readline())
         games = [json.loads(l) for l in fh if l.strip()]
@@ -342,6 +356,7 @@ def build(db_path, data_root, out):
         if art: rec["igdb"] = art
         if st:
             rec["steam"] = st
+            if st in headers: rec["steamHeader"] = headers[st]
             if st in reviews:
                 d, pct, total = reviews[st]
                 rec["reviews"] = {"desc": d, "percent": pct, "total": total}
@@ -464,6 +479,11 @@ def build(db_path, data_root, out):
             "mostPlayed": top, "withArt": sum(1 for g in games if (g.get("art") or {}).get("igdb")),
             "trending": {"up": up[:10], "down": down[:10]}, "newOnSteam": new_on_steam,
             "topRated": [row(q) for q in rated[:24]], "genres": genre_list[:12], "genreCount": len(genre_list)}
+    # pictures for the home lists: Steam's real header address where it moved, IGDB artwork as the fallback
+    home_apps = {r[2] for r in top + up[:10] + down[:10] + new_on_steam}
+    home["headers"] = {a: headers[a] for a in home_apps if a in headers}
+    home["pics"] = {a: pic_of(by_id[steam_to_game[a]]) for a in home_apps if a in steam_to_game and pic_of(by_id[steam_to_game[a]])}
+    if top: home["featureHourly"] = hourly.get(top[0][2], [])[-48:]
     # version stamps, so browsers pick up new scripts and styles straight after a rebuild
     import hashlib
     idx = f"{out}/index.html"

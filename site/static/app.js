@@ -27,7 +27,9 @@
   // ---------- pictures: loaded from Steam and IGDB by ID, never stored ----------
   const STEAM = "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/";
   const IGDB = "https://images.igdb.com/igdb/image/upload/";
-  const steamImg = (appid, file) => STEAM + enc(appid) + "/" + file;
+  // Newer Steam games keep their header in a hashed folder: the store pass records where (HDR[appid]).
+  const HDR = {};
+  const steamImg = (appid, file) => STEAM + enc(appid) + "/" + (file === "header.jpg" && HDR[appid] ? HDR[appid].split("/").map(enc).join("/") : file);
   const igdbImg = (id, size) => IGDB + "t_" + size + "/" + enc(id) + ".jpg";
   // An art box: tries each picture in turn, then shows the game's name on a styled panel.
   function art(urls, name, cls) {
@@ -155,6 +157,8 @@
   async function homePage() {
     document.title = "LOLAS database";
     const d = await getJSON("data/home.json");
+    Object.assign(HDR, d.headers || {});
+    const PICS = d.pics || {};
     const top = d.mostPlayed || [];
     const at = d.playersAt ? when(d.playersAt) : "";
     const srcColour = { metacritic: "#66CC33", opencritic: "#FC430A", gamerankings: "#FFCC33", igdb: "#9147FF" };
@@ -164,7 +168,7 @@
     const tr = d.trending || { up: [], down: [] };
     const pct = (v) => `<span class="${v >= 0 ? "up" : "down"}">${v >= 0 ? "▲" : "▼"} ${Math.abs(v)}%</span>`;
     const playRow = (t, i, extra) => `<a class="row" href="#/game/${esc(t[0])}" data-name="${esc(t[1])}"><span class="n">${i + 1}</span>
-        ${capsuleArt(t[2], null, t[1], "small")}<span class="nm">${esc(t[1])}</span><span class="v">${extra}</span></a>`;
+        ${capsuleArt(t[2], pic(PICS[t[2]]), t[1], "small")}<span class="nm">${esc(t[1])}</span><span class="v">${extra}</span></a>`;
     const listRow = (r, i) => `<a class="row" href="#/game/${esc(r[0])}" data-name="${esc(r[1])}"><span class="n">${i + 1}</span>
         ${capsuleArt(r[5], pic(r[6]), r[1], "small")}<span class="nm">${esc(r[1])}<small>${esc([r[2], r[7]].filter(Boolean).join(" · "))}</small></span><span class="v">${r[3] ? badge(r[3], r[4]) : ""}</span></a>`;
     const charts = [
@@ -182,32 +186,47 @@
         ${stat("Linked to LaunchBox", n(d.launchbox), "LaunchBox games matched directly")}
         ${stat("Steam games", n(d.steamGames), `player counts sampled hourly`)}
       </section>
-      ${f ? `<section><h2>Top 10 most played on Steam right now</h2>
+      ${f ? `<section><h2>Top 10 most played on Steam right now</h2>${sub(`Ranked by how many people were in each game at the last hourly check (${at}), using Steam's own player count. Number 1 shows its last 48 hours.`)}
         <a class="feature" href="#/game/${esc(f[0])}" data-name="${esc(f[1])}">
           ${art([steamImg(f[2], "capsule_616x353.jpg"), steamImg(f[2], "header.jpg")], f[1])}
-          <div class="feature-info"><span class="label">#1 · ${esc(at)}</span><span class="name">${esc(f[1])}</span>
-          <span class="big-count">${n(f[3])}</span><span class="note" style="font-size:14px">playing now</span></div>
+          <div class="feature-info"><span class="label">#1 most played · checked ${esc(at)}</span><span class="name">${esc(f[1])}</span>
+          <span class="big-count">${n(f[3])}</span><span class="note" style="font-size:14px">playing now</span>
+          ${(d.featureHourly || []).length >= 2 ? `<div class="spark" aria-hidden="true"></div><span class="note spark-note"></span>` : ""}</div>
         </a></section>` : ""}
       ${top.length > 1 ? `<section class="capsules top10" aria-label="Most played, numbers 2 to 10">${top.slice(1, 10).map((t, i) => `
         <a class="capsule" href="#/game/${esc(t[0])}" data-name="${esc(t[1])}">
-          <div style="position:relative">${capsuleArt(t[2], null, t[1])}<span class="rank">#${i + 2}</span></div>
+          <div style="position:relative">${capsuleArt(t[2], pic(PICS[t[2]]), t[1])}<span class="rank">#${i + 2}</span></div>
           <div class="capsule-info"><b>${esc(t[1])}</b><span>${n(t[3])} playing</span></div></a>`).join("")}</section>` : ""}
       <section class="grid2">
-        <div class="panel"><h2>Where the score card comes from</h2><div class="bars">
+        <div class="panel"><h2>Where the score card comes from</h2>${sub("Each game shows one critic score. This counts how many games get theirs from each review site.")}<div class="bars">
           ${d.cardSources.map((s) => `<div><div class="bar-top"><span>${srcName[s[0]]}</span><b>${n(s[1])}</b></div>
             <div class="bar"><i style="width:${(100 * s[1] / maxSrc).toFixed(1)}%;background:${srcColour[s[0]]}"></i></div></div>`).join("")}
           <p class="note" style="margin:4px 0 0">Each game shows one score, in this order: Metacritic first, the others only when Metacritic has none.</p></div></div>
-        <div class="panel"><h2>Biggest platforms</h2><table class="list"><tbody>
+        <div class="panel"><h2>Biggest platforms by number of games</h2>${sub("How many games in this database are on each platform. A game on several platforms counts once on each.")}<table class="list"><thead><tr><th>Platform</th><th>Games</th></tr></thead><tbody>
           ${d.platforms.map((p) => `<tr><td><a href="#/platform/${esc(p.slug)}">${esc(p.name)}</a></td><td>${n(p.games)}</td></tr>`).join("")}
           </tbody></table><p style="margin:12px 0 0"><a href="#/platforms">All ${n(d.platformCount)} platforms →</a></p></div>
       </section>
-      <section class="panel charts"><div class="charts-head"><h2 style="margin:0">Charts</h2>
+      <section class="panel charts"><div class="charts-head"><div><h2 style="margin:0">Steam charts</h2>${sub("Live from Steam, updated every hour. Pick a chart; each one says how it is worked out underneath.")}</div>
         <div class="tabs" role="tablist" aria-label="Charts">${charts.map((c, i) => `<button type="button" role="tab" data-c="${i}" class="${i ? "" : "on"}" aria-selected="${i ? "false" : "true"}">${esc(c[0])}</button>`).join("")}</div></div>
         <div class="chart-body"></div></section>
-      ${(d.genres || []).length ? `<section><h2>Browse by genre</h2><div class="chips" style="gap:8px">${d.genres.map((g) => `<a class="linkbtn" href="#/genre/${esc(g.slug)}">${esc(g.name)} <span class="note">${n(g.games)}</span></a>`).join("")}
+      ${(d.genres || []).length ? `<section><h2>Browse by genre</h2>${sub("The number beside each genre is how many games in this database have it. Most games have more than one genre.")}<div class="chips" style="gap:8px">${d.genres.map((g) => `<a class="linkbtn" href="#/genre/${esc(g.slug)}">${esc(g.name)} <span class="note">${n(g.games)}</span></a>`).join("")}
         <a class="linkbtn" href="#/browse">All ${n(d.genreCount)} genres →</a></div></section>` : ""}
     </div>`;
     wireCharts(charts);
+    const sp = app.querySelector(".spark");
+    if (sp) spark(sp, app.querySelector(".spark-note"), d.featureHourly);
+  }
+  // A small 48-hour player graph for the #1 game (the full graph with tabs is on the game page).
+  function spark(el, note, raw) {
+    const pts = raw.map((x) => [new Date(x[0]).getTime(), x[1]]);
+    const W = 300, H = 70, t0 = pts[0][0], t1 = pts[pts.length - 1][0] || t0 + 1;
+    const lo = Math.min(...pts.map((x) => x[1])), hi = Math.max(...pts.map((x) => x[1]));
+    const pad = (hi - lo) * 0.12 || hi * 0.05 || 1, a = Math.max(0, lo - pad), b = hi + pad;
+    const X = (t) => ((t - t0) / Math.max(1, t1 - t0)) * W, Y = (v) => H - ((v - a) / (b - a)) * H;
+    const line = pts.map((x) => `${X(x[0]).toFixed(1)},${Y(x[1]).toFixed(1)}`).join(" ");
+    el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><polygon points="0,${H} ${line} ${W},${H}" fill="#66C0F4" fill-opacity="0.15"></polygon>
+      <polyline points="${line}" fill="none" stroke="#66C0F4" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"></polyline></svg>`;
+    note.textContent = `Last 48 hours · low ${short(lo)}, peak ${short(hi)}`;
   }
   function wireCharts(charts) {
     const body = app.querySelector(".chart-body");
@@ -219,6 +238,8 @@
     app.querySelectorAll(".charts .tabs button").forEach((b) => b.addEventListener("click", () => show(+b.dataset.c)));
     show(0);
   }
+  // A short plain-English line under a heading, so anyone can tell what a section shows and how it's counted.
+  const sub = (text) => `<p class="sub">${esc(text)}</p>`;
   const stat = (a, b, c) => `<div class="stat"><span class="label">${esc(a)}</span><b>${esc(b)}</b><span>${esc(c)}</span></div>`;
   function builtDate(s) {
     if (!s) return "recently";
@@ -239,6 +260,7 @@
     const g = await loadGame(q);
     if (!g) { app.innerHTML = `<div class="empty"><h1>Game not found</h1><p><a href="#/">Back to the home page</a></p></div>`; return; }
     document.title = g.name + " · LOLAS database";
+    if (g.steam && g.steamHeader) HDR[g.steam] = g.steamHeader;
     const ig = g.igdb || {};
     const shots = [];
     if (ig.screenshot) shots.push([igdbImg(ig.screenshot, "1080p"), igdbImg(ig.screenshot, "screenshot_med")]);
@@ -313,13 +335,13 @@
   // "More in the series", "More from <developer>", "Similar games": capsules with art, like Steam's "more like this".
   function relatedRows(r) {
     if (!r) return "";
-    const rowOf = (title, items) => `<section><h2>${esc(title)}</h2><div class="capsules small-caps">${items.map((x) => `
+    const rowOf = (title, items, why) => `<section><h2>${esc(title)}</h2>${why ? sub(why) : ""}<div class="capsules small-caps">${items.map((x) => `
       <a class="capsule" href="#/game/${esc(x[0])}" data-name="${esc(x[1])}">${capsuleArt(x[3], pic(x[4]), x[1])}
       <div class="capsule-info"><b>${esc(x[1])}</b><span class="note">${esc(x[2] || "")}</span></div></a>`).join("")}</div></section>`;
     const ser = r.series && (/^the /i.test(r.series[0]) ? r.series[0] : "the " + r.series[0]);
-    return [r.series && rowOf("More in " + ser + " series", r.series[1]),
-            r.dev && rowOf("More from " + r.dev[0], r.dev[1]),
-            r.similar && rowOf("Similar games", r.similar[0])].filter(Boolean).join("");
+    return [r.series && rowOf("More in " + ser + " series", r.series[1], "Other games in the same series, in release order around this one."),
+            r.dev && rowOf("More from " + r.dev[0], r.dev[1], "The best-known other games by the same developer."),
+            r.similar && rowOf("Similar games", r.similar[0], "Well-known games that share the most genres with this one, preferring ones on the same platforms.")].filter(Boolean).join("");
   }
   const chipBlock = (title, list) => list && list.length ? `<div style="display:flex;flex-direction:column;gap:6px"><span class="note">${esc(title)}:</span><div class="chips">${list.slice(0, 8).map((x) => `<span class="chip">${esc(x)}</span>`).join("")}</div></div>` : "";
   const revClass = (p) => (p >= 70 ? "rev-pos" : p >= 40 ? "rev-mixed" : "rev-neg");
@@ -358,7 +380,7 @@
     }
     const api = homeData && homeData.historyApi;
     if (api && steamId) views.push(["All time", null]);   // loaded one game at a time from the history gatekeeper
-    el.innerHTML = `<div class="graph-head"><div style="display:flex;flex-direction:column;gap:4px"><span class="label">Players right now (Steam)</span>
+    el.innerHTML = `<div class="graph-head"><div style="display:flex;flex-direction:column;gap:4px"><span class="label">Players in game at the last check (Steam)</span>
       <div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:12px"><span style="font-size:34px;font-weight:900;color:#fff">${now ? n(now[1]) : "–"}</span>
       ${peak != null ? `<span class="note" style="font-size:14px">24-hour peak ${n(peak)}</span>` : ""}</div></div>
       ${views.length > 1 ? `<div class="tabs" role="group" aria-label="Time range">${views.map((v, i) => `<button type="button" data-v="${i}" class="${i ? "" : "on"}" aria-pressed="${i ? "false" : "true"}">${esc(v[0])}</button>`).join("")}</div>` : ""}</div>
@@ -442,7 +464,7 @@
   async function platformsPage() {
     document.title = "Platforms · LOLAS database";
     const list = await getJSON("data/platforms.json");
-    app.innerHTML = `<div class="stack"><div><h1>Platforms</h1><p class="note" style="font-size:14px;margin:6px 0 0">${n(list.length)} platforms, largest first.</p></div>
+    app.innerHTML = `<div class="stack"><div><h1>Platforms</h1><p class="note" style="font-size:14px;margin:6px 0 0">${n(list.length)} platforms, sorted by how many games in this database are on each, largest first. Names follow LaunchBox; machines with several models (like Arcade or MSX) are one platform with a System filter inside.</p></div>
       <div class="plats">${list.map((p) => `<a class="plat" href="#/platform/${esc(p.slug)}"><span>${esc(p.name)}</span><span>${n(p.games)}</span></a>`).join("")}</div></div>`;
   }
 
@@ -453,7 +475,8 @@
     const decades = [...new Set(d.list.map((r) => r[2] && Math.floor(r[2] / 10) * 10).filter(Boolean))].sort();
     const back = kind === "genre" ? `<a href="#/browse">Genres</a>` : `<a href="#/platforms">Platforms</a>`;
     app.innerHTML = `<div class="stack"><div class="crumbs">${back} › ${esc(d.name)}</div>
-      <div><h1>${esc(d.name)}</h1><p class="note" style="font-size:14px;margin:6px 0 0">${n(d.games)} games${d.games > d.list.length ? `; the ${n(d.list.length)} best known are here. Use the search box for the rest` : ""}.</p>
+      <div><h1>${esc(d.name)}</h1><p class="note" style="font-size:14px;margin:6px 0 0">${n(d.games)} games${d.games > d.list.length ? `; the ${n(d.list.length)} best known are listed here. Use the search box for the rest` : ""}.</p>
+        <p class="note" style="margin:6px 0 0">"Best known" ranks games by Steam reviews, critic scores and how widely they are written about. Scores are the critic score the LOLAS theme shows.</p>
         ${d.aka && d.aka.length ? `<p class="note" style="margin:6px 0 0">Also known as: ${d.aka.map(esc).join(", ")}</p>` : ""}
         ${d.stores && d.stores.length ? `<p class="note" style="margin:6px 0 0">Stores: ${d.stores.map(esc).join(", ")}</p>` : ""}</div>
       <form class="filters" aria-label="Sort and filter">
@@ -488,9 +511,9 @@
   async function browsePage() {
     document.title = "Browse · LOLAS database";
     const [genres, plats] = await Promise.all([getJSON("data/genres.json"), getJSON("data/platforms.json")]);
-    app.innerHTML = `<div class="stack"><div><h1>Browse</h1><p class="note" style="font-size:14px;margin:6px 0 0">${n(genres.length)} genres and ${n(plats.length)} platforms. Each page sorts and filters its best-known games.</p></div>
+    app.innerHTML = `<div class="stack"><div><h1>Browse</h1><p class="note" style="font-size:14px;margin:6px 0 0">${n(genres.length)} genres and ${n(plats.length)} platforms. The numbers are how many games in this database have that genre or platform. Each page sorts and filters its best-known games.</p></div>
       <section><h2>Genres</h2><div class="plats">${genres.map((g) => `<a class="plat" href="#/genre/${esc(g.slug)}"><span>${esc(g.name)}</span><span>${n(g.games)}</span></a>`).join("")}</div></section>
-      <section><h2>Biggest platforms</h2><div class="plats">${plats.slice(0, 24).map((p) => `<a class="plat" href="#/platform/${esc(p.slug)}"><span>${esc(p.name)}</span><span>${n(p.games)}</span></a>`).join("")}</div>
+      <section><h2>Biggest platforms by number of games</h2><div class="plats">${plats.slice(0, 24).map((p) => `<a class="plat" href="#/platform/${esc(p.slug)}"><span>${esc(p.name)}</span><span>${n(p.games)}</span></a>`).join("")}</div>
       <p style="margin:12px 0 0"><a href="#/platforms">All ${n(plats.length)} platforms →</a></p></section></div>`;
   }
 

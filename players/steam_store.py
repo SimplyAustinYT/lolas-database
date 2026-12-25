@@ -20,7 +20,8 @@ REVIEWS = "https://api.steampowered.com/IUserReviewsService/GetAppReviews/v1/?in
 RECHECK_DAYS = 30
 GAP = 1.6                      # seconds after each store-page call: under 200 per 5 minutes
 REVIEW_GAP = 0.4               # the reviews call is on api.steampowered.com, not the store
-FIELDS = ["appid", "checked", "mc", "review_desc", "positive", "negative", "total", "name", "type", "year", "dev", "pub", "genres", "os"]
+FIELDS = ["appid", "checked", "mc", "review_desc", "positive", "negative", "total", "name", "type", "year", "dev", "pub", "genres", "os",
+          "header"]
 JOIN = " | "
 
 class RateLimited(Exception):
@@ -59,7 +60,14 @@ def parse_facts(doc, appid):
             "dev": JOIN.join(clean(x) for x in (data.get("developers") or [])[:5] if x),
             "pub": JOIN.join(clean(x) for x in (data.get("publishers") or [])[:5] if x),
             "genres": JOIN.join(clean(g.get("description")) for g in (data.get("genres") or [])[:6] if isinstance(g, dict) and g.get("description")),
-            "os": JOIN.join(k for k in ("windows", "mac", "linux") if plats.get(k))}
+            "os": JOIN.join(k for k in ("windows", "mac", "linux") if plats.get(k)),
+            "header": header_path(data.get("header_image"), appid)}
+
+def header_path(url, appid):
+    """Newer Steam games keep their pictures under a hashed folder ('.../apps/123/abc123/header.jpg'), so the plain
+    '.../apps/123/header.jpg' is missing. Keep the part after '/apps/<appid>/' (no query), only from Steam's own hosts."""
+    m = re.match(r"^https://[a-z0-9.-]*steamstatic\.com/.*?/apps/" + str(appid) + r"/([A-Za-z0-9_./-]{1,120}?\.jpg)(\?|$)", url or "")
+    return m.group(1) if m and ".." not in m.group(1) else "-"     # "-": looked, Steam gave no usable picture
 
 def parse_reviews(doc):
     """(description, positive, negative, total) or None."""
@@ -82,7 +90,8 @@ def due(appids, known, busy, today, budget):
     fresh = [a for a in appids if a not in known]
     fresh.sort(key=lambda a: (a not in busy, -busy.get(a, 0)))
     # checked before the store facts were kept: fill those in next, busiest first
-    nofacts = [a for a in appids if a in known and not known[a].get("type") and age(a) < RECHECK_DAYS]
+    nofacts = [a for a in appids if a in known and age(a) < RECHECK_DAYS
+               and (not known[a].get("type") or (known[a].get("type") != "none" and not known[a].get("header")))]
     nofacts.sort(key=lambda a: -busy.get(a, 0))
     old = sorted((a for a in appids if a in known and age(a) >= RECHECK_DAYS), key=age, reverse=True)
     return (fresh + nofacts + old)[:budget]

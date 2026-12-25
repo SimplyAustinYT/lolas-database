@@ -47,14 +47,14 @@ def test_store_facts():
            "detailed_description": "long text that is never kept"}}}
     f = ss.parse_facts(doc, 730)
     assert f == {"name": "Counter-Strike 2", "type": "game", "year": "2012", "dev": "Valve", "pub": "Valve",
-                 "genres": "Action | Free To Play", "os": "windows | linux"}
+                 "genres": "Action | Free To Play", "os": "windows | linux", "header": "-"}
     assert ss.parse_facts({"5": {"success": False}}, 5) == {"type": "none"}
     assert ss.parse_facts({"6": {"success": True, "data": {"type": "game", "name": "A|B", "release_date": {"date": "Coming soon"}}}}, 6)["name"] == "A/B"
 
 def test_due_fills_missing_facts_next():
     today = dt.date(2026, 12, 25)
     known = {1: {"checked": "2026-12-24", "type": "game"}, 2: {"checked": "2026-12-24"}, 3: {"checked": "2026-12-24", "type": ""}}
-    assert ss.due([1, 2, 3, 4], known, {3: 500}, today, 10) == [4, 3, 2]
+    assert ss.due([1, 2, 3, 4], known, {3: 500}, today, 10) == [4, 3, 1, 2]   # 1 has facts but no picture path yet
 
 def test_steam_only_games(tmp_path):
     with open(tmp_path / "games.jsonl", "w") as fh:
@@ -71,3 +71,17 @@ def test_steam_only_games(tmp_path):
     g = only[0]
     assert g["name"] == "New Game" and g["platforms"] == ["Q1406", "Q388"] and g["released"] == {"": 2026}
     assert g["dev"] == ["Indie Co"] and g["genres"] == ["Action", "Indie"] and g["scores"][0]["score"] == 90
+
+def test_header_path_keeps_steams_hashed_folder():
+    import steam_store as s
+    assert s.header_path("https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3764200/2f1b6e/header.jpg?t=17", 3764200) == "2f1b6e/header.jpg"
+    assert s.header_path("https://cdn.akamai.steamstatic.com/steam/apps/570/header.jpg?t=1", 570) == "header.jpg"
+    assert s.header_path("https://evil.example/steam/apps/570/header.jpg", 570) == "-"
+    assert s.header_path(None, 570) == "-"
+
+def test_games_without_a_header_yet_are_due():
+    import datetime as dt, steam_store as s
+    today = dt.date(2026, 12, 25)
+    known = {1: {"checked": "2026-12-24", "type": "game"}, 2: {"checked": "2026-12-24", "type": "game", "header": "header.jpg"},
+             3: {"checked": "2026-12-24", "type": "none"}}
+    assert s.due([1, 2, 3], known, {}, today, 10) == [1]
