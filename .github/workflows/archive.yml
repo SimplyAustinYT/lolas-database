@@ -14,10 +14,13 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
-      - name: Check out data branch
+      - name: Connect the private player history
+        env:
+          HISTORY_TOKEN: ${{ secrets.HISTORY_TOKEN }}
+        run: bash players/connect_history.sh
+      - name: Check out the player history
         run: |
-          git fetch origin data
-          git worktree add store origin/data
+          git worktree add store history/data
           git -C store checkout -B data
       - uses: actions/setup-python@v6
         with: { python-version: "3.12" }
@@ -25,7 +28,8 @@ jobs:
         run: python players/archive.py store/data archive-out | tee months.txt
       - name: Publish each month as a release, then mark it archived
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.HISTORY_TOKEN }}   # the monthly files are kept in the private lolas-history repo
+          GH_REPO: SimplyAustinYT/lolas-history
         run: |
           git -C store config user.name "lolas-database bot"
           git -C store config user.email "actions@users.noreply.github.com"
@@ -41,4 +45,4 @@ jobs:
             git -C store add data/archived
             git -C store commit -qm "Archived player history $month"
           done < months.txt
-          for i in 1 2 3; do git -C store push origin data && break; git -C store pull --rebase origin data; done
+          for i in 1 2 3; do git -C store push history data && break; git -C store pull --rebase history data; done

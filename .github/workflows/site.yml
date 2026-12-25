@@ -31,10 +31,11 @@ jobs:
       - name: Get the database and the player data
         env:
           GH_TOKEN: ${{ github.token }}
+          HISTORY_TOKEN: ${{ secrets.HISTORY_TOKEN }}
         run: |
           mkdir -p dl
           gh release download db-latest -p lolas-db.jsonl.gz -D dl
-          git fetch -q --depth 1 origin data && git worktree add -q dl/store origin/data || echo "no player data yet"
+          bash players/connect_history.sh && git worktree add -q dl/store history/data || echo "::warning::player history not reachable; site built without it"
       - name: Build the site
         run: python site/build_site.py dl/lolas-db.jsonl.gz dl/store/data _site
       - uses: actions/configure-pages@v5

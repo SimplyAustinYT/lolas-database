@@ -11,8 +11,12 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
-      - name: Check out data branch
-        run: git fetch origin data && git worktree add store origin/data
+      - name: Connect the private player history
+        env:
+          HISTORY_TOKEN: ${{ secrets.HISTORY_TOKEN }}
+        run: bash players/connect_history.sh
+      - name: Check out the player history
+        run: git worktree add store history/data
       - uses: actions/setup-python@v6
         with: { python-version: "3.12" }
       - run: python players/health.py store/data | tee -a "$GITHUB_STEP_SUMMARY"

@@ -5,9 +5,9 @@
 # Takes a fresh copy of the data branch each time and does nothing if this hour already has a sample.
 set -u
 rm -rf store; git worktree prune
-git fetch -q origin data || true
-if git rev-parse --verify -q origin/data >/dev/null; then
-  git worktree add -q store origin/data && git -C store checkout -q -B data
+git fetch -q history data || { echo "cannot reach the private player history"; exit 1; }
+if git rev-parse --verify -q history/data >/dev/null; then
+  git worktree add -q store history/data && git -C store checkout -q -B data
 else
   git worktree add -q --orphan -b data store
 fi
@@ -31,12 +31,12 @@ git commit -qm "Player samples $(date -u +%Y-%m-%dT%H:%MZ)" || exit 0
 new=$(git diff --name-only HEAD~1 HEAD -- data/raw 2>/dev/null | head -1)
 if [ -n "$new" ]; then DAY=$(basename "$(dirname "$new")"); HOUR=$(basename "$new" | cut -c1-2); fi
 for i in 1 2 3 4 5; do
-  git push -q origin data && exit 0
-  git fetch -q origin data
+  git push -q history data && exit 0
+  git fetch -q history data
   # Another run (the keeper or GitHub's timer) saved this hour while we were sampling: keep theirs.
-  if git ls-tree -r --name-only origin/data -- "data/raw/$DAY/" | grep -q "/$HOUR[0-9][0-9]\.csv$"; then
+  if git ls-tree -r --name-only history/data -- "data/raw/$DAY/" | grep -q "/$HOUR[0-9][0-9]\.csv$"; then
     echo "another run already saved $DAY $HOUR:00; dropping this one"; exit 0
   fi
-  git rebase -q origin/data || { git rebase --abort; echo "could not add this sample on top of the newer data"; exit 1; }
+  git rebase -q history/data || { git rebase --abort; echo "could not add this sample on top of the newer data"; exit 1; }
 done
 exit 1

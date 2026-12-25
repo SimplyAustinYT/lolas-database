@@ -62,7 +62,10 @@ Never show data from a weak match over a strong one, and show nothing when two g
 3. Within an outlet, prefer the method the theme expects (OpenCritic's "top critic average" over "% recommended").
 4. Link to the outlet's page with `ids.metacritic` etc. where present.
 
-## Player history (separate, on the `data` branch)
+## Player history (separate, kept private)
+
+The hourly player history is not part of the public download; the project keeps it in a private
+repository. Running `players/hour.sh` yourself builds the same layout:
 
 `data/daily/steam/YYYY-MM.csv`: `day,key,min,avg,max,samples` - `key` = Steam app ID.
 `data/daily/netplay/YYYY-MM.csv`: same, `key` = game CRC (join with `crcs`).
