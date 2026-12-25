@@ -32,7 +32,8 @@ img{display:block}
 .suggest small{color:var(--dim);display:block;font-size:12px}
 @media (max-width:760px){.search{flex:1 1 100%;margin-left:0}.top{position:static}.top-row{gap:12px 18px}}
 /* layout */
-main{padding-top:22px;padding-bottom:56px;outline:none}
+/* main is also .wrap, whose side padding would otherwise wipe out the top and bottom space */
+main.wrap{padding-top:24px;padding-bottom:64px;outline:none}
 .loading,.empty{color:var(--dim);padding:40px 0}
 h1{margin:0;font-size:36px;font-weight:900;color:var(--hi);line-height:1.15}
 h2{margin:0 0 12px;font-size:14px;font-weight:700;letter-spacing:1.2px;color:var(--hi);text-transform:uppercase}
@@ -67,6 +68,9 @@ a.chip:hover{background:var(--blue);color:#0B1119}
 .big-count{font-size:30px;font-weight:900;color:var(--blue)}
 @media (max-width:760px){.feature{grid-template-columns:1fr}}
 .capsules{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.capsules.top10{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:860px){.capsules.top10{grid-template-columns:repeat(2,minmax(0,1fr))}.capsules.top10>:last-child:nth-child(odd){grid-column:1/-1}}
+@media (max-width:480px){.capsules.top10{grid-template-columns:minmax(0,1fr)}}
 .capsule{background:var(--card);border-radius:3px;overflow:hidden;display:flex;flex-direction:column;color:var(--text);transition:transform .15s}
 .capsule:hover{color:var(--text);transform:translateY(-2px);box-shadow:0 0 0 2px var(--blue)}
 .capsule .art{aspect-ratio:460/215}

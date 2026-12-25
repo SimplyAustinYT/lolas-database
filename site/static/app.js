@@ -172,7 +172,7 @@
       ["Falling", tr.down.length ? tr.down.map((t, i) => playRow(t, i, `${n(t[3])} ${pct(t[4])}`)).join("") : "", "Biggest drops against the same time yesterday."],
       ["New on Steam", (d.newOnSteam || []).map((t, i) => playRow(t, i, t[3] ? `${n(t[3])} playing` : "")).join(""), "From Steam's new-release and coming-soon lists, busiest first."],
       ["Top rated", (d.topRated || []).map(listRow).join(""), "The highest critic scores among well-known games."],
-      ["Top 100 played", top.map((t, i) => playRow(t, i, n(t[3]))).join(""), `Steam's own player counts, sampled ${at}.`],
+      ["Top 100 played", top.slice(10).map((t, i) => playRow(t, i + 10, n(t[3]))).join(""), `Numbers 11 to 100 (the top 10 are above). Steam's own player counts, sampled ${at}.`],
     ].filter((c) => c[1]);
     app.innerHTML = `<div class="stack">
       <div><h1>The database at a glance</h1><p class="note" style="font-size:14px;margin:6px 0 0">Built every week from open sources. Last built ${esc(builtDate(d.built))}.</p></div>
@@ -182,13 +182,13 @@
         ${stat("Linked to LaunchBox", n(d.launchbox), "LaunchBox games matched directly")}
         ${stat("Steam games", n(d.steamGames), `player counts sampled hourly`)}
       </section>
-      ${f ? `<section><h2>Most played on Steam right now</h2>
+      ${f ? `<section><h2>Top 10 most played on Steam right now</h2>
         <a class="feature" href="#/game/${esc(f[0])}" data-name="${esc(f[1])}">
           ${art([steamImg(f[2], "capsule_616x353.jpg"), steamImg(f[2], "header.jpg")], f[1])}
           <div class="feature-info"><span class="label">#1 · ${esc(at)}</span><span class="name">${esc(f[1])}</span>
           <span class="big-count">${n(f[3])}</span><span class="note" style="font-size:14px">playing now</span></div>
         </a></section>` : ""}
-      ${top.length > 1 ? `<section class="capsules">${top.slice(1, 9).map((t, i) => `
+      ${top.length > 1 ? `<section class="capsules top10" aria-label="Most played, numbers 2 to 10">${top.slice(1, 10).map((t, i) => `
         <a class="capsule" href="#/game/${esc(t[0])}" data-name="${esc(t[1])}">
           <div style="position:relative">${capsuleArt(t[2], null, t[1])}<span class="rank">#${i + 2}</span></div>
           <div class="capsule-info"><b>${esc(t[1])}</b><span>${n(t[3])} playing</span></div></a>`).join("")}</section>` : ""}
