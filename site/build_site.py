@@ -1,0 +1,327 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 SimplyAustinYT. See LICENSE, NOTICE.md and CREDITS.md.
+"""Build the LOLAS database website: a static, unlisted site for GitHub Pages.
+
+  python site/build_site.py <lolas-db.jsonl.gz> <player data folder> <output folder>
+
+The player data folder is the data branch's data/ folder (raw/, daily/, steam_store.csv);
+it may be missing, and the site is then built without player numbers.
+
+The output is plain files: the pages and scripts from site/static/, plus JSON the
+pages read:
+  data/home.json                  counts, score sources, platforms, most played
+  data/games/<n>.json             1,000 shards of games, by the number in the Q id
+  data/search/<xx>.json           games with a word starting with those two letters
+  data/platforms.json             every platform with its game count
+  data/platform/<slug>.json       the 400 best-known games on a platform
+No picture is copied: pages load pictures from Steam and IGDB by ID.
+"""
+import collections, csv, glob, gzip, json, os, re, shutil, sys, unicodedata
+
+SHARDS = 1000
+PLATFORM_LIST = 400
+SEARCH_STOP = {"the", "of", "a", "an", "and", "in", "on", "to", "for", "de", "la", "le", "el", "les", "der", "die", "das"}
+METACRITIC, OPENCRITIC, GAMERANKINGS, IGDB, STEAM = "Q150248", "Q21039459", "Q3100484", "IGDB", "Q337535"
+OC_TOP, OC_REC = "Q114712322", "Q119576498"
+OUTLET_NAMES = {METACRITIC: "Metacritic", OPENCRITIC: "OpenCritic", GAMERANKINGS: "GameRankings", IGDB: "IGDB",
+                STEAM: "Steam users", "Q131917281": "CriticDB"}
+COMPAT_NAMES = {"rpcs3": "RPCS3 (PS3)", "pcsx2": "PCSX2 (PS2)", "xenia": "Xenia (Xbox 360)",
+                "shadps4": "shadPS4 (PS4)", "vita3k": "Vita3K (PS Vita)"}
+
+def shard_of(qid):
+    digits = re.sub(r"\D", "", qid) or "0"
+    return int(digits) % SHARDS
+
+def fold(text):
+    """Lower case, accents off, anything not a letter or digit becomes a space."""
+    t = unicodedata.normalize("NFKD", text or "")
+    t = "".join(c for c in t if not unicodedata.combining(c)).lower()
+    return re.sub(r"[^a-z0-9]+", " ", t).strip()
+
+def words(text):
+    return [w for w in fold(text).split() if len(w) >= 2 and w not in SEARCH_STOP] or \
+           [w for w in fold(text).split() if w][:1]
+
+def slug(text):
+    return re.sub(r"-+", "-", re.sub(r"[^a-z0-9]+", "-", fold(text))).strip("-") or "x"
+
+# ---------- score card: the same rules as the LOLAS theme's card (helper ScoreCard.cs) ----------
+
+def metascore_colour(s): return "#66CC33" if s >= 75 else "#FFCC33" if s >= 50 else "#FF0000"
+def oc_tier(s): return "Mighty" if s >= 84 else "Strong" if s >= 75 else "Fair" if s >= 70 else "Weak"
+OC_RING = {"Mighty": "#FC430A", "Strong": "#9E00B4", "Fair": "#4AA1CE", "Weak": "#80B06A"}
+OC_REC_COLOUR = {"Mighty": "#FFD86F", "Strong": "#7873F5", "Fair": "#76C8FF", "Weak": "#638151"}
+def igdb_colour(s): return "#23C40E" if s >= 70 else "#FFB84D" if s >= 40 else "#F44336"
+def round_half_up(x): return int(x + 0.5)
+
+def first_id(g, key):
+    v = (g.get("ids") or {}).get(key) or []
+    return v[0] if v else None
+
+def metacritic_url(g):
+    mc = first_id(g, "metacritic")
+    if not mc: return None
+    return "https://www.metacritic.com/" + mc.rstrip("/") + "/" if mc.lower().startswith("game/") \
+        else "https://www.metacritic.com/game/" + mc.strip("/") + "/"
+
+def opencritic_url(oc, name):
+    oc = oc.strip("/")
+    if "/" in oc: return "https://opencritic.com/game/" + oc
+    s = re.sub(r"-+", "-", "".join(c if c.isascii() and c.isalnum() else "-" for c in (name or "game").lower())).strip("-")
+    return f"https://opencritic.com/game/{oc}/{s or 'game'}"
+
+def best_score(g):
+    scores = g.get("scores") or []
+    for o in (METACRITIC, OPENCRITIC, GAMERANKINGS, IGDB):
+        mine = [s for s in scores if s.get("by") == o and s.get("method") != OC_REC]
+        if o == OPENCRITIC and any(s.get("method") == OC_TOP for s in mine):
+            mine = [s for s in mine if s.get("method") == OC_TOP]
+        if mine:
+            return next((s for s in mine if s.get("platform") is None), mine[0])
+    return None
+
+def score_card(g):
+    best = best_score(g)
+    if not best or best.get("score", 0) < 1: return None
+    s = max(1.0, min(100.0, float(best["score"])))
+    by = best["by"]
+    if by == OPENCRITIC:
+        tier = oc_tier(s)
+        rec = next((x for x in g.get("scores", []) if x.get("by") == OPENCRITIC and x.get("method") == OC_REC and x.get("score", 0) > 0), None)
+        oc = first_id(g, "opencritic")
+        return {"source": "opencritic", "score": round_half_up(s), "text": str(round_half_up(s)), "tier": tier,
+                "colour": OC_RING[tier], "recommend": round_half_up(rec["score"]) if rec else None,
+                "recommendColour": OC_REC_COLOUR[tier], "link": "Read Reviews",
+                "url": opencritic_url(oc, g.get("name")) if oc else None}
+    if by == GAMERANKINGS:
+        return {"source": "gamerankings", "score": round_half_up(s), "text": f"{round_half_up(s)}%",
+                "colour": metascore_colour(s), "link": "Read Critic Reviews", "url": metacritic_url(g)}
+    if by == IGDB:
+        n = best.get("reviews")
+        sl = first_id(g, "igdb")
+        return {"source": "igdb", "score": round_half_up(s), "text": f"{round_half_up(s) / 10:.1f}", "colour": igdb_colour(s),
+                "detail": f"{n} critic rating{'' if n == 1 else 's'}" if n else None, "link": "View on IGDB",
+                "url": f"https://www.igdb.com/games/{sl}" if sl else None}
+    return {"source": "metacritic", "score": round_half_up(s), "text": str(round_half_up(s)), "colour": metascore_colour(s),
+            "link": "Read Critic Reviews", "url": metacritic_url(g)}
+
+# ---------- links ----------
+
+LINKS = [
+    ("steam", "Steam", "https://store.steampowered.com/app/{}/"),
+    ("gog", "GOG", "https://www.gog.com/en/game/{}"),
+    ("epic", "Epic Games Store", "https://store.epicgames.com/p/{}"),
+    ("humble", "Humble Store", "https://www.humblebundle.com/store/{}"),
+    ("pcgw", "PCGamingWiki", "https://www.pcgamingwiki.com/wiki/{}"),
+    ("hltb", "HowLongToBeat", "https://howlongtobeat.com/game/{}"),
+    ("igdb", "IGDB", "https://www.igdb.com/games/{}"),
+    ("moby", "MobyGames", "https://www.mobygames.com/game/{}"),
+    ("giantbomb", "Giant Bomb", "https://www.giantbomb.com/wd/{}/"),
+    ("gamefaqs", "GameFAQs", "https://gamefaqs.gamespot.com/{}"),
+    ("klov", "KLOV", "https://www.arcade-museum.com/game_detail.php?game_id={}"),
+    ("sega_retro", "Sega Retro", "https://segaretro.org/{}"),
+]
+
+def links(g):
+    out = []
+    ids = g.get("ids") or {}
+    for key, label, pattern in LINKS:
+        v = ids.get(key)
+        if v and isinstance(v[0], str) and v[0]:
+            out.append([label, pattern.format(v[0].replace(" ", "_") if key == "pcgw" else v[0])])
+    mc = metacritic_url(g)
+    if mc: out.insert(1 if ids.get("steam") else 0, ["Metacritic", mc])
+    oc = first_id(g, "opencritic")
+    if oc: out.insert(2 if ids.get("steam") else 1, ["OpenCritic", opencritic_url(oc, g.get("name"))])
+    if g.get("wiki"): out.append(["Wikipedia", "https://en.wikipedia.org/wiki/" + g["wiki"].replace(" ", "_")])
+    out.append(["Wikidata", "https://www.wikidata.org/wiki/" + g["id"]])
+    return out
+
+# ---------- players ----------
+
+def read_players(root):
+    """hourly[appid] = [[utc, count], ...] for the last 48 samples; daily[appid] = [[day, avg, max], ...];
+    latest = (utc, {appid: count}) from the newest sample."""
+    hourly, daily, latest = collections.defaultdict(list), collections.defaultdict(list), (None, {})
+    if not root or not os.path.isdir(root): return hourly, daily, latest
+    files = sorted(glob.glob(f"{root}/raw/*/*.csv"))[-48:]
+    for f in files:
+        day, hm = os.path.basename(os.path.dirname(f)), os.path.basename(f)[:4]
+        utc = f"{day}T{hm[:2]}:{hm[2:]}Z"
+        counts = {}
+        with open(f, encoding="utf-8") as fh:
+            for r in csv.DictReader(fh):
+                if r.get("source") == "steam":
+                    try: counts[r["key"]] = int(r["count"])
+                    except (TypeError, ValueError): pass
+        for k, c in counts.items(): hourly[k].append([utc, c])
+        if counts: latest = (utc, counts)
+    for f in sorted(glob.glob(f"{root}/daily/steam/*.csv")):
+        with open(f, encoding="utf-8") as fh:
+            for r in csv.DictReader(fh):
+                try: daily[r["key"]].append([r["day"], int(float(r["avg"])), int(float(r["max"]))])
+                except (KeyError, TypeError, ValueError): pass
+    return hourly, daily, latest
+
+def read_store(root):
+    """Fresh Steam review summaries from the hourly store pass: {appid: (desc, percent, total, mc)}."""
+    out = {}
+    path = f"{root}/steam_store.csv" if root else None
+    if not path or not os.path.exists(path): return out
+    with open(path, encoding="utf-8") as fh:
+        for r in csv.DictReader(fh):
+            try:
+                total = int(r.get("total") or 0); pos = int(r.get("positive") or 0)
+            except ValueError: continue
+            if total > 0 and r.get("review_desc"):
+                out[r["appid"]] = (r["review_desc"], round(100 * pos / total), total)
+    return out
+
+# ---------- main ----------
+
+def year_of(g):
+    ys = [v for v in (g.get("released") or {}).values() if isinstance(v, int)]
+    return min(ys) if ys else None
+
+def popularity(g, reviews):
+    """How well known a game is, for ordering search results and lists: Steam reviews when there are
+    any, plus critic scores, a Wikipedia article and how many languages name it."""
+    steam = first_id(g, "steam")
+    p = reviews[steam][2] // 20 if steam and steam in reviews else 0
+    p += 300 * len({s.get("by") for s in g.get("scores") or []})
+    if g.get("wiki"): p += 150
+    return p + 25 * len(g.get("names") or []) + 5 * len(g.get("platforms") or [])
+
+def cap(text):
+    return text[:1].upper() + text[1:] if text else text
+
+def mode(text):
+    return cap(re.sub(r" video game$", "", text or ""))
+
+def build(db_path, data_root, out):
+    if os.path.isdir(out): shutil.rmtree(out)
+    here = os.path.dirname(os.path.abspath(__file__))
+    shutil.copytree(os.path.join(here, "static"), out)
+    for d in ("games", "search", "platform"): os.makedirs(f"{out}/data/{d}", exist_ok=True)
+
+    hourly, daily, latest = read_players(data_root)
+    store = read_store(data_root)
+    with gzip.open(db_path, "rt", encoding="utf-8") as fh:
+        header = json.loads(fh.readline())
+        games = [json.loads(l) for l in fh if l.strip()]
+    names = header.get("names", {})
+    label = lambda q: names.get(q) or q
+
+    reviews = dict(store)
+    for g in games:   # reviews in the database fill any the hourly pass has not reached
+        st = first_id(g, "steam")
+        for s in g.get("scores") or []:
+            if s.get("by") == STEAM and s.get("reviews") and st and st not in reviews:
+                reviews[st] = (s.get("desc") or "", round(s["score"]), int(s["reviews"]))
+
+    by_id = {g["id"]: g for g in games}
+    steam_to_game = {}
+    for g in games:
+        for a in (g.get("ids") or {}).get("steam") or []:
+            steam_to_game.setdefault(a, g["id"])
+
+    shards = collections.defaultdict(dict)
+    search = collections.defaultdict(list)
+    platform_games = collections.defaultdict(list)
+    card_sources = collections.Counter()
+    pops = {}
+    for g in games:
+        card = score_card(g)
+        if card: card_sources[card["source"]] += 1
+        pop = popularity(g, reviews); pops[g["id"]] = pop
+        year = year_of(g)
+        plats = [label(p) for p in g.get("platforms") or []]
+        st = first_id(g, "steam")
+        rec = {"id": g["id"], "name": g["name"], "year": year, "platforms": plats,
+               "dev": [label(x) for x in g.get("dev") or []], "pub": [label(x) for x in g.get("pub") or []],
+               "genres": [cap(label(x)) for x in g.get("genres") or []], "modes": [mode(label(x)) for x in g.get("modes") or []],
+               "engine": [label(x) for x in g.get("engine") or []],
+               "series": [label(s["id"]) for s in g.get("series") or [] if isinstance(s, dict)],
+               "aka": [n for n in g.get("names") or [] if n != g["name"]][:6],
+               "follows": [[q, by_id[q]["name"]] for q in g.get("follows") or [] if q in by_id],
+               "followedBy": [[q, by_id[q]["name"]] for q in g.get("followedBy") or [] if q in by_id],
+               "card": card, "links": links(g)}
+        others = []
+        for s in g.get("scores") or []:
+            if s.get("by") == STEAM: continue
+            outlet = OUTLET_NAMES.get(s["by"], label(s["by"]))
+            if s.get("method") == OC_REC: outlet = "OpenCritic critics recommend"
+            elif s.get("method") == OC_TOP: outlet = "OpenCritic top critic average"
+            others.append([outlet, s.get("raw") or str(s.get("score")),
+                           label(s["platform"]) if s.get("platform") else None])
+        rec["scores"] = others
+        if g.get("compat"): rec["compat"] = [[COMPAT_NAMES.get(k, k), v] for k, v in g["compat"].items()]
+        if g.get("awards"): rec["awards"] = [[label(a["id"]), a.get("year")] for a in g["awards"] if isinstance(a, dict)]
+        art = (g.get("art") or {}).get("igdb")
+        if art: rec["igdb"] = art
+        if st:
+            rec["steam"] = st
+            if st in reviews:
+                d, pct, total = reviews[st]
+                rec["reviews"] = {"desc": d, "percent": pct, "total": total}
+            if st in hourly or st in daily:
+                rec["players"] = {"hourly": hourly.get(st, []), "daily": daily.get(st, [])}
+        shards[shard_of(g["id"])][g["id"]] = {k: v for k, v in rec.items() if v not in (None, [], {})}
+
+        pic = (art or {}).get("artwork") or (art or {}).get("screenshot")
+        entry = [g["id"], g["name"], year, plats[0] if plats else None, pop, [card["text"], card["colour"]] if card else 0, st, pic]
+        seen = set()
+        for n in [g["name"]] + [n for n in g.get("names") or [] if n.isascii()][:4]:
+            for w in words(n):
+                k = w[:2]
+                if k not in seen:
+                    seen.add(k); search[k].append(entry)
+        alias = " ".join(sorted({fold(n) for n in g.get("names") or [] if n.isascii()} - {fold(g["name"])}))
+        if alias: entry.append(alias)
+        for p in plats: platform_games[p].append(g["id"])
+
+    for n, part in shards.items():
+        with open(f"{out}/data/games/{n}.json", "w", encoding="utf-8") as fh:
+            json.dump(part, fh, ensure_ascii=False, separators=(",", ":"))
+    for k, part in search.items():
+        part.sort(key=lambda e: -e[4])
+        with open(f"{out}/data/search/{k}.json", "w", encoding="utf-8") as fh:
+            json.dump(part, fh, ensure_ascii=False, separators=(",", ":"))
+
+    plat_list = []
+    for p, ids in platform_games.items():
+        ids.sort(key=lambda q: -pops[q])
+        s = slug(p)
+        plat_list.append({"name": p, "slug": s, "games": len(ids)})
+        rows = []
+        for q in ids[:PLATFORM_LIST]:
+            g = by_id[q]; c = score_card(g)
+            a = (g.get("art") or {}).get("igdb") or {}
+            rows.append([q, g["name"], year_of(g), c["text"] if c else None, c["colour"] if c else None, first_id(g, "steam"),
+                         a.get("artwork") or a.get("screenshot")])
+        with open(f"{out}/data/platform/{s}.json", "w", encoding="utf-8") as fh:
+            json.dump({"name": p, "games": len(ids), "list": rows}, fh, ensure_ascii=False, separators=(",", ":"))
+    plat_list.sort(key=lambda x: -x["games"])
+    with open(f"{out}/data/platforms.json", "w", encoding="utf-8") as fh:
+        json.dump(plat_list, fh, ensure_ascii=False, separators=(",", ":"))
+
+    utc, counts = latest
+    top = []
+    for appid, c in sorted(counts.items(), key=lambda kv: -kv[1]):
+        q = steam_to_game.get(appid)
+        if q: top.append([q, by_id[q]["name"], appid, c])
+        if len(top) >= 100: break
+    home = {"built": header.get("built"), "games": len(games), "cards": sum(card_sources.values()),
+            "cardSources": [[s, card_sources.get(s, 0)] for s in ("metacritic", "opencritic", "gamerankings", "igdb")],
+            "launchbox": len(header.get("launchbox") or {}), "steamGames": len(steam_to_game),
+            "tracked": len(counts), "playersAt": utc, "platforms": plat_list[:8], "platformCount": len(plat_list),
+            "mostPlayed": top, "withArt": sum(1 for g in games if (g.get("art") or {}).get("igdb"))}
+    with open(f"{out}/data/home.json", "w", encoding="utf-8") as fh:
+        json.dump(home, fh, ensure_ascii=False, separators=(",", ":"))
+    print(f"site: {len(games)} games in {len(shards)} shards, {len(search)} search files, "
+          f"{len(plat_list)} platforms, {len(top)} most played, players at {utc}")
+    return home
+
+if __name__ == "__main__":
+    if len(sys.argv) != 4: sys.exit(__doc__)
+    build(sys.argv[1], sys.argv[2], sys.argv[3])

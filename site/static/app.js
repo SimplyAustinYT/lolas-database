@@ -1,0 +1,403 @@
+// LOLAS database site. SPDX-License-Identifier: GPL-3.0-only
+// Plain script, no libraries. Pages: #/ home, #/game/<Q id>, #/search/<words>, #/platforms, #/platform/<slug>, #/about
+"use strict";
+(function () {
+  const app = document.getElementById("app");
+  const cache = new Map();
+  const SHARDS = 1000;
+  const fmt = new Intl.NumberFormat("en-GB");
+  const n = (x) => fmt.format(x);
+
+  function getJSON(path) {
+    if (!cache.has(path)) {
+      cache.set(path, fetch(path).then((r) => { if (!r.ok) throw new Error(r.status + " " + path); return r.json(); })
+        .catch((e) => { cache.delete(path); throw e; }));
+    }
+    return cache.get(path);
+  }
+  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const enc = encodeURIComponent;
+  function fold(s) {
+    return String(s || "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  }
+  const STOP = new Set(["the", "of", "a", "an", "and", "in", "on", "to", "for", "de", "la", "le", "el", "les", "der", "die", "das"]);
+  const shardOf = (q) => parseInt(q.replace(/\D/g, "") || "0", 10) % SHARDS;
+  const safeUrl = (u) => (/^https:\/\//.test(u || "") ? u : null);
+
+  // ---------- pictures: loaded from Steam and IGDB by ID, never stored ----------
+  const STEAM = "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/";
+  const IGDB = "https://images.igdb.com/igdb/image/upload/";
+  const steamImg = (appid, file) => STEAM + enc(appid) + "/" + file;
+  const igdbImg = (id, size) => IGDB + "t_" + size + "/" + enc(id) + ".jpg";
+  // An art box: tries each picture in turn, then shows the game's name on a styled panel.
+  function art(urls, name, cls) {
+    const list = urls.filter(Boolean);
+    const data = esc(JSON.stringify(list.slice(1)));
+    const first = list[0] ? `<img src="${esc(list[0])}" alt="" loading="lazy" decoding="async" data-next="${data}" onerror="LOLAS.next(this)">` : "";
+    return `<div class="art ${cls || ""}">${first}${list.length ? "" : panel(name)}</div>`;
+  }
+  const panel = (name) => `<div class="title-panel">${esc(name)}</div>`;
+  window.LOLAS = {
+    next(img) {
+      let rest = [];
+      try { rest = JSON.parse(img.dataset.next || "[]"); } catch (e) { rest = []; }
+      if (rest.length) { img.dataset.next = JSON.stringify(rest.slice(1)); img.src = rest[0]; return; }
+      const box = img.parentNode; const name = box.closest("[data-name]");
+      img.remove(); box.insertAdjacentHTML("beforeend", panel(name ? name.dataset.name : ""));
+    },
+  };
+  const capsuleArt = (appid, igdb, name, cls) => art([
+    appid && steamImg(appid, "header.jpg"),
+    igdb && igdb.artwork && igdbImg(igdb.artwork, "screenshot_med"),
+    igdb && igdb.screenshot && igdbImg(igdb.screenshot, "screenshot_med"),
+  ], name, cls);
+
+  const pic = (id) => (id ? { artwork: id } : null);
+
+  // ---------- header: nav, search box with suggestions ----------
+  function setNav(which) {
+    document.querySelectorAll("[data-nav]").forEach((a) => a.classList.toggle("on", a.dataset.nav === which));
+  }
+  const form = document.getElementById("search-form"), box = document.getElementById("q"), sug = document.getElementById("suggest");
+  let sugItems = [], sugOn = -1, sugTimer = 0;
+  form.addEventListener("submit", (e) => { e.preventDefault(); const q = box.value.trim(); if (q) { hideSug(); location.hash = "#/search/" + enc(q); } });
+  box.addEventListener("input", () => { clearTimeout(sugTimer); sugTimer = setTimeout(suggest, 120); });
+  box.addEventListener("keydown", (e) => {
+    if (sug.hidden || !sugItems.length) return;
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault(); sugOn = (sugOn + (e.key === "ArrowDown" ? 1 : -1) + sugItems.length) % sugItems.length;
+      sug.querySelectorAll("a").forEach((a, i) => a.classList.toggle("on", i === sugOn));
+    } else if (e.key === "Enter" && sugOn >= 0) { e.preventDefault(); location.hash = "#/game/" + sugItems[sugOn][0]; hideSug(); }
+    else if (e.key === "Escape") hideSug();
+  });
+  document.addEventListener("click", (e) => { if (!form.contains(e.target)) hideSug(); });
+  function hideSug() { sug.hidden = true; sugOn = -1; }
+  async function suggest() {
+    const q = box.value.trim();
+    if (fold(q).length < 2) return hideSug();
+    const res = await find(q, 8);
+    if (box.value.trim() !== q) return;
+    sugItems = res; sugOn = -1;
+    if (!res.length) return hideSug();
+    sug.innerHTML = res.map((e) => `<a role="option" href="#/game/${esc(e[0])}" data-name="${esc(e[1])}">
+      ${capsuleArt(e[6], pic(e[7]), e[1], "thumb small")}<span>${esc(e[1])}<small>${esc([e[2], e[3]].filter(Boolean).join(" · "))}</small></span></a>`).join("");
+    sug.hidden = false;
+    sug.querySelectorAll("a").forEach((a) => a.addEventListener("click", hideSug));
+  }
+
+  // ---------- search: shards by the first two letters of each word ----------
+  async function find(q, limit) {
+    const qw = fold(q).split(" ").filter((w) => w && !STOP.has(w));
+    const words = qw.length ? qw : fold(q).split(" ").filter(Boolean);
+    const key = words.find((w) => w.length >= 2);
+    if (!key) return [];
+    let list;
+    try { list = await getJSON("data/search/" + key.slice(0, 2) + ".json"); } catch (e) { return []; }
+    const full = fold(q);
+    const hits = [];
+    for (const e of list) {
+      const hay = " " + fold(e[1]) + " " + (e[8] || "") + " ";
+      if (words.every((w) => hay.includes(" " + w))) {
+        const nm = fold(e[1]);
+        // best known first; an exact name jumps the queue, and a name that starts with the words gets a lift
+        const rank = (nm === full ? 1e9 : 0) + e[4] * (nm.startsWith(full) ? 1.5 : 1);
+        hits.push([rank, e]);
+      }
+    }
+    hits.sort((a, b) => b[0] - a[0]);
+    return hits.slice(0, limit).map((h) => h[1]);
+  }
+
+  // ---------- pages ----------
+  async function route() {
+    const h = decodeURIComponent(location.hash.replace(/^#\/?/, ""));
+    const [page, ...rest] = h.split("/");
+    const arg = rest.join("/");
+    window.scrollTo(0, 0);
+    try {
+      if (page !== "search") box.value = "";
+      hideSug();
+      if (page === "game" && arg) { setNav(""); await gamePage(arg); }
+      else if (page === "search") { setNav(""); await searchPage(arg); }
+      else if (page === "platforms") { setNav("platforms"); await platformsPage(); }
+      else if (page === "platform" && arg) { setNav("platforms"); await platformPage(arg); }
+      else if (page === "about") { setNav("about"); await aboutPage(); }
+      else { setNav("home"); await homePage(); }
+    } catch (e) {
+      app.innerHTML = `<div class="empty"><h1>Something went wrong</h1><p>${esc(e.message)}</p><p><a href="#/">Back to the home page</a></p></div>`;
+    }
+  }
+  window.addEventListener("hashchange", route);
+
+  async function homePage() {
+    document.title = "LOLAS database";
+    const d = await getJSON("data/home.json");
+    const top = d.mostPlayed || [];
+    const at = d.playersAt ? when(d.playersAt) : "";
+    const srcColour = { metacritic: "#66CC33", opencritic: "#FC430A", gamerankings: "#FFCC33", igdb: "#9147FF" };
+    const srcName = { metacritic: "Metacritic", opencritic: "OpenCritic", gamerankings: "GameRankings", igdb: "IGDB" };
+    const maxSrc = Math.max(1, ...d.cardSources.map((s) => s[1]));
+    const f = top[0];
+    app.innerHTML = `<div class="stack">
+      <div><h1>The database at a glance</h1><p class="note" style="font-size:14px;margin:6px 0 0">Built every week from open sources. Last built ${esc(builtDate(d.built))}.</p></div>
+      <section class="stats">
+        ${stat("Games", n(d.games), "with names, platforms and links")}
+        ${stat("Critic score cards", n(d.cards), "games LOLAS can show a score for")}
+        ${stat("Linked to LaunchBox", n(d.launchbox), "LaunchBox games matched directly")}
+        ${stat("Steam games", n(d.steamGames), `player counts sampled hourly`)}
+      </section>
+      ${f ? `<section><h2>Most played on Steam right now</h2>
+        <a class="feature" href="#/game/${esc(f[0])}" data-name="${esc(f[1])}">
+          ${art([steamImg(f[2], "capsule_616x353.jpg"), steamImg(f[2], "header.jpg")], f[1])}
+          <div class="feature-info"><span class="label">#1 · ${esc(at)}</span><span class="name">${esc(f[1])}</span>
+          <span class="big-count">${n(f[3])}</span><span class="note" style="font-size:14px">playing now</span></div>
+        </a></section>` : ""}
+      ${top.length > 1 ? `<section class="capsules">${top.slice(1, 9).map((t, i) => `
+        <a class="capsule" href="#/game/${esc(t[0])}" data-name="${esc(t[1])}">
+          <div style="position:relative">${capsuleArt(t[2], null, t[1])}<span class="rank">#${i + 2}</span></div>
+          <div class="capsule-info"><b>${esc(t[1])}</b><span>${n(t[3])} playing</span></div></a>`).join("")}</section>` : ""}
+      <section class="grid2">
+        <div class="panel"><h2>Where the score card comes from</h2><div class="bars">
+          ${d.cardSources.map((s) => `<div><div class="bar-top"><span>${srcName[s[0]]}</span><b>${n(s[1])}</b></div>
+            <div class="bar"><i style="width:${(100 * s[1] / maxSrc).toFixed(1)}%;background:${srcColour[s[0]]}"></i></div></div>`).join("")}
+          <p class="note" style="margin:4px 0 0">Each game shows one score, in this order: Metacritic first, the others only when Metacritic has none.</p></div></div>
+        <div class="panel"><h2>Biggest platforms</h2><table class="list"><tbody>
+          ${d.platforms.map((p) => `<tr><td><a href="#/platform/${esc(p.slug)}">${esc(p.name)}</a></td><td>${n(p.games)}</td></tr>`).join("")}
+          </tbody></table><p style="margin:12px 0 0"><a href="#/platforms">All ${n(d.platformCount)} platforms →</a></p></div>
+      </section>
+      ${top.length > 9 ? `<section><h2>Top 100 by players right now</h2><div class="rows">${top.slice(9).map((t, i) => `
+        <a class="row" href="#/game/${esc(t[0])}" data-name="${esc(t[1])}"><span class="n">${i + 10}</span>
+        ${capsuleArt(t[2], null, t[1], "small")}<span class="nm">${esc(t[1])}</span><span class="v">${n(t[3])}</span></a>`).join("")}</div>
+        <p class="note">Steam's own player counts, sampled ${esc(at)}.</p></section>` : ""}
+    </div>`;
+  }
+  const stat = (a, b, c) => `<div class="stat"><span class="label">${esc(a)}</span><b>${esc(b)}</b><span>${esc(c)}</span></div>`;
+  function builtDate(s) {
+    if (!s) return "recently";
+    const d = new Date(s.length === 17 ? s.slice(0, 16) + "Z" : s);
+    return isNaN(d) ? s : d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+  }
+  function when(iso) {
+    const d = new Date(iso);
+    return isNaN(d) ? iso : d.toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  }
+
+  async function loadGame(q) {
+    const shard = await getJSON("data/games/" + shardOf(q) + ".json");
+    return shard[q];
+  }
+
+  async function gamePage(q) {
+    const g = await loadGame(q);
+    if (!g) { app.innerHTML = `<div class="empty"><h1>Game not found</h1><p><a href="#/">Back to the home page</a></p></div>`; return; }
+    document.title = g.name + " · LOLAS database";
+    const ig = g.igdb || {};
+    const shots = [];
+    if (ig.screenshot) shots.push([igdbImg(ig.screenshot, "1080p"), igdbImg(ig.screenshot, "screenshot_med")]);
+    if (ig.artwork) shots.push([igdbImg(ig.artwork, "1080p"), igdbImg(ig.artwork, "screenshot_med")]);
+    if (g.steam) shots.push([steamImg(g.steam, "library_hero.jpg"), steamImg(g.steam, "library_hero.jpg")]);
+    if (g.steam) shots.push([steamImg(g.steam, "capsule_616x353.jpg"), steamImg(g.steam, "capsule_616x353.jpg")]);
+    const side = [g.steam && steamImg(g.steam, "header.jpg"), ig.cover && igdbImg(ig.cover, "cover_big")];
+    const plat = g.platforms || [];
+    const genre = (g.genres || [])[0];
+    app.innerHTML = `<div class="stack" data-name="${esc(g.name)}">
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <div class="crumbs"><a href="#/platforms">All Games</a>${plat[0] ? ` › <a href="#/platform/${esc(slug(plat[0]))}">${esc(plat[0])}</a>` : ""}${genre ? ` › ${esc(genre)}` : ""} › ${esc(g.name)}</div>
+        <h1>${esc(g.name)}</h1>
+      </div>
+      <section class="hero">
+        <div class="media">
+          ${art(shots.length ? [shots[0][0]].concat(shots.slice(1).map((s) => s[0])) : [], g.name, "main")}
+          ${shots.length > 1 ? `<div class="thumbs" role="group" aria-label="Pictures">${shots.map((s, i) => `<button type="button" class="${i ? "" : "on"}" data-big="${esc(s[0])}" aria-label="Picture ${i + 1}">${art([s[1]], g.name, "small")}</button>`).join("")}</div>` : ""}
+        </div>
+        <div class="facts">
+          ${art(side, g.name, ig.cover && !g.steam ? "contain" : "")}
+          ${g.aka && g.aka.length ? `<p class="note" style="margin:0">Also known as ${esc(g.aka.slice(0, 4).join(", "))}</p>` : ""}
+          <dl class="kv">
+            ${g.reviews ? `<dt>All reviews</dt><dd><span class="${revClass(g.reviews.percent)}" style="font-weight:700">${esc(g.reviews.desc)}</span> <span class="note">(${n(g.reviews.total)})</span></dd>` : ""}
+            ${g.year ? `<dt>Released</dt><dd>${esc(g.year)}</dd>` : ""}
+            ${g.dev && g.dev.length ? `<dt>Developer</dt><dd>${esc(g.dev.slice(0, 3).join(", "))}</dd>` : ""}
+            ${g.pub && g.pub.length ? `<dt>Publisher</dt><dd>${esc(g.pub.slice(0, 3).join(", "))}</dd>` : ""}
+            ${g.series && g.series.length ? `<dt>Series</dt><dd>${esc(g.series.join(", "))}</dd>` : ""}
+          </dl>
+          ${chipBlock("Genres", g.genres)}
+          ${plat.length ? `<div style="display:flex;flex-direction:column;gap:6px"><span class="note">Platforms:</span><div class="chips">${plat.slice(0, 12).map((p) => `<a class="chip" href="#/platform/${esc(slug(p))}">${esc(p)}</a>`).join("")}${plat.length > 12 ? `<span class="chip">+${plat.length - 12} more</span>` : ""}</div></div>` : ""}
+        </div>
+      </section>
+      <section class="grid2">
+        <div class="panel"><div class="label" style="margin-bottom:12px">Critic score · as the LOLAS theme shows it</div>${card(g.card)}</div>
+        ${g.reviews ? `<div class="panel"><div class="label" style="margin-bottom:10px">Steam user reviews</div>
+          <div class="reviews-desc ${revClass(g.reviews.percent)}">${esc(g.reviews.desc)}</div>
+          <div style="margin:4px 0 10px">${g.reviews.percent}% of ${n(g.reviews.total)} reviews are positive</div>
+          <div class="bar" style="background:#A34C25;height:8px"><i style="width:${g.reviews.percent}%;background:#66C0F4"></i></div></div>`
+          : g.scores && g.scores.length ? "" : ""}
+        ${g.scores && g.scores.length ? `<div class="panel"><div class="label" style="margin-bottom:8px">All critic scores</div><table class="list other-scores"><tbody>
+          ${g.scores.slice(0, 10).map((s) => `<tr><td>${esc(s[0])}${s[2] ? ` <span class="note">(${esc(s[2])})</span>` : ""}</td><td>${esc(s[1])}</td></tr>`).join("")}</tbody></table></div>` : ""}
+      </section>
+      ${g.players ? `<section class="panel" id="players"></section>` : ""}
+      <section class="grid2">
+        <div class="panel"><div class="label" style="margin-bottom:12px">Details</div><dl class="kv" style="grid-template-columns:130px 1fr;font-size:14px">
+          ${g.modes && g.modes.length ? `<dt>Modes</dt><dd>${esc(g.modes.join(", "))}</dd>` : ""}
+          ${g.engine && g.engine.length ? `<dt>Engine</dt><dd>${esc(g.engine.join(", "))}</dd>` : ""}
+          ${g.follows && g.follows.length ? `<dt>Comes after</dt><dd>${g.follows.map((x) => `<a href="#/game/${esc(x[0])}">${esc(x[1])}</a>`).join(", ")}</dd>` : ""}
+          ${g.followedBy && g.followedBy.length ? `<dt>Followed by</dt><dd>${g.followedBy.map((x) => `<a href="#/game/${esc(x[0])}">${esc(x[1])}</a>`).join(", ")}</dd>` : ""}
+          ${g.awards && g.awards.length ? `<dt>Awards</dt><dd>${esc(g.awards.slice(0, 4).map((a) => a[0] + (a[1] ? " (" + a[1] + ")" : "")).join(", "))}</dd>` : ""}
+          ${g.compat && g.compat.length ? `<dt>Emulators</dt><dd class="compat">${g.compat.map((c) => `${esc(c[0])}: <b>${esc(c[1])}</b>`).join("<br>")}</dd>` : ""}
+          ${g.steam ? `<dt>Steam app</dt><dd>${esc(g.steam)}</dd>` : ""}
+          <dt>LOLAS ID</dt><dd>${esc(g.id)}</dd>
+        </dl></div>
+        <div class="panel" style="display:flex;flex-direction:column;gap:12px"><div class="label">Find it elsewhere</div>
+          <div class="chips" style="gap:6px">${(g.links || []).filter((l) => safeUrl(l[1])).map((l) => `<a class="linkbtn" href="${esc(l[1])}" target="_blank" rel="noopener noreferrer">${esc(l[0])}</a>`).join("")}</div>
+          <p class="note" style="margin:auto 0 0">Pictures load straight from Steam and IGDB and are never copied; they belong to their publishers.</p></div>
+      </section>
+    </div>`;
+    app.querySelectorAll(".thumbs button").forEach((b) => b.addEventListener("click", () => {
+      app.querySelectorAll(".thumbs button").forEach((x) => x.classList.toggle("on", x === b));
+      const main = app.querySelector(".media .main");
+      main.innerHTML = `<img src="${esc(b.dataset.big)}" alt="" decoding="async" onerror="LOLAS.next(this)" data-next="[]">`;
+    }));
+    if (g.players) players(app.querySelector("#players"), g.players);
+  }
+  const chipBlock = (title, list) => list && list.length ? `<div style="display:flex;flex-direction:column;gap:6px"><span class="note">${esc(title)}:</span><div class="chips">${list.slice(0, 8).map((x) => `<span class="chip">${esc(x)}</span>`).join("")}</div></div>` : "";
+  const revClass = (p) => (p >= 70 ? "rev-pos" : p >= 40 ? "rev-mixed" : "rev-neg");
+  function slug(s) { return fold(s).replace(/ +/g, "-") || "x"; }
+
+  // The score card, in each source's own style (same rules as the LOLAS theme).
+  function card(c) {
+    if (!c) return `<p class="note" style="margin:0">No critic score yet for this game.</p>`;
+    const link = (t) => (safeUrl(c.url) ? `<a class="card-link" href="${esc(c.url)}" target="_blank" rel="noopener noreferrer">${esc(t)} <span style="color:#66C0F4">↗</span></a>` : "");
+    if (c.source === "opencritic") {
+      const ring = (pct, col, txt) => `<div class="oc-ring"><svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true"><circle cx="32" cy="32" r="28" fill="none" stroke="#2A2F3A" stroke-width="7"></circle>
+        <circle cx="32" cy="32" r="28" fill="none" stroke="${esc(col)}" stroke-width="7" stroke-dasharray="${(1.7593 * pct).toFixed(1)} 176" transform="rotate(-90 32 32)" stroke-linecap="round"></circle></svg><b>${esc(txt)}</b></div>`;
+      return `<div class="oc">${ring(c.score, c.colour, c.text)}${c.recommend != null ? ring(c.recommend, c.recommendColour, c.recommend + "%") : ""}
+        <div style="display:flex;flex-direction:column;gap:3px"><span class="card-name">OpenCritic</span><span style="color:${esc(c.colour)};font-weight:700">${esc(c.tier)}</span>
+        ${c.recommend != null ? `<span class="note">${c.recommend}% of critics recommend</span>` : ""}${link(c.link)}</div></div>`;
+    }
+    if (c.source === "igdb") {
+      return `<div class="igdb"><span class="igdb-score" style="color:${esc(c.colour)}">★ ${esc(c.text)}</span><div style="display:flex;flex-direction:column;gap:3px">
+        <span class="card-name">IGDB critics</span>${c.detail ? `<span class="note">${esc(c.detail)}</span>` : ""}${link(c.link)}</div></div>`;
+    }
+    const amber = c.colour === "#FFCC33" ? " amber" : "";   // Metacritic itself puts white on green and dark on amber
+    return `<div class="card-mc"><div class="mc-box${amber}" style="background:${esc(c.colour)}">${esc(c.text)}</div>
+      <div style="display:flex;flex-direction:column;gap:4px"><span class="card-name">${c.source === "gamerankings" ? "GameRankings" : "metacritic"}</span>${link(c.link)}</div></div>`;
+  }
+
+  // Player graph: last 48 hourly samples, 30 days and all time (daily average and peak).
+  function players(el, p) {
+    const hourly = (p.hourly || []).map((x) => [new Date(x[0]), x[1]]);
+    const daily = (p.daily || []).map((x) => [new Date(x[0] + "T12:00Z"), x[1], x[2]]);
+    const now = hourly.length ? hourly[hourly.length - 1] : null;
+    const peak = hourly.length ? Math.max(...hourly.slice(-24).map((x) => x[1])) : null;
+    const views = [];
+    if (hourly.length >= 2) views.push(["48 hours", hourly.map((x) => [x[0], x[1]])]);
+    if (daily.length >= 2) {
+      views.push(["30 days", daily.slice(-30).map((x) => [x[0], x[1], x[2]])]);
+      if (daily.length > 30) views.push(["All time", daily.map((x) => [x[0], x[1], x[2]])]);
+    }
+    el.innerHTML = `<div class="graph-head"><div style="display:flex;flex-direction:column;gap:4px"><span class="label">Players right now (Steam)</span>
+      <div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:12px"><span style="font-size:34px;font-weight:900;color:#fff">${now ? n(now[1]) : "–"}</span>
+      ${peak != null ? `<span class="note" style="font-size:14px">24-hour peak ${n(peak)}</span>` : ""}</div></div>
+      ${views.length > 1 ? `<div class="tabs" role="group" aria-label="Time range">${views.map((v, i) => `<button type="button" data-v="${i}" class="${i ? "" : "on"}" aria-pressed="${i ? "false" : "true"}">${esc(v[0])}</button>`).join("")}</div>` : ""}</div>
+      <div class="graph"></div>
+      <p class="note" style="margin:10px 0 0">${now ? `Last sample ${esc(when(now[0].toISOString()))}. ` : ""}Busy games are sampled every hour, quieter ones in rotation; daily views show the average with the peak shaded.</p>`;
+    const g = el.querySelector(".graph");
+    const draw = (i) => { if (views[i]) chart(g, views[i][1], i > 0); else g.innerHTML = `<p class="note">Not enough samples yet.</p>`; };
+    el.querySelectorAll(".tabs button").forEach((b) => b.addEventListener("click", () => {
+      el.querySelectorAll(".tabs button").forEach((x) => { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
+      draw(+b.dataset.v);
+    }));
+    draw(0);
+  }
+  function chart(el, pts, isDaily) {
+    const W = 900, H = 220;
+    const t0 = pts[0][0].getTime(), t1 = pts[pts.length - 1][0].getTime() || t0 + 1;
+    const top = Math.max(1, ...pts.map((x) => x[2] != null ? x[2] : x[1]));
+    const nice = niceMax(top);
+    const X = (t) => ((t.getTime() - t0) / Math.max(1, t1 - t0)) * W;
+    const Y = (v) => H - (v / nice) * H;
+    const line = pts.map((x) => `${X(x[0]).toFixed(1)},${Y(x[1]).toFixed(1)}`).join(" ");
+    const peakArea = isDaily ? `<polygon points="${pts.map((x) => `${X(x[0]).toFixed(1)},${Y(x[2]).toFixed(1)}`).join(" ")} ${pts.slice().reverse().map((x) => `${X(x[0]).toFixed(1)},${Y(x[1]).toFixed(1)}`).join(" ")}" fill="#66C0F4" fill-opacity="0.18"></polygon>` : "";
+    const grid = [0, 0.25, 0.5, 0.75, 1].map((f) => `<line x1="0" x2="${W}" y1="${(H * f).toFixed(1)}" y2="${(H * f).toFixed(1)}" stroke="#1E2A38" vector-effect="non-scaling-stroke"></line>`).join("");
+    const lbl = [1, 0.75, 0.5, 0.25, 0].map((f) => `<span>${short(nice * f)}</span>`).join("");
+    const ticks = [0, 0.25, 0.5, 0.75, 1].map((f) => {
+      const d = new Date(t0 + f * (t1 - t0));
+      return `<span>${esc(isDaily ? d.toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : d.toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }))}</span>`;
+    }).join("");
+    el.innerHTML = `<div style="display:flex;gap:10px"><div style="display:flex;flex-direction:column;justify-content:space-between;font-size:11px;color:#8F98A0;height:220px;text-align:right;width:46px">${lbl}</div>
+      <div style="flex:1;min-width:0;position:relative"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Players over time, ${esc(short(Math.min(...pts.map((x) => x[1]))))} to ${esc(short(Math.max(...pts.map((x) => x[1]))))}">
+      ${grid}${peakArea}<polygon points="0,${H} ${line} ${W},${H}" fill="#66C0F4" fill-opacity="${isDaily ? 0.08 : 0.12}"></polygon>
+      <polyline points="${line}" fill="none" stroke="#66C0F4" stroke-width="2.5" vector-effect="non-scaling-stroke" stroke-linejoin="round"></polyline>
+      <line class="cursor" x1="0" x2="0" y1="0" y2="${H}" stroke="#C7D5E0" stroke-opacity="0" vector-effect="non-scaling-stroke"></line></svg>
+      <div class="tip" hidden></div>
+      <div style="display:flex;justify-content:space-between;font-size:11px;color:#8F98A0;margin-top:6px">${ticks}</div></div></div>`;
+    const svg = el.querySelector("svg"), tip = el.querySelector(".tip"), cur = el.querySelector(".cursor");
+    svg.addEventListener("pointermove", (e) => {
+      const r = svg.getBoundingClientRect(); const fx = (e.clientX - r.left) / r.width;
+      const t = t0 + fx * (t1 - t0);
+      let best = pts[0];
+      for (const x of pts) if (Math.abs(x[0] - t) < Math.abs(best[0] - t)) best = x;
+      const px = (X(best[0]) / W) * r.width;
+      cur.setAttribute("x1", X(best[0])); cur.setAttribute("x2", X(best[0])); cur.setAttribute("stroke-opacity", "0.5");
+      tip.hidden = false; tip.style.left = px + "px";
+      tip.textContent = (isDaily ? best[0].toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) + ": avg " + n(best[1]) + ", peak " + n(best[2])
+        : best[0].toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) + ": " + n(best[1]));
+    });
+    svg.addEventListener("pointerleave", () => { tip.hidden = true; cur.setAttribute("stroke-opacity", "0"); });
+  }
+  function niceMax(v) { const p = Math.pow(10, Math.floor(Math.log10(v))); for (const m of [1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10]) if (m * p >= v) return m * p; return 10 * p; }
+  function short(v) { return v >= 1e6 ? (v / 1e6).toFixed(v >= 1e7 ? 0 : 1).replace(/\.0$/, "") + "M" : v >= 1e3 ? (v / 1e3).toFixed(v >= 1e4 ? 0 : 1).replace(/\.0$/, "") + "K" : String(Math.round(v)); }
+
+  async function searchPage(q) {
+    document.title = (q ? q + " · " : "") + "Search · LOLAS database";
+    box.value = q;
+    if (fold(q).length < 2) { app.innerHTML = `<div class="empty"><h1>Search</h1><p>Type at least two letters in the search box.</p></div>`; return; }
+    app.innerHTML = `<p class="loading">Searching…</p>`;
+    const res = await find(q, 100);
+    app.innerHTML = `<div class="stack"><div><h1>Search</h1><p class="note" style="font-size:14px;margin:6px 0 0">${res.length ? `${res.length === 100 ? "Top 100" : res.length} result${res.length === 1 ? "" : "s"} for “${esc(q)}”, best known first` : `No games match “${esc(q)}”. Try fewer or shorter words.`}</p></div>
+      <div class="rows">${res.map((e) => `<a class="row search-row" href="#/game/${esc(e[0])}" data-name="${esc(e[1])}">${capsuleArt(e[6], pic(e[7]), e[1], "small")}
+        <span class="nm">${esc(e[1])}<small>${esc([e[2], e[3]].filter(Boolean).join(" · "))}</small></span><span class="v">${e[5] ? badge(e[5][0], e[5][1]) : ""}</span></a>`).join("")}</div></div>`;
+  }
+
+  // A small score badge in the card's colour (dark text on the light colours, white on the rest).
+  const badge = (text, colour) => `<span style="display:inline-block;min-width:36px;text-align:center;padding:3px 6px;border-radius:2px;background:${esc(colour)};color:${["#FFCC33", "#FFB84D", "#66CC33", "#23C40E"].includes(colour) ? "#1A1A1A" : "#fff"};font-weight:700">${esc(text)}</span>`;
+
+  async function platformsPage() {
+    document.title = "Platforms · LOLAS database";
+    const list = await getJSON("data/platforms.json");
+    app.innerHTML = `<div class="stack"><div><h1>Platforms</h1><p class="note" style="font-size:14px;margin:6px 0 0">${n(list.length)} platforms, largest first.</p></div>
+      <div class="plats">${list.map((p) => `<a class="plat" href="#/platform/${esc(p.slug)}"><span>${esc(p.name)}</span><span>${n(p.games)}</span></a>`).join("")}</div></div>`;
+  }
+
+  async function platformPage(s) {
+    const d = await getJSON("data/platform/" + enc(s) + ".json");
+    document.title = d.name + " · LOLAS database";
+    app.innerHTML = `<div class="stack"><div class="crumbs"><a href="#/platforms">Platforms</a> › ${esc(d.name)}</div>
+      <div><h1>${esc(d.name)}</h1><p class="note" style="font-size:14px;margin:6px 0 0">${n(d.games)} games${d.games > d.list.length ? `; the ${n(d.list.length)} best known are listed. Use the search box for the rest` : ""}.</p></div>
+      <div class="rows">${d.list.map((r, i) => `<a class="row" href="#/game/${esc(r[0])}" data-name="${esc(r[1])}"><span class="n">${i + 1}</span>${capsuleArt(r[5], pic(r[6]), r[1], "small")}
+        <span class="nm">${esc(r[1])}${r[2] ? `<small>${esc(r[2])}</small>` : ""}</span>
+        <span class="v">${r[3] ? badge(r[3], r[4]) : ""}</span></a>`).join("")}</div></div>`;
+  }
+
+  async function aboutPage() {
+    document.title = "About the data · LOLAS database";
+    const d = await getJSON("data/home.json");
+    app.innerHTML = `<div class="stack" style="max-width:760px"><h1>About the data</h1>
+      <div class="panel" style="display:flex;flex-direction:column;gap:10px;font-size:15px">
+        <p style="margin:0">The LOLAS database is one open file of game facts, built every week from public sources. It was made for the LOLAS LaunchBox and Big Box theme, so the theme can show names, scores and links for every game with no keys or sign-ups.</p>
+        <p style="margin:0">It holds ${n(d.games)} games. Nothing about anyone's own games, collection or computer is in it: matching to a library happens only on that person's PC.</p>
+        <p style="margin:0">Pictures are never stored. This site loads them straight from Steam and IGDB by their IDs; they belong to their publishers.</p></div>
+      <div class="panel"><h2>Sources</h2><table class="list"><tbody>
+        <tr><td>Wikidata</td><td>names, platforms, dates, people, series, links (CC0)</td></tr>
+        <tr><td>Wikipedia</td><td>Metacritic and GameRankings scores from review boxes (CC BY-SA)</td></tr>
+        <tr><td>Steam</td><td>player counts every hour, review summaries, pictures</td></tr>
+        <tr><td>OpenCritic</td><td>Top Critic Average and Critics Recommend, via Wikidata</td></tr>
+        <tr><td>IGDB</td><td>critic averages and picture IDs (Powered by IGDB)</td></tr>
+        <tr><td>LaunchBox Games Database</td><td>ID links only</td></tr>
+        <tr><td>libretro-database</td><td>No-Intro and Redump names (MIT)</td></tr>
+        <tr><td>RPCS3, PCSX2, Xenia, shadPS4, Vita3K</td><td>emulator compatibility ratings</td></tr>
+      </tbody></table><p class="note" style="margin:12px 0 0">Full credits and licences are in CREDITS.md in the database's repository.</p></div></div>`;
+  }
+
+  getJSON("data/home.json").then((d) => { document.getElementById("built").textContent = "database built " + builtDate(d.built); }).catch(() => {});
+  route();
+})();

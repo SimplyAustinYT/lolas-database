@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<title>LOLAS database</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@400;500;700;900&amp;display=swap">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap top-row">
+    <a class="brand" href="#/" aria-label="LOLAS database home">
+      <img src="logo.svg" alt="" width="34" height="34">
+      <span class="brand-name">LOLAS</span><span class="brand-sub">database</span>
+    </a>
+    <nav class="nav" aria-label="Main">
+      <a href="#/" data-nav="home">HOME</a>
+      <a href="#/platforms" data-nav="platforms">PLATFORMS</a>
+      <a href="#/about" data-nav="about">ABOUT THE DATA</a>
+    </nav>
+    <form class="search" role="search" id="search-form">
+      <label for="q" class="sr">Search games</label>
+      <input id="q" type="search" autocomplete="off" placeholder="search games" aria-controls="suggest" aria-autocomplete="list">
+      <button type="submit" aria-label="Search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg></button>
+      <div class="suggest" id="suggest" role="listbox" hidden></div>
+    </form>
+  </div>
+</header>
+<main id="app" class="wrap" tabindex="-1"><p class="loading">Loading…</p></main>
+<footer class="foot">
+  <div class="wrap">
+    <p>LOLAS database · open data under GPL-3.0 · <span id="built"></span></p>
+    <p>Game data from Wikidata, Wikipedia, Steam, OpenCritic and IGDB (Powered by IGDB). Pictures load straight from Steam and IGDB and are never copied; they belong to their publishers. Scores belong to their sources.</p>
+  </div>
+</footer>
+<script src="app.js"></script>
+</body>
+</html>

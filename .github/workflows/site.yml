@@ -1,0 +1,44 @@
+name: Website
+# The unlisted LOLAS database website on GitHub Pages: rebuilt after each database build and
+# every few hours so the player graphs stay fresh. noindex + robots.txt keep it out of search engines.
+on:
+  workflow_run:
+    workflows: ["Build database"]
+    types: [completed]
+  schedule:
+    - cron: "41 */6 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: website
+  cancel-in-progress: true
+jobs:
+  build:
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.12" }
+      - run: python -m pip install -q pytest && python -m pytest -q tests/test_site.py
+      - name: Get the database and the player data
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p dl
+          gh release download db-latest -p lolas-db.jsonl.gz -D dl
+          git fetch -q --depth 1 origin data && git worktree add -q dl/store origin/data || echo "no player data yet"
+      - name: Build the site
+        run: python site/build_site.py dl/lolas-db.jsonl.gz dl/store/data _site
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: _site }
+      - id: deploy
+        uses: actions/deploy-pages@v4

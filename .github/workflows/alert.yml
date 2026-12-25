@@ -4,7 +4,7 @@ name: Alert
 # the GitHub phone app, even for runs the keeper started itself, whose failure emails go nowhere.
 on:
   workflow_run:
-    workflows: [Build database, Player history, Player history keeper, Health check, Archive player history]
+    workflows: [Build database, Player history, Player history keeper, Health check, Archive player history, Website]
     types: [completed]
   schedule:
     - cron: "23 */3 * * *"   # watchdog: also catches every job stopping at once
