@@ -16,7 +16,7 @@ if ls store/data/raw/$DAY/$HOUR*.csv >/dev/null 2>&1; then
   echo "$(date -u +%H:%M) this hour already has a sample; nothing to do"; exit 0
 fi
 mkdir -p store/data
-if [ ! -f store/data/steam_apps.txt ] || [ "$(date -u +%H)" = "00" ]; then
+if [ ! -f store/data/steam_apps.txt ] || [ ! -f store/data/steam_store_new.updated ] || [ "$(date -u +%H)" = "00" ]; then
   python players/build_list.py store/data/steam_apps.txt || test -f store/data/steam_apps.txt || exit 1
 fi
 STEAM_BUDGET=3500 python players/track.py store/data/steam_apps.txt store/data || exit 1
