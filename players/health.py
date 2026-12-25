@@ -8,7 +8,8 @@ anything looks wrong, so GitHub marks the run failed and emails the owner.
 import csv, datetime as dt, glob, json, os, sys
 
 MAX_AGE_HOURS = 3        # hourly job; allow GitHub's schedule delays
-MIN_STEAM_ROWS = 2500    # of 3,500 asked per run
+MIN_STEAM_ROWS = 1500    # of 3,500 asked per run: never-checked games go first and many have no count (delisted),
+                         # so the real test is the busy-games check below (every busy game answered again)
 MIN_TRACKED = 100_000    # Steam list size
 
 def check(root, now):
