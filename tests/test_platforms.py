@@ -49,3 +49,14 @@ def test_full_label_beats_shortened_label():
     wd = {"Q172742": ("Nintendo Entertainment System", 50), "Q183259": ("Super Nintendo Entertainment System", 90)}
     out, _ = platforms.resolve(["Nintendo Entertainment System"], wd, {})
     assert out["Nintendo Entertainment System"] == ["Q172742"]
+
+def test_short_name_another_platform_owns_does_not_place():
+    from platforms import resolve
+    m, un = resolve(["Atari Lynx", "Camputers Lynx"], {"Q753657": ("Atari Lynx", 72)}, {"Atari Lynx": ["Lynx"]})
+    assert m == {"Atari Lynx": ["Q753657"]} and un == ["Camputers Lynx"]
+
+def test_alias_that_shortens_to_another_platform_does_not_place():
+    from platforms import resolve
+    m, un = resolve(["Atari Lynx", "Camputers Lynx"], {"Q753657": ("Atari Lynx", 72)},
+                    {"Atari Lynx": ["Lynx"], "Camputers Lynx": ["Lynx (computer)"]})
+    assert m == {"Atari Lynx": ["Q753657"]} and un == ["Camputers Lynx"]

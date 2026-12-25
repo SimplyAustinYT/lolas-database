@@ -3,15 +3,21 @@
 """Draft the platform cross-reference from what collect.py gathered.
 
   python tools/platforms/draft.py <collected folder> <out folder>
-Writes xref.json (one entry per platform) and report.md (what joined, what clashed, what needs a decision).
+Writes xref.json (one entry per platform), decisions.md (only what needs a person) and report.md (everything).
 
-One platform = one LaunchBox platform (its name is the display name). Every other source's systems are placed
-under a platform by, strongest first:
-  id     - an explicit link: the Wikidata item our LaunchBox map uses, an IGDB id, a libretro database name,
-           the same short handle (nes, snes...) that another placed list uses
-  name   - the full name, or LaunchBox's own alternate names, match exactly (ignoring case, punctuation, maker)
-  alias  - Skyscraper's folder aliases; used only when nothing stronger places it and the alias is unique
-A system that lands on two platforms is reported, never guessed. Nothing here touches the database.
+Model
+  platform  - one LaunchBox platform; its LaunchBox name is the display name. Wikidata items games use that no
+              LaunchBox platform covers become extra platforms, named in LaunchBox's "Maker System" style.
+  family    - platforms that are really one system (Arcade boards, Neo Geo AES/MVS, the MSX line) can share a
+              family; families are only PROPOSED here, from evidence, and need a yes.
+  variant   - a real model or regional name inside a platform (Famicom inside NES), from Wikidata items with games
+              or the frontends' regional systems. Used as a filter, never as a separate platform.
+  aka       - every other name the platform goes by in any source, minus names two platforms claim.
+Every other source's system is placed by, strongest first:
+  id     - an explicit link (our LaunchBox->Wikidata map, IGDB id or slug, libretro database name, a shared handle)
+  name   - full name or LaunchBox alternate name matches (case, punctuation, a leading maker ignored)
+  alias  - Skyscraper folder aliases, only when unique and nothing stronger exists
+A system that lands on two platforms is never guessed: it becomes a family proposal or a report line.
 """
 import collections, json, os, re, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -22,7 +28,18 @@ from names import key
 MAKERS = ("nintendo", "sega", "sony", "microsoft", "snk", "nec", "atari", "commodore", "amstrad", "acorn", "apple",
           "bandai", "coleco", "mattel", "magnavox", "philips", "fujitsu", "sharp", "sinclair", "tiger", "watara",
           "casio", "epoch", "emerson", "entex", "fairchild", "gce", "vtech", "tandy", "texas instruments", "ibm",
-          "the 3do company", "panasonic", "hartung", "funtech", "nokia", "memorex", "konami", "ouya", "wow wee")
+          "the 3do company", "panasonic", "hartung", "funtech", "nokia", "memorex", "konami", "ouya", "wow wee",
+          "google", "thomson", "tangerine", "bit corporation", "rca", "tomy", "namco", "capcom", "taito", "sammy")
+# Wikidata items games list that are not platforms: kinds of device, CPUs, services, "cross-platform"
+NOT_PLATFORM_TYPES = ("integrated circuit", "microprocessor", "social networking", "website", "class of", "type of",
+                      "video game genre", "concept", "computer hardware", "product category", "software category")
+NOT_PLATFORM = {"Q16338", "Q68", "Q174666", "Q17517", "Q355", "Q177234", "Q1121542", "Q3783103", "Q203315", "Q5297",
+                "Q667808", "Q7397", "Q11016", "Q10928179", "Q22645", "Q14656", "Q1797918"}
+# Stores and download services: a store layer on top of a platform, never a platform of their own
+STORES = {"Q337535": "Steam", "Q821067": "Virtual Console", "Q2014637": "WiiWare", "Q739711": "Epic Games Store",
+          "Q2228253": "GOG.com", "Q1129036": "Xbox Live Arcade", "Q97295574": "Xbox Game Pass"}
+VARIANT_NOISE = re.compile(r"\b(msu|install|hacks?|apps?|applications|steam|ports?|emulators?|homebrew|bios|"
+                           r"widescreen|2 ?players|demos?|unlicensed|translations?)\b", re.I)
 
 def load(folder, name, default=None):
     p = os.path.join(folder, name + ".json")
@@ -38,34 +55,34 @@ def keys_of(name):
             r = k[len(m) + 1:]; out |= {r, r.replace(" ", "")}
     return {x for x in out if len(x) >= 2}
 
-def libretro_keys(db):
-    """'Sega - Mega Drive - Genesis' -> keys for 'Sega Mega Drive Genesis', 'Mega Drive', 'Genesis'."""
-    parts = [p.strip() for p in db.split(" - ")]
-    out = keys_of(" ".join(parts)) | keys_of(" ".join(parts[1:]))
-    for p in parts[1:]: out |= keys_of(p)
-    return out
+def split_names(names):
+    """LaunchBox alternates sometimes hold a list: 'PSX, PSOne, PS'."""
+    out = []
+    for n in names:
+        out += [p.strip() for p in n.split(",")] if n.count(",") >= 1 and len(n) < 60 else [n]
+    return [n for n in out if n]
 
 class Placer:
-    """Tracks which LaunchBox platform(s) each key, ID and handle points to."""
-    def __init__(self, anchors):
-        self.anchors = anchors                    # LB name -> entry
+    """Which platform(s) each name key, ID and handle points to."""
+    def __init__(self):
         self.by_name = collections.defaultdict(set)
-        for lb, a in anchors.items():
-            for n in [lb] + a["lb_alternates"]:
-                for k in keys_of(n): self.by_name[k].add(lb)
-        self.by = collections.defaultdict(lambda: collections.defaultdict(set))   # kind -> value -> {LB}
+        self.by = collections.defaultdict(lambda: collections.defaultdict(set))
 
-    def link(self, kind, value, lb):
-        if value not in (None, "", []): self.by[kind][value].add(lb)
+    def add_names(self, pid, names, only_new=False):
+        for n in names:
+            for k in keys_of(n):
+                if only_new and self.by_name.get(k) and pid not in self.by_name[k]: continue
+                self.by_name[k].add(pid)
+
+    def link(self, kind, value, pid):
+        if value not in (None, "", []): self.by[kind][value].add(pid)
 
     def find(self, ids=(), names=(), aliases=()):
-        """Returns (set of LB names, how) using the strongest evidence that exists."""
         hit = set()
-        for kind, v in ids:
-            hit |= self.by[kind].get(v, set())
+        for kind, v in ids: hit |= self.by[kind].get(v, set())
         if hit: return hit, "id"
         for n in names:
-            for k in (n if isinstance(n, set) else keys_of(n)): hit |= self.by_name.get(k, set())
+            for k in keys_of(n): hit |= self.by_name.get(k, set())
         if hit: return hit, "name"
         for a in aliases:
             got = set()
@@ -73,10 +90,14 @@ class Placer:
             if len(got) == 1: hit |= got
         return hit, ("alias" if hit else None)
 
-TYPE_WORDS = [("arcade", "Arcade"), ("handheld", "Handheld"), ("portable", "Handheld"), ("computer", "Computer"),
-              ("operating system", "PC / OS"), ("console", "Console"), ("mobile", "Mobile"), ("phone", "Mobile")]
+TYPE_WORDS = [("pinball", "Pinball"), ("arcade", "Arcade"), ("handheld", "Handheld"), ("portable", "Handheld"),
+              ("mobile", "Mobile"), ("phone", "Mobile"), ("operating system", "PC / OS"), ("computer", "Computer"),
+              ("console", "Console")]
+LB_TYPE = {"Consoles": "Console", "Computers": "Computer", "Handhelds": "Handheld", "Arcade": "Arcade",
+           "Mobile": "Mobile", "Pinball": "Pinball"}
 
-def type_of(votes):
+def type_of(votes, lb_cat):
+    if lb_cat in LB_TYPE: return LB_TYPE[lb_cat]
     c = collections.Counter()
     for v in votes:
         v = (v or "").lower()
@@ -87,167 +108,250 @@ def type_of(votes):
 def slug(s):
     return re.sub(r"[^a-z0-9]+", "-", key(s)).strip("-")
 
+def new_entry(name, **kw):
+    e = {"name": name, "launchbox": None, "maker": None, "lb_category": None, "wikidata": [], "igdb": [],
+         "igdb_slug": [], "mobygames": [], "mobygames_slug": [], "gamefaqs": [], "screenscraper": [], "tgdb": [],
+         "libretro": [], "handles": {}, "variants": [], "names": set(), "type_votes": [], "how": {}}
+    e.update(kw); return e
+
+def add(lst, v):
+    if v not in (None, "") and v not in lst: lst.append(v)
+
 def build(folder):
     ours = load(folder, "ours", {"launchbox_to_wikidata": {}, "used": []})
-    lb_list = load(folder, "launchbox")
+    lb_list = load(folder, "launchbox") or []
     aliases = json.load(open(os.path.join(HERE, "..", "..", "matching", "platform_aliases.json"), encoding="utf-8"))
     aliases.pop("_about", None)
-    lbmap = ours["launchbox_to_wikidata"]
-    if not lb_list:   # without Metadata.xml: the LaunchBox names our own map and alias file know
-        lb_list = [{"Name": n} for n in sorted(set(lbmap) | set(aliases))]
-    anchors = {}
+    lbmap, used = ours["launchbox_to_wikidata"], {u["q"]: u for u in ours["used"]}
+    wd = load(folder, "wikidata", {})
+    report = collections.defaultdict(list)
+    plats, P = {}, Placer()
+
     for r in lb_list:
         n = r["Name"]
-        anchors[n] = {"name": n, "launchbox": n, "maker": r.get("Manufacturer"), "lb_category": r.get("Category"),
-                      "lb_alternates": r.get("alternates", []) + aliases.get(n, []), "wikidata": list(lbmap.get(n, [])),
-                      "igdb": [], "mobygames": [], "screenscraper": [], "tgdb": [], "gamefaqs": [], "libretro": [],
-                      "handles": {}, "variants": [], "aka": set(), "type_votes": [r.get("Category")], "how": {}}
-    P = Placer(anchors)
-    report = collections.defaultdict(list)
-    used = {u["q"]: u for u in ours["used"]}
+        e = new_entry(n, launchbox=n, maker=r.get("Manufacturer"), lb_category=r.get("Category"),
+                      names=set(split_names(r.get("alternates", []) + aliases.get(n, []))))
+        plats[n] = e
+        P.add_names(n, [n] + list(e["names"]))
 
-    # Wikidata items: placed by our own LaunchBox map first, then by name
-    wd = load(folder, "wikidata", {})
-    q_to_lb = collections.defaultdict(set)
+    # 1. Wikidata items: by our LaunchBox map, then by name. Items on two platforms -> family evidence.
+    q_to = collections.defaultdict(set)
     for lb, qs in lbmap.items():
-        if lb not in anchors:      # a frontend name in our map that isn't a LaunchBox platform (MAME, FBneo...)
-            report["map_names_not_in_launchbox"].append((lb, qs)); continue
-        for q in qs: q_to_lb[q].add(lb)
-    for q in sorted(set(used) | set(q_to_lb)):
+        if lb not in plats: report["map_names_not_in_launchbox"].append((lb, len(qs))); continue
+        if plats[lb]["lb_category"] == "Arcade" and lb != "Arcade" and len(qs) > 3:
+            # the build lends a board platform (Sega Model 3) every arcade item so its games can match; for naming,
+            # it keeps only items named after it and the rest stay with Arcade
+            own = [q for q in qs if keys_of((wd.get(q) or {}).get("label")) & keys_of(lb)]
+            report["arcade_board_items_left_with_arcade"].append((lb, len(qs) - len(own)))
+            qs = own
+        for q in qs: q_to[q].add(lb)
+    shared = collections.defaultdict(list)          # frozenset(platforms) -> evidence
+    for q in sorted(set(used) | set(q_to), key=lambda q: -used.get(q, {}).get("games", 0)):
         info = wd.get(q, {"label": used.get(q, {}).get("label", "")})
-        lbs = q_to_lb.get(q) or P.find(names=[info.get("label")] + info.get("aliases", []))[0]
-        if not lbs:
-            if used.get(q, {}).get("games", 0): report["wikidata_unplaced"].append((q, info.get("label"), used[q]["games"]))
+        games = used.get(q, {}).get("games", 0)
+        label = info.get("label") or ""
+        if q in STORES:
+            if games: report["stores"].append((q, STORES[q], games, sorted(q_to.get(q, set()))))
             continue
-        if len(lbs) > 1:
-            report["wikidata_shared"].append((q, info.get("label"), sorted(lbs), used.get(q, {}).get("games", 0)))
-        for lb in lbs:
-            a = anchors[lb]
-            if q not in a["wikidata"]: a["wikidata"].append(q)
-            a["aka"] |= {info.get("label") or ""} | set(info.get("aliases", []))
-            a["type_votes"] += info.get("types", [])
-            if not a["maker"] and info.get("makers"): a["maker"] = info["makers"][0]
-            for k in ("igdb", "mobygames", "gamefaqs"):
-                for v in info.get(k, []):
-                    if v not in a[k]: a[k].append(v)
-            if len(lbs) == 1 and info.get("label") and key(info["label"]) not in keys_of(lb) and used.get(q, {}).get("games"):
-                a["variants"].append({"name": info["label"], "wikidata": q, "games": used[q]["games"], "from": "wikidata"})
-            P.link("q", q, lb)
-            for v in info.get("igdb", []): P.link("igdb_slug", v, lb)
+        if q in NOT_PLATFORM or any(t in " ".join(info.get("types", [])).lower() for t in NOT_PLATFORM_TYPES):
+            if games: report["wikidata_not_platforms"].append((q, label, games, info.get("types", [])[:2]))
+            continue
+        pids = q_to.get(q) or P.find(names=[label] + info.get("aliases", []))[0]
+        if not pids:
+            # a parent item that is placed (Amiga 1200 -> Amiga) makes it a variant of that platform
+            par = {p for x in info.get("parents", []) for p in q_to.get(x, set())}
+            if len(par) == 1 and games:
+                pid = next(iter(par))
+                plats[pid]["variants"].append({"name": label or q, "wikidata": q, "games": games, "from": "wikidata parent"})
+                add(plats[pid]["wikidata"], q); q_to[q].add(pid); P.link("q", q, pid)
+                continue
+            if games and label and (games >= 5 or info.get("igdb") or info.get("mobygames")):
+                report["_new"].append((q, label, games, info)); continue
+            if games and label:
+                report["wikidata_minor_left_as_is"].append((q, label, games)); continue
+            if games: report["wikidata_unlabelled"].append((q, games))
+            continue
+        if len(pids) > 1:
+            shared[frozenset(pids)].append(f"Wikidata {q} {label} ({games} games)")
+        for pid in pids:
+            e = plats[pid]
+            add(e["wikidata"], q); P.link("q", q, pid)
+            e["names"] |= {label} | set(info.get("aliases", []))
+            e["type_votes"] += info.get("types", [])
+            if not e["maker"] and info.get("makers"): e["maker"] = info["makers"][0]
+            for v in info.get("igdb", []): add(e["igdb_slug"], v); P.link("igdb_slug", v, pid)
+            for v in info.get("mobygames", []): add(e["mobygames_slug"], v)
+            for v in info.get("gamefaqs", []): add(e["gamefaqs"], v)
+            if len(pids) == 1 and games and label and not (keys_of(label) & keys_of(pid)) and len(e["wikidata"]) > 1:
+                e["variants"].append({"name": label, "wikidata": q, "games": games, "from": "wikidata"})
 
-    # IGDB platforms: by the Wikidata IGDB slug, by our IGDB name -> Wikidata map, then by name
+    # 2. Wikidata items no LaunchBox platform covers, with games: new platforms (named by IGDB / frontends later)
+    by_label = {}
+    for q, label, games, info in report.pop("_new", []):
+        if key(label) in by_label:                       # two Wikidata items for one thing (BlackBerry OS)
+            e = plats[by_label[key(label)]]; add(e["wikidata"], q); P.link("q", q, by_label[key(label)]); continue
+        par = sorted({p for x in info.get("parents", []) for p in q_to.get(x, set())})
+        if par: shared[frozenset(par + [f"wd:{q}"])].append(f"Wikidata {q} {label} is part of {', '.join(par)}")
+        pid = f"wd:{q}"; by_label[key(label)] = pid
+        maker = (info.get("makers") or [None])[0]
+        plats[pid] = new_entry(label, maker=maker, wikidata=[q], names=set(info.get("aliases", [])),
+                               type_votes=info.get("types", []), new=True, wd_label=label, wd_games=games)
+        for v in info.get("igdb", []): add(plats[pid]["igdb_slug"], v); P.link("igdb_slug", v, pid)
+        for v in info.get("mobygames", []): add(plats[pid]["mobygames_slug"], v)
+        P.link("q", q, pid); P.add_names(pid, [label] + info.get("aliases", []), only_new=True)
+    for pid, e in plats.items():       # what we now know about each platform also places later sources
+        if not e.get("new"): P.add_names(pid, e["names"], only_new=True)
+
+    # 3. IGDB
     try:
         from igdb import IGDB_PLATFORMS
     except Exception:
         IGDB_PLATFORMS = {}
-    ig = load(folder, "igdb", [])
-    for r in ig:
-        ids = [("igdb_slug", r.get("slug"))]
-        q = IGDB_PLATFORMS.get(r.get("name"))
-        if q: ids.append(("q", q))
-        lbs, how = P.find(ids=ids, names=[r.get("name"), r.get("alternative_name")])
-        if len(lbs) != 1:
-            if lbs: report["igdb_shared"].append((r["id"], r["name"], sorted(lbs)))
-            continue
-        a = anchors[next(iter(lbs))]
-        a["igdb"].append(r["id"]); a["how"]["igdb"] = how
-        a["short"] = a.get("short") or r.get("abbreviation")
-        a["aka"] |= {r.get("name") or "", r.get("abbreviation") or "", r.get("alternative_name") or ""}
-        a["type_votes"].append(r.get("type")); a["generation"] = r.get("generation")
-        P.link("igdb", r["id"], a["launchbox"])
+    for r in load(folder, "igdb", []):
+        ids = [("igdb_slug", r.get("slug"))] + ([("q", IGDB_PLATFORMS[r["name"]])] if r.get("name") in IGDB_PLATFORMS else [])
+        pids, how = P.find(ids=ids, names=[r.get("name"), r.get("alternative_name")])
+        if len(pids) > 1:
+            shared[frozenset(pids)].append(f"IGDB {r['id']} {r['name']}"); continue
+        if not pids: report["igdb_unplaced"].append((r["id"], r["name"], r.get("type"))); continue
+        pid = next(iter(pids)); e = plats[pid]
+        add(e["igdb"], r["id"]); add(e["igdb_slug"], r.get("slug")); e["how"].setdefault("igdb", how)
+        P.link("igdb", r["id"], pid)
+        if len(e["igdb"]) == 1:
+            e["short"] = r.get("abbreviation"); e["generation"] = r.get("generation"); e["igdb_name"] = r.get("name")
+            e["family_igdb"] = r.get("family")
+        elif r.get("name") and not (keys_of(r["name"]) & keys_of(e["name"])):
+            e["variants"].append({"name": r["name"], "igdb": r["id"], "from": "igdb"})
+        e["names"] |= {r.get("name") or "", r.get("abbreviation") or "", r.get("alternative_name") or ""}
+        e["type_votes"].append(r.get("type"))
 
-    # Playnite (names close to LaunchBox's, with IGDB ids and libretro database names)
+    # 4. Playnite: IGDB ids and libretro database names
     for r in load(folder, "playnite", []):
-        lbs, how = P.find(ids=[("igdb", r.get("igdb"))], names=[r.get("name")])
-        if len(lbs) != 1:
-            report["playnite_unplaced" if not lbs else "playnite_shared"].append((r["id"], r["name"], sorted(lbs)))
+        pids, how = P.find(ids=[("igdb", r.get("igdb"))], names=[r.get("name")])
+        if len(pids) != 1:
+            if pids: shared[frozenset(pids)].append(f"Playnite {r['id']}")
+            else: report["playnite_unplaced"].append((r["id"], r["name"]))
             continue
-        lb = next(iter(lbs)); a = anchors[lb]
-        a["handles"]["playnite"] = r["id"]; a["aka"].add(r["name"]); a["how"]["playnite"] = how
-        for db in r.get("libretro", []):
-            if db not in a["libretro"]: a["libretro"].append(db)
-            P.link("libretro", db, lb)
-        if r.get("igdb") and r["igdb"] not in a["igdb"]: a["igdb"].append(r["igdb"]); P.link("igdb", r["igdb"], lb)
+        pid = next(iter(pids)); e = plats[pid]
+        e["handles"]["playnite"] = r["id"]; e["names"].add(r["name"]); e["how"].setdefault("playnite", how)
+        e.setdefault("playnite_name", r["name"])
+        for db in r.get("libretro", []): add(e["libretro"], db); P.link("libretro", db, pid)
+        if r.get("igdb"): add(e["igdb"], r["igdb"]); P.link("igdb", r["igdb"], pid)
 
-    # Skyscraper handles (the RetroPie / ES short names) with their scraper IDs
+    # 5. Skyscraper handles + their ScreenScraper / MobyGames / TheGamesDB ids
     idmap = {r["id"]: r for r in load(folder, "skyscraper_idmap", [])}
     for r in load(folder, "skyscraper_peas", []):
-        lbs, how = P.find(ids=[("libretro", d) for d in r["libretro"]], names=[r["id"]], aliases=r["aliases"])
-        if len(lbs) != 1:
-            report["skyscraper_unplaced" if not lbs else "skyscraper_shared"].append((r["id"], sorted(lbs)))
+        pids, how = P.find(ids=[("libretro", d) for d in r["libretro"]], names=[r["id"]], aliases=r["aliases"])
+        if len(pids) != 1:
+            if pids: report["skyscraper_on_several"].append((r["id"], sorted(pids)))
+            else: report["skyscraper_unplaced"].append(r["id"])
             continue
-        lb = next(iter(lbs)); a = anchors[lb]
-        a["handles"].setdefault("es", [])
-        if r["id"] not in a["handles"]["es"]: a["handles"]["es"].append(r["id"])
-        a["how"].setdefault("skyscraper", how)
-        P.link("handle", r["id"], lb)
+        pid = next(iter(pids)); e = plats[pid]
+        add(e["handles"].setdefault("es", []), r["id"]); e["how"].setdefault("skyscraper", how)
+        P.link("handle", r["id"], pid)
         m = idmap.get(r["id"], {})
         for k in ("screenscraper", "mobygames", "tgdb"):
-            if m.get(k) and m[k] not in a[k]: a[k].append(m[k])
+            if m.get(k): add(e[k], m[k])
 
-    # The EmulationStation family: same handles, plus full names that become variant names
+    # 6. ES-DE, Batocera, RetroPie: handles, full names (used for naming new platforms) and regional variants
     for src in ("esde", "batocera", "retropie"):
         for r in load(folder, src, []):
-            ids = [("handle", r["id"])] + [("handle", p) for p in r.get("platforms", []) + [r.get("platform"), r.get("group")] if p]
             nm = r.get("name") or ""
             names = [nm, f"{r.get('manufacturer', '')} {nm}".strip()]
-            lbs, how = P.find(ids=ids[:1], names=names)
-            if not lbs: lbs, how = P.find(ids=ids)
-            if len(lbs) != 1:
-                report[f"{src}_unplaced" if not lbs else f"{src}_shared"].append((r["id"], nm, sorted(lbs)))
+            pids, how = P.find(ids=[("handle", r["id"])], names=names)
+            if not pids:
+                pids, how = P.find(ids=[("handle", p) for p in r.get("platforms", []) + [r.get("platform") or ""] if p])
+            if len(pids) != 1:
+                if pids: shared[frozenset(pids)].append(f"{src} {r['id']}")
+                else: report[f"{src}_unplaced"].append((r["id"], nm))
                 continue
-            lb = next(iter(lbs)); a = anchors[lb]
-            hs = a["handles"].setdefault("es", [])
-            if r["id"] not in hs: hs.append(r["id"])
-            P.link("handle", r["id"], lb)
-            a["aka"].add(nm)
-            if src == "batocera": a["type_votes"].append(r.get("hardware"))
-            if how == "id" and nm and not (keys_of(nm) & keys_of(lb)) and not any(key(v["name"]) == key(nm) for v in a["variants"]):
-                a["variants"].append({"name": nm, "es": r["id"], "from": src})
+            pid = next(iter(pids)); e = plats[pid]
+            add(e["handles"].setdefault("es", []), r["id"]); P.link("handle", r["id"], pid)
+            e["names"].add(nm)
+            if src == "esde": e.setdefault("esde_name", nm)
+            if src == "batocera": e["type_votes"].append(r.get("hardware"))
+            if (how == "id" and nm and not VARIANT_NOISE.search(nm) and not (keys_of(nm) & keys_of(e["name"]))
+                    and not (keys_of(nm) & {k for n in e["names"] - {nm} for k in keys_of(n)})):
+                e["variants"].append({"name": nm, "es": r["id"], "from": src})
 
-    # Finish: our ID, type, aka list with clashes removed
+    # 7. Families proposed from shared evidence (never applied here)
+    families = []
+    for group, ev in sorted(shared.items(), key=lambda kv: -len(kv[1])):
+        families.append({"platforms": sorted(plats[p]["name"] for p in group), "evidence": ev[:6], "n": len(ev)})
+    arcade = sorted(e["name"] for e in plats.values() if e.get("lb_category") == "Arcade")
+    families.insert(0, {"platforms": arcade, "evidence": ["LaunchBox files these under Arcade"], "n": len(arcade),
+                        "proposal": "Arcade"})
+
+    # 8. Finish: names for new platforms, our IDs, aka lists without clashes
     owner = collections.defaultdict(set)
-    for lb, a in anchors.items():
-        a["aka"] |= set(a.pop("lb_alternates"))
-        a["aka"] = {x.strip() for x in a["aka"] if x and x.strip() and key(x) != key(lb)}
-        for x in a["aka"]: owner[key(x)].add(lb)
-    clashes = {k: sorted(v) for k, v in owner.items() if len(v) > 1}
+    for pid, e in plats.items():
+        e["names"] = {n.strip() for n in split_names(list(e["names"])) if n and n.strip()}
+        for n in e["names"] | {e["name"]}: owner[key(n)].add(pid)
+    clashes = {k for k, v in owner.items() if len(v) > 1}
+    makers_k = set(MAKERS)
     taken, out = set(), {}
-    for lb, a in sorted(anchors.items(), key=lambda kv: kv[0].lower()):
-        es = a["handles"].get("es", [])
-        pid = next((h for h in es if h not in taken and re.fullmatch(r"[a-z0-9]+", h)), None) or slug(lb)
-        while pid in taken: pid += "-2"
-        taken.add(pid)
-        a["type"] = type_of(a.pop("type_votes"))
-        a["aka"] = sorted(x for x in a["aka"] if key(x) not in clashes)
-        a["games"] = sum(used.get(q, {}).get("games", 0) for q in a["wikidata"])
-        out[pid] = {k: v for k, v in a.items() if v not in (None, [], {}, "")}
-    report["aka_clashes"] = sorted(clashes.items())
-    return out, report
+    order = sorted(plats.items(), key=lambda kv: (kv[1].get("new", False), kv[1]["name"].lower()))
+    for pid, e in order:
+        if e.get("new"):
+            # LaunchBox has none: the frontends' full name (EmuMovies / HyperSpin use LaunchBox's, so the closest
+            # open stand-in is ES-DE's "Maker System"), then Playnite's, then IGDB's with the maker, then Wikidata's
+            base = e.get("esde_name") or e.get("playnite_name") or e.get("igdb_name") or e["name"]
+            mk = key(e.get("maker") or "")
+            known = next((m for m in MAKERS if re.search(rf"\b{re.escape(m)}\b", mk)), None)
+            has_maker = any(key(base).startswith(m + " ") for m in MAKERS)
+            e["name"] = base if (has_maker or not known or known in key(base)) else f"{known.title() if len(known) > 3 else known.upper()} {base}"
+            e["name_from"] = "esde" if e.get("esde_name") else "playnite" if e.get("playnite_name") else \
+                             "igdb" if e.get("igdb_name") else "wikidata"
+        es = e["handles"].get("es", [])
+        oid = next((h for h in es if h not in taken and re.fullmatch(r"[a-z0-9]+", h)), None) or slug(e["name"])
+        while oid in taken: oid += "-2"
+        taken.add(oid)
+        e["type"] = type_of(e.pop("type_votes"), e.get("lb_category"))
+        aka = sorted(n for n in e.pop("names") if key(n) not in clashes and key(n) != key(e["name"])
+                     and key(n) not in makers_k and len(n) <= 60)
+        e["aka"] = aka
+        seen, vs = set(), []
+        for v in sorted(e["variants"], key=lambda v: -(v.get("games") or 0)):
+            if key(v["name"]) in seen: continue
+            seen.add(key(v["name"])); vs.append(v)
+        e["variants"] = vs
+        e["games"] = sum(used.get(q, {}).get("games", 0) for q in e["wikidata"])
+        e["key"] = pid
+        out[oid] = {k: v for k, v in e.items()
+                    if v not in (None, [], {}, "", set()) and (not k.endswith("_name") or k == "igdb_name")}
+    report["aka_dropped_clashes"] = sorted(clashes)
+    return out, report, families
 
-def write_report(out, report, path):
-    L = ["# Platform cross-reference draft", ""]
-    n = len(out)
-    cov = lambda k: sum(1 for p in out.values() if p.get(k))
-    L.append(f"{n} platforms. With Wikidata: {cov('wikidata')}, IGDB: {cov('igdb')}, ES short name: "
-             f"{sum(1 for p in out.values() if p.get('handles', {}).get('es'))}, Playnite: "
-             f"{sum(1 for p in out.values() if p.get('handles', {}).get('playnite'))}, libretro: {cov('libretro')}, "
-             f"ScreenScraper: {cov('screenscraper')}, MobyGames: {cov('mobygames')}, TheGamesDB: {cov('tgdb')}, "
-             f"with variants: {cov('variants')}.")
-    L.append("")
+def write_reports(out, report, families, dest):
+    cov = lambda f: sum(1 for p in out.values() if f(p))
+    n = len(out); lb = cov(lambda p: p.get("launchbox")); new = n - lb
+    summary = (f"{n} platforms: {lb} LaunchBox platforms and {new} more that games use but LaunchBox lacks. "
+               f"Linked to Wikidata {cov(lambda p: p.get('wikidata'))}, IGDB {cov(lambda p: p.get('igdb'))}, "
+               f"MobyGames {cov(lambda p: p.get('mobygames') or p.get('mobygames_slug'))}, ScreenScraper "
+               f"{cov(lambda p: p.get('screenscraper'))}, TheGamesDB {cov(lambda p: p.get('tgdb'))}, GameFAQs "
+               f"{cov(lambda p: p.get('gamefaqs'))}, libretro {cov(lambda p: p.get('libretro'))}, EmulationStation short "
+               f"name {cov(lambda p: p.get('handles', {}).get('es'))}, Playnite {cov(lambda p: p.get('handles', {}).get('playnite'))}. "
+               f"{cov(lambda p: p.get('variants'))} have variants, "
+               f"{sum(len(p.get('aka', [])) for p in out.values())} also-known-as names in all.")
+    L = ["# Platform cross-reference: full report", "", summary, ""]
     for k, rows in sorted(report.items()):
-        L.append(f"## {k} ({len(rows)})")
-        for r in rows[:400]: L.append(f"- {r}")
-        L.append("")
-    open(path, "w", encoding="utf-8").write("\n".join(L))
+        L += [f"## {k} ({len(rows)})"] + [f"- {r}" for r in rows[:500]] + [""]
+    open(os.path.join(dest, "report.md"), "w", encoding="utf-8").write("\n".join(L))
+    D = ["# Platform decisions", "", summary, "", "## Proposed families (one platform with variants?)", ""]
+    for f in families:
+        D.append(f"- {' + '.join(f['platforms'][:12])}{' …' if len(f['platforms']) > 12 else ''} ({f['n']} links: "
+                 f"{'; '.join(f['evidence'][:3])})")
+    D += ["", "## New platforms (games use them, LaunchBox has no platform)", ""]
+    for oid, p in sorted(out.items(), key=lambda kv: -kv[1].get("games", 0)):
+        if not p.get("launchbox"): D.append(f"- {p['name']} [{oid}] - {p.get('games', 0)} games, name from {p.get('name_from')}")
+    open(os.path.join(dest, "decisions.md"), "w", encoding="utf-8").write("\n".join(D))
+    return summary
 
 def main(argv):
     folder, dest = argv[0], argv[1]
     os.makedirs(dest, exist_ok=True)
-    out, report = build(folder)
+    out, report, families = build(folder)
     json.dump(out, open(os.path.join(dest, "xref.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
-    write_report(out, report, os.path.join(dest, "report.md"))
-    print(open(os.path.join(dest, "report.md")).read()[:600])
+    print(write_reports(out, report, families, dest))
 
 if __name__ == "__main__":
     main(sys.argv[1:])

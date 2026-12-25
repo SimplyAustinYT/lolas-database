@@ -143,12 +143,13 @@ def from_wikidata(qids, batch=120):
         vals = " ".join(f"wd:{q}" for q in qids[i:i + batch])
         sel = " ".join(f"(GROUP_CONCAT(DISTINCT ?{v};separator='|') AS ?{v}s)" for v in PROPS.values())
         opt = " ".join(f"OPTIONAL {{ ?p wdt:{p} ?{v} }}" for p, v in PROPS.items())
-        q = f"""SELECT ?p (SAMPLE(?l) AS ?label) (GROUP_CONCAT(DISTINCT ?a;separator='|') AS ?alts)
+        q = f"""SELECT ?p (SAMPLE(?l) AS ?label) (SAMPLE(?lm) AS ?labelmul) (GROUP_CONCAT(DISTINCT ?a;separator='|') AS ?alts)
           (GROUP_CONCAT(DISTINCT ?ml;separator='|') AS ?makers) (GROUP_CONCAT(DISTINCT ?tl;separator='|') AS ?types)
           (GROUP_CONCAT(DISTINCT ?par;separator='|') AS ?parents) (MIN(YEAR(?inc)) AS ?year) {sel}
           WHERE {{ VALUES ?p {{ {vals} }}
             OPTIONAL {{ ?p rdfs:label ?l FILTER(LANG(?l)='en') }}
-            OPTIONAL {{ ?p skos:altLabel ?a FILTER(LANG(?a)='en') }}
+            OPTIONAL {{ ?p rdfs:label ?lm FILTER(LANG(?lm)='mul') }}
+            OPTIONAL {{ ?p skos:altLabel ?a FILTER(LANG(?a) IN ('en','mul')) }}
             OPTIONAL {{ ?p wdt:P176 ?m . ?m rdfs:label ?ml FILTER(LANG(?ml)='en') }}
             OPTIONAL {{ ?p wdt:P31 ?t . ?t rdfs:label ?tl FILTER(LANG(?tl)='en') }}
             OPTIONAL {{ ?p wdt:P279|wdt:P361|wdt:P144 ?par }}
@@ -162,7 +163,7 @@ def from_wikidata(qids, batch=120):
             g = lambda k: b.get(k, {}).get("value", "")
             sp = lambda k: [x for x in g(k).split("|") if x]
             qid = g("p").rsplit("/", 1)[-1]
-            out[qid] = {"label": g("label"), "aliases": sp("alts"), "makers": sp("makers"), "types": sp("types"),
+            out[qid] = {"label": g("label") or g("labelmul"), "aliases": sp("alts"), "makers": sp("makers"), "types": sp("types"),
                         "parents": [x.rsplit("/", 1)[-1] for x in sp("parents")], "year": int(g("year")) if g("year") else None,
                         **{v: sp(v + "s") for v in PROPS.values() if sp(v + "s")}}
         time.sleep(1)

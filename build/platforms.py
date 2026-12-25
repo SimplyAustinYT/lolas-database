@@ -92,14 +92,20 @@ def resolve(lb_names, wd_platforms, aliases, min_games=5):
             for n, q in sorted(table.get(key(c), []), reverse=True):
                 if q not in found and n >= least: found.append(q)
         return found
+    # a name another LaunchBox platform goes by ("Lynx" is the Atari Lynx) can't place a platform by its short form
+    claimed = collections.defaultdict(set)
+    for lb in lb_names:
+        for c in [lb] + aliases.get(lb, []) + short_names(lb): claimed[key(c)].add(lb)
     out, unmatched = {}, []
     for lb in lb_names:
         named = [lb] + aliases.get(lb, [])
         # A full Wikidata label wins over a shortened one, so "Nintendo Entertainment System" is the NES
         # and never also "Super Nintendo Entertainment System" with "Super" dropped.
-        qids = hits(by_key, named, 1) or hits(by_short, named, 1)
+        mine = [c for c in named if not (claimed[key(c)] - {lb})]   # shortened labels only for names no one else uses
+        qids = hits(by_key, named, 1) or hits(by_short, mine, 1)
         if not qids:                                  # maker dropped: needs a few games to trust
             for c in short_names(lb):
+                if claimed[key(c)] - {lb}: continue
                 qids = hits(by_key, [c], min_games) or hits(by_short, [c], min_games)
                 if qids: break
         if qids: out[lb] = qids
