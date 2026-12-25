@@ -37,6 +37,10 @@ jobs:
           name: platforms-draft
           path: px/
           retention-days: 14
+      - name: Results in the log (for reading without artifact access)
+        if: always()
+        run: |
+          echo "PXDATA-BEGIN"; tar czf - px | base64 -w 0; echo; echo "PXDATA-END"
       - name: Remove LaunchBox files
         if: always()
         run: rm -rf dl
