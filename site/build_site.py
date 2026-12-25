@@ -250,6 +250,7 @@ def build(db_path, data_root, out):
         q_plat = attach.q_index(PL)
     plat_label = lambda q: PL[q_plat[q][0][0]]["name"] if q in q_plat else label(q)
     game_systems = {}       # game -> {platform name: [system names]}
+    game_later = {}         # game -> {platform names it reached 10+ years after it first came out}
 
     reviews = dict(store)
     for g in games:   # reviews in the database fill any the hourly pass has not reached
@@ -318,10 +319,15 @@ def build(db_path, data_root, out):
         if PL:        # with the platform list, items it leaves out (cross-platform, personal computer...) list nothing
             plats = [PL[p]["name"] for p in g.get("plat") or [] if p in PL]
             per = collections.defaultdict(list)
-            for q in g.get("platforms") or []:
-                for pid, sn in q_plat.get(q, []):
-                    if sn and pid in PL and sn not in per[PL[pid]["name"]]: per[PL[pid]["name"]].append(sn)
+            if "sysp" in g:          # systems per platform, worked out by the platform step (cabinets moved, etc.)
+                for pid, names_ in g["sysp"].items():
+                    if pid in PL: per[PL[pid]["name"]] = list(names_)
+            else:
+                for q in g.get("platforms") or []:
+                    for pid, sn in q_plat.get(q, []):
+                        if sn and pid in PL and sn not in per[PL[pid]["name"]]: per[PL[pid]["name"]].append(sn)
             if per: game_systems[g["id"]] = dict(per)
+            if g.get("later"): game_later[g["id"]] = {PL[p]["name"] for p in g["later"] if p in PL}
         else:
             plats = [label(p) for p in g.get("platforms") or []]
         st = first_id(g, "steam")
@@ -347,6 +353,8 @@ def build(db_path, data_root, out):
         if len([p for p in rel if p]) > 1 or len(set(rel.values())) > 1:
             rec["releases"] = sorted(([plat_label(p) if p else "", y] for p, y in rel.items() if isinstance(y, int)), key=lambda r: (r[1], r[0]))
         if g.get("stores"): rec["stores"] = g["stores"]
+        if g["id"] in game_later: rec["later"] = sorted(game_later[g["id"]])
+        if g.get("cabinet"): rec["cabinet"] = g["cabinet"]
         if g["id"] in notable:
             r = related(g)
             if r: rec["related"] = r
@@ -417,10 +425,13 @@ def build(db_path, data_root, out):
             for x in sys_count:
                 extra = [q for q in ids if x in game_systems.get(q, {}).get(p, []) and q not in have][:100]
                 pick += extra; have.update(extra)
-        rows = [row(q) + ([game_systems[q][p]] if p in game_systems.get(q, {}) else []) for q in pick]
+        # row: the 9 shared fields, then [10] systems on this platform, [11] 1 when it's a later release here
+        rows = [row(q) + [game_systems.get(q, {}).get(p) or [], 1 if p in game_later.get(q, ()) else 0] for q in pick]
         page = {"name": p, "games": len(ids), "list": rows}
         info = by_pname.get(p)
         if sys_count: page["systems"] = sys_count.most_common()
+        n_later = sum(1 for q in ids if p in game_later.get(q, ()))
+        if n_later: page["later"] = n_later
         if info:
             for k in ("type", "maker", "short", "stores"):
                 if info.get(k): page[k] = info[k]

@@ -62,31 +62,53 @@ def split_names(names):
         out += [p.strip() for p in n.split(",")] if n.count(",") >= 1 and len(n) < 60 else [n]
     return [n for n in out if n]
 
+def name_forms(name):
+    """(key, maker) pairs: the full name with maker None, and each form with a leading maker dropped tagged with
+    that maker, so 'Nintendo Super System' -> ('super system', 'nintendo')."""
+    if not name: return set()
+    k = key(name)
+    out = {(k, None), (k.replace(" ", ""), None)}
+    for m in MAKERS:
+        if k.startswith(m + " ") and len(k) > len(m) + 3:
+            r = k[len(m) + 1:]; out |= {(r, m), (r.replace(" ", ""), m)}
+    return {x for x in out if len(x[0]) >= 2}
+
 class Placer:
-    """Which platform(s) each name key, ID and handle points to."""
-    def __init__(self):
-        self.by_name = collections.defaultdict(set)
+    """Which platform(s) each name, ID and handle points to. A name with its maker dropped only matches a platform
+    of the same maker, or one whose own name has no maker: 'Nintendo Super System' is never the 'Atari Super System'."""
+    def __init__(self, maker_of=None):
+        self.by_name = collections.defaultdict(set)      # key -> {(pid, maker dropped or None)}
+        self.maker_of = maker_of or (lambda pid: "")      # the platform's own maker, as a key
         self.by = collections.defaultdict(lambda: collections.defaultdict(set))
 
     def add_names(self, pid, names, only_new=False):
         for n in names:
-            for k in keys_of(n):
-                if only_new and self.by_name.get(k) and pid not in self.by_name[k]: continue
-                self.by_name[k].add(pid)
+            for k, m in name_forms(n):
+                if only_new and any(p != pid for p, _ in self.by_name.get(k, ())): continue
+                self.by_name[k].add((pid, m))
 
     def link(self, kind, value, pid):
         if value not in (None, "", []): self.by[kind][value].add(pid)
+
+    def _names(self, n):
+        hit = set()
+        for k, mq in name_forms(n):
+            for pid, mt in self.by_name.get(k, ()):
+                if mq is None or mq == mt or (mt is None and not self._other_maker(pid, mq)): hit.add(pid)
+        return hit
+
+    def _other_maker(self, pid, mq):
+        own = self.maker_of(pid)
+        return bool(own) and mq not in own
 
     def find(self, ids=(), names=(), aliases=()):
         hit = set()
         for kind, v in ids: hit |= self.by[kind].get(v, set())
         if hit: return hit, "id"
-        for n in names:
-            for k in keys_of(n): hit |= self.by_name.get(k, set())
+        for n in names: hit |= self._names(n)
         if hit: return hit, "name"
         for a in aliases:
-            got = set()
-            for k in keys_of(a): got |= self.by_name.get(k, set())
+            got = self._names(a)
             if len(got) == 1: hit |= got
         return hit, ("alias" if hit else None)
 
@@ -125,7 +147,11 @@ def build(folder):
     lbmap, used = ours["launchbox_to_wikidata"], {u["q"]: u for u in ours["used"]}
     wd = load(folder, "wikidata", {})
     report = collections.defaultdict(list)
-    plats, P = {}, Placer()
+    plats = {}
+    def maker_of(pid):
+        e = plats.get(pid) or {}
+        return key(" ".join([e.get("maker") or "", (e.get("launchbox") or "").split(" ")[0]]))
+    P = Placer(maker_of)
 
     for r in lb_list:
         n = r["Name"]
@@ -160,7 +186,7 @@ def build(folder):
         pids = q_to.get(q) or P.find(names=[label] + info.get("aliases", []))[0]
         if not pids:
             # a parent item that is placed (Amiga 1200 -> Amiga) makes it a variant of that platform
-            par = {p for x in info.get("parents", []) for p in q_to.get(x, set())}
+            par = {p for x in info.get("parents", []) for p in (q_to.get(x) or P.by["q"].get(x) or set())}
             if len(par) == 1 and games:
                 pid = next(iter(par))
                 plats[pid]["variants"].append({"name": label or q, "wikidata": q, "games": games, "from": "wikidata parent"})
@@ -316,6 +342,12 @@ def build(folder):
             seen.add(key(v["name"])); vs.append(v)
         e["variants"] = vs
         e["games"] = sum(used.get(q, {}).get("games", 0) for q in e["wikidata"])
+        # the year the platform itself came out: its busiest Wikidata item's date, else LaunchBox's release date
+        main_q = max(e["wikidata"], key=lambda q: used.get(q, {}).get("games", 0), default=None)
+        y = (wd.get(main_q) or {}).get("year") if main_q else None
+        lbd = next((r.get("ReleaseDate", "")[:4] for r in lb_list if r["Name"] == e.get("launchbox")), "")
+        if lbd.isdigit(): y = int(lbd)          # LaunchBox's date is the console's own launch, not a later model's
+        if y: e["since"] = y
         e["key"] = pid
         out[oid] = {k: v for k, v in e.items()
                     if v not in (None, [], {}, "", set()) and (not k.endswith("_name") or k == "igdb_name")}

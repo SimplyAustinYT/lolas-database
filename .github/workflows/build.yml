@@ -111,12 +111,19 @@ jobs:
         run: python build/assemble.py build/out
       - name: Data sweep
         run: python build/audit.py build/out
+      - name: Console-cartridge arcade cabinets from MAME (PlayChoice-10, Super System, Mega-Tech, Mega Play...)
+        continue-on-error: true
+        run: |
+          git clone -q --depth 1 --filter=blob:none --sparse https://github.com/mamedev/mame dl/mame
+          git -C dl/mame sparse-checkout set src/mame
+          python tools/platforms/mame_cabinets.py dl/mame/src/mame build/px/mame_cabinets.json
+          rm -rf dl/mame
       - name: Platform list (one platform per machine, LaunchBox names, systems as filters; see FORMAT.md)
         continue-on-error: true
         run: |
           python tools/platforms/collect.py build/px --keep --db build/out/lolas-db.jsonl.gz
           python tools/platforms/draft.py build/px build/px/draft
-          python tools/platforms/attach.py build/out/lolas-db.jsonl.gz build/px/draft/xref.json
+          python tools/platforms/attach.py build/out/lolas-db.jsonl.gz build/px/draft/xref.json build/px/mame_cabinets.json
           cp build/px/draft/decisions.md build/out/platforms_decisions.md
           { echo "## Platform list"; head -3 build/px/draft/decisions.md | tail -1; } >> "$GITHUB_STEP_SUMMARY"
       - name: Summary

@@ -64,7 +64,15 @@ One list of platforms, the same for every frontend. Games keep their Wikidata `p
   "mega drive", "tg16", "cps2", "steam") -> our id. Keys are lower case, punctuation removed (see `matching/names.py`).
   A name two platforms could both claim is left out rather than guessed.
 - Each game: `plat` = our platform ids, `sys` = system or variant names where known ("CP System II", "Family Computer"),
-  `stores` = stores where Wikidata lists one as the platform.
+  `sysp` = the same per platform (`{"megadrive": ["Sega Mega Play (arcade cabinet)"]}`), `stores` = stores where
+  Wikidata lists one as the platform, `later` = platforms the game reached 10 or more years after it first came out
+  (re-releases: Virtual Console, Switch Online, Arcade Archives, PC collections), `cabinet` = arcade cabinets that ran
+  this console game's cartridge for time (PlayChoice-10, Nintendo Super System, Super Famicom Box, Sega Mega-Tech,
+  Sega Mega Play) when that is its only arcade release: such a game is not counted as Arcade. A game with a real
+  arcade version (MAME lists one outside those cabinets, or Wikidata names an arcade board) stays Arcade. Nintendo's
+  VS. System versions were real arcade versions and stay Arcade. The Wikidata `platforms` list is never changed, so
+  matching still finds the game from any of them.
+- `platform_list.platforms[id].since`: the year the platform came out.
 
 Built each week from LaunchBox, Wikidata, IGDB, Playnite, Skyscraper, ES-DE, Batocera and RetroPie names and IDs
 (`tools/platforms/`). Choices a person made (which platforms are one machine, stores as tags) are in
