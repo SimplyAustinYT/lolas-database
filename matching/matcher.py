@@ -91,7 +91,7 @@ class Index:
             for k in keys(n):
                 if k not in lb_keys: lb_keys.append(k)
         reason = "no name found"
-        elsewhere = {}
+        elsewhere, year_off = {}, {}
         for tier in TIERS:
             hits, nameonly = {}, {}
             for k in (k for k in lb_keys if tier_of(k) == tier):
@@ -102,7 +102,9 @@ class Index:
                         if tier == "": elsewhere[g["id"]] = (g, k)
                         continue
                     if not self.year_ok(g, qp, year):
-                        reason = max(reason, "name found, year differs", key=RANK.get); continue
+                        reason = max(reason, "name found, year differs", key=RANK.get)
+                        if tier == "": year_off[g["id"]] = g
+                        continue
                     (hits if gp else nameonly)[g["id"]] = g
             if tier == "main:":      # weakest keys: need an exact year
                 hits = {q: g for q, g in hits.items() if year and year in self.years(g, qp)}
@@ -118,21 +120,28 @@ class Index:
                     return q
             elif len(nameonly) > 1:
                 reason = "several games, could not pick"
-        q = self.other_platform(elsewhere, year)
+        q = self.other_platform(elsewhere, year, developer)
         if q:
             if why is not None: why["linked although Wikidata lists other platforms"] += 1
             return q
+        # the year differs (often a re-release year): accept one game when its developer or publisher matches
+        dev = self.dev_hits(year_off, developer) if len(year_off) <= 3 else []
+        if len(dev) == 1:
+            if why is not None: why["linked by developer although the year differs"] += 1
+            return dev[0]
         if why is not None: why[reason] += 1
         return None
 
-    def other_platform(self, elsewhere, year):
+    def other_platform(self, elsewhere, year, developer=""):
         """Wikidata often misses a port (a Switch or C64 version). Accept the game anyway when the
-        name belongs to that one game only, the name is not a short common word, and the year is exact."""
-        if len(elsewhere) != 1 or not year: return None
+        name belongs to that one game only, the name is not a short common word, and the year is exact
+        or the developer/publisher matches."""
+        if len(elsewhere) != 1: return None
         q, (g, k) = next(iter(elsewhere.items()))
         if len(self.keys.get(k, [])) != 1: return None
         if len(k.split()) < 2 and len(k) < 8: return None
-        return q if year in self.years(g, set()) else None
+        if year and year in self.years(g, set()): return q
+        return q if self.dev_hits({q: g}, developer) else None
 
     def pick(self, hits, year, qp, developer):
         if len(hits) == 1: return next(iter(hits))

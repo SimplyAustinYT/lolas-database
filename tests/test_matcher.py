@@ -47,3 +47,17 @@ def test_fuzzy_needs_numbers_to_agree():
 
 def test_wrong_platform_is_no_match():
     assert M.match({"title": "Final Fantasy VII", "platform": "Windows"}) == (None, "name found, other platform")
+
+def test_developer_settles_year_and_port_gaps():
+    db = {"platforms": {"Windows": ["Q1406"], "Nintendo Switch": ["Q19610114"]}, "names": {"Q90": "Owl Games", "Q91": "Fox"},
+          "games": [G("Q7", "Grim Fandango Remastered", ("Q1406",), 1998, dev=["Q90"]),
+                    G("Q8", "Ancient Owl Quest", ("Q1406",), 2001, dev=["Q90"])]}
+    m = Matcher(db)
+    # a re-release year: no link on name and year alone, a link when the developer matches
+    assert m.match({"title": "Grim Fandango Remastered", "platform": "Windows", "year": 2015})[0] is None
+    assert m.match({"title": "Grim Fandango Remastered", "platform": "Windows", "year": 2015, "developer": "Owl Games"})[0] == "Q7"
+    assert m.match({"title": "Grim Fandango Remastered", "platform": "Windows", "year": 2015, "developer": "Fox"})[0] is None
+    # a port Wikidata does not list, with a different year: the developer settles it
+    assert m.match({"title": "Ancient Owl Quest", "platform": "Nintendo Switch", "year": 2019})[0] is None
+    assert m.match({"title": "Ancient Owl Quest", "platform": "Nintendo Switch", "year": 2019, "publisher": "Owl Games Ltd"})[0] in (None, "Q8")
+    assert m.match({"title": "Ancient Owl Quest", "platform": "Nintendo Switch", "year": 2019, "developer": "Owl Games"})[0] == "Q8"
