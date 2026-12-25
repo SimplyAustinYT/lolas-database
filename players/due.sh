@@ -1,6 +1,7 @@
 #!/bin/bash
 # SPDX-License-Identifier: GPL-3.0-only
-# Starts the weekly database build and the monthly history archive when they are due, in case
+# Starts the weekly database build, the monthly history archive and the website refresh when they are due,
+# and the hourly alert check, in case
 # GitHub's own timers don't (they haven't for this repo). Called by keeper.yml after each hour.
 # Needs GH_TOKEN with actions: write. Safe to run often: it only starts a job that is overdue.
 set -u
@@ -24,3 +25,10 @@ if [ "$(date -u +%d)" -le 7 ]; then
     fi
   fi
 fi
+# website: refresh the player graphs every 6 hours (the site's own timer is as unreliable as the others)
+if [ $(( now - $(last site.yml) )) -gt $(( 6 * 3600 )) ] && ! busy site.yml; then
+  echo "website refresh is due: starting it"; gh workflow run site.yml --ref main -R "$repo"
+fi
+# alerts: runs started with the job's own token never start the Alert job, so ask for its full check
+# every hour; it opens the "needs attention" issue on any problem and closes it once all is well
+if ! busy alert.yml; then gh workflow run alert.yml --ref main -R "$repo" || echo "could not start the alert check"; fi
