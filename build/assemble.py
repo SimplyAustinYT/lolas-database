@@ -7,6 +7,7 @@ Writes <out>/lolas-db.jsonl.gz and <out>/report.md. Stops without writing the
 database if the result looks broken, so a bad week never replaces a good one.
 """
 import collections, datetime as dt, gzip, json, os, sys
+from igdb import igdb_platform_ids
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "matching"))
 from names import keys
 
@@ -39,41 +40,20 @@ OPTIONAL = {  # file -> source entry, added only when the stage produced it
                                           "own user review summary", "url": "https://store.steampowered.com/"}),
 }
 
-# IGDB platform names -> the Wikidata items our games use (unlisted IGDB names are left out and reported)
-IGDB_PLATFORMS = {
-    "PC (Microsoft Windows)": "Q1406", "Mac": "Q14116", "Linux": "Q388", "Nintendo Switch": "Q19610114", "Nintendo Switch 2": "Q122761124",
-    "iOS": "Q48493", "Android": "Q94", "PlayStation": "Q10677", "PlayStation 2": "Q10680", "PlayStation 3": "Q10683",
-    "PlayStation 4": "Q5014725", "PlayStation 5": "Q63184502", "PlayStation Portable": "Q170325", "PlayStation Vita": "Q188808",
-    "Xbox": "Q132020", "Xbox 360": "Q48263", "Xbox One": "Q13361286", "Xbox Series X|S": "Q98973368",
-    "Commodore C64/128/MAX": "Q99775", "Amiga": "Q100047", "DOS": "Q170434", "Arcade": "Q192851", "Web browser": "Q6368",
-    "Nintendo DS": "Q170323", "Nintendo 3DS": "Q203597", "New Nintendo 3DS": "Q203597", "Wii": "Q8079", "Wii U": "Q56942",
-    "Nintendo GameCube": "Q182172", "Nintendo 64": "Q184839", "Nintendo Entertainment System": "Q172742",
-    "Super Nintendo Entertainment System": "Q183259", "Family Computer Disk System": "Q135321",
-    "Game Boy": "Q186437", "Game Boy Color": "Q203992", "Game Boy Advance": "Q188642",
-    "ZX Spectrum": "Q23882", "Amstrad CPC": "Q478829", "Atari ST/STE": "Q627302", "Atari 2600": "Q206261", "Atari 8-bit": "Q249075",
-    "MSX": "Q853547", "Sega Mega Drive/Genesis": "Q10676", "Sega Master System/Mark III": "Q209868", "Sega Game Gear": "Q751719",
-    "Sega CD": "Q1047516", "Sega Saturn": "Q200912", "Dreamcast": "Q184198", "TurboGrafx-16/PC Engine": "Q1057377",
-    "PC-9800 Series": "Q183505", "PC-8800 Series": "Q1338888", "Apple II": "Q201652", "Apple IIGS": "Q1282269",
-    "BBC Microcomputer System": "Q749976", "Acorn Archimedes": "Q41357", "Acorn Electron": "Q342163", "ColecoVision": "Q1046862",
-    "3DO Interactive Multiplayer": "Q229429", "Philips CD-i": "Q1023103", "Windows Phone": "Q4885200", "Playdate": "Q63993524",
-    "Neo Geo AES": "Q1054350", "Amstrad GX4000": "Q981935", "Atari Jaguar": "Q650601", "Atari Lynx": "Q753600",
-}
 
 def add_igdb_facts(by_id, facts):
-    """Year and platforms from IGDB for games Wikidata gives none: never replaces what Wikidata says."""
+    """Release year from IGDB for games Wikidata gives none, and IGDB's platforms added to Wikidata's
+    (Wikidata often lists only some of a game's systems). Never removes or replaces what Wikidata says."""
     years = plats = 0; unknown = collections.Counter()
     for q, f in facts.items():
         g = by_id.get(q)
         if not g: continue
         if not g.get("released") and isinstance(f.get("year"), int) and 1940 <= f["year"] <= 2040:
             g["released"] = {"": f["year"]}; years += 1
-        if not g.get("platforms") and f.get("platforms"):
-            ps = []
-            for n in f["platforms"]:
-                p = IGDB_PLATFORMS.get(n)
-                if p and p not in ps: ps.append(p)
-                elif not p: unknown[n] += 1
-            if ps: g["platforms"] = ps; plats += 1
+        ids, missing = igdb_platform_ids(f.get("platforms") or [])
+        for n in missing: unknown[n] += 1
+        new = [p for p in ids if p not in g.get("platforms", [])]
+        if new: g.setdefault("platforms", []).extend(new); plats += 1
     return years, plats, unknown
 
 def add_scores(g, extra):
@@ -207,7 +187,7 @@ def main(out="build/out"):
     igf = opt("igdb_facts.json")
     if igf:
         ny, npl, unknown = add_igdb_facts(by_id, igf)
-        print(f"IGDB filled {ny:,} release years and {npl:,} platform lists" +
+        print(f"IGDB filled {ny:,} release years and added platforms to {npl:,} games" +
               (f"; IGDB platforms not mapped: {', '.join(f'{n} ({c})' for n, c in unknown.most_common(15))}" if unknown else ""))
     art = opt("igdb_art.json")
     for q, a in (art or {}).items():

@@ -85,4 +85,4 @@ def test_igdb_facts_only_fill_gaps(tmp_path, monkeypatch):
     assemble.main(str(tmp_path))
     g = {x["id"]: x for x in assemble.read_db(str(tmp_path / "lolas-db.jsonl.gz"))["games"]}
     assert g["Q1"]["released"] == {"": 1998} and g["Q1"]["platforms"] == ["Q184839"]
-    assert g["Q2"]["released"] == {"": 1999} and g["Q2"]["platforms"] == ["Q10677"]     # Wikidata's own facts kept
+    assert g["Q2"]["released"] == {"": 1999} and g["Q2"]["platforms"] == ["Q10677", "Q1406"]   # Wikidata kept, IGDB platform added

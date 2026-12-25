@@ -14,6 +14,7 @@ from urllib.parse import unquote
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "matching"))
 from names import key, keys
 from matcher import Index, RANK, wiki_title
+from igdb import igdb_platform_ids
 
 def iter_xml(path, tags):
     for _, el in ET.iterparse(path, events=("end",)):
@@ -26,9 +27,16 @@ def lb_year(rec):
     return int(y) if y.isdigit() else None
 
 def load_games(out):
+    # IGDB's platform lists (igdb.py, run earlier in the build) count too: Wikidata often lists only some systems
+    facts = {}
+    if os.path.exists(f"{out}/igdb_facts.json"):
+        try: facts = json.load(open(f"{out}/igdb_facts.json", encoding="utf-8"))
+        except Exception as e: print(f"ignoring igdb_facts.json: {e}")
     with open(f"{out}/games.jsonl", encoding="utf-8") as fh:
         for line in fh:
             g = json.loads(line)
+            extra, _ = igdb_platform_ids((facts.get(g["id"]) or {}).get("platforms") or [])
+            if extra: g["platforms"] = g.get("platforms", []) + [p for p in extra if p not in g.get("platforms", [])]
             if "keys" not in g:
                 ks = []
                 for n in g.get("names", []) + [g["name"]]:

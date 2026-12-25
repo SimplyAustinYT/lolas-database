@@ -122,3 +122,10 @@ def test_rerelease_links_original():
     assert L.rerelease(idx, "Arcade Archives: Galaga", 2023) is None        # two games called Galaga
     assert L.rerelease(idx, "Rolling Thunder", 2022) is None                # no re-release prefix
     assert L.rerelease(idx, "ACA NEOGEO Rolling Thunder", 1980) is None     # earlier than the original
+
+def test_igdb_platforms_count_for_links(tmp_path):
+    # Wikidata lists only Windows; IGDB says it was on PlayStation too, so the PlayStation entry links by name
+    games = [{"id": "Q60", "name": "Oddworld: Abe's Oddysee", "platforms": ["Q1406"], "released": {"": 1997}}]
+    json.dump({"Q60": {"platforms": ["PC (Microsoft Windows)", "PlayStation"]}}, open(tmp_path / "igdb_facts.json", "w"))
+    links, _ = run(tmp_path, g(1, "Oddworld: Abe's Oddysee", "Sony Playstation", 1997), games)
+    assert links["1"] == ["Q60", "name"]
