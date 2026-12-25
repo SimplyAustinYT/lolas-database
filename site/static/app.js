@@ -295,14 +295,13 @@
     if (hourly.length >= 2) views.push(["48 hours", hourly.map((x) => [x[0], x[1]])]);
     if (daily.length >= 2) {
       views.push(["30 days", daily.slice(-30).map((x) => [x[0], x[1], x[2]])]);
-      if (daily.length > 30) views.push(["All time", daily.map((x) => [x[0], x[1], x[2]])]);
     }
     el.innerHTML = `<div class="graph-head"><div style="display:flex;flex-direction:column;gap:4px"><span class="label">Players right now (Steam)</span>
       <div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:12px"><span style="font-size:34px;font-weight:900;color:#fff">${now ? n(now[1]) : "–"}</span>
       ${peak != null ? `<span class="note" style="font-size:14px">24-hour peak ${n(peak)}</span>` : ""}</div></div>
       ${views.length > 1 ? `<div class="tabs" role="group" aria-label="Time range">${views.map((v, i) => `<button type="button" data-v="${i}" class="${i ? "" : "on"}" aria-pressed="${i ? "false" : "true"}">${esc(v[0])}</button>`).join("")}</div>` : ""}</div>
       <div class="graph"></div>
-      <p class="note" style="margin:10px 0 0">${now ? `Last sample ${esc(when(now[0].toISOString()))}. ` : ""}Busy games are sampled every hour, quieter ones in rotation; daily views show the average with the peak shaded.</p>`;
+      <p class="note" style="margin:10px 0 0">${now ? `Last sample ${esc(when(now[0].toISOString()))}. ` : ""}Busy games are sampled every hour, quieter ones in rotation. The 30-day view shows each day's average with the peak shaded.</p>`;
     const g = el.querySelector(".graph");
     const draw = (i) => { if (views[i]) chart(g, views[i][1], i > 0); else g.innerHTML = `<p class="note">Not enough samples yet.</p>`; };
     el.querySelectorAll(".tabs button").forEach((b) => b.addEventListener("click", () => {
@@ -388,6 +387,7 @@
       <div class="panel" style="display:flex;flex-direction:column;gap:10px;font-size:15px">
         <p style="margin:0">The LOLAS database is one open file of game facts, built every week from public sources. It was made for the LOLAS LaunchBox and Big Box theme, so the theme can show names, scores and links for every game with no keys or sign-ups.</p>
         <p style="margin:0">It holds ${n(d.games)} games. Nothing about anyone's own games, collection or computer is in it: matching to a library happens only on that person's PC.</p>
+        <p style="margin:0">Player numbers come from Steam every hour. This site shows the last 48 hours and the last 30 days; the full history is kept privately.</p>
         <p style="margin:0">Pictures are never stored. This site loads them straight from Steam and IGDB by their IDs; they belong to their publishers.</p></div>
       <div class="panel"><h2>Sources</h2><table class="list"><tbody>
         <tr><td>Wikidata</td><td>names, platforms, dates, people, series, links (CC0)</td></tr>

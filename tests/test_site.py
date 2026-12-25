@@ -36,6 +36,8 @@ def test_build_site(tmp_path):
     data = tmp_path / "data"; (data / "raw" / "2026-12-25").mkdir(parents=True); (data / "daily" / "steam").mkdir(parents=True)
     (data / "raw" / "2026-12-25" / "1005.csv").write_text("source,key,count\nsteam,730,830943\nsteam,999,5\nnetplay,x,3\n")
     (data / "raw" / "2026-12-25" / "1105.csv").write_text("source,key,count\nsteam,730,750369\n")
+    (data / "daily" / "steam" / "2026-11.csv").write_text("day,key,min,avg,max,samples\n" +
+        "".join(f"2026-11-{d:02d},730,1,5,9,24\n" for d in range(1, 31)))
     (data / "daily" / "steam" / "2026-12.csv").write_text("day,key,min,avg,max,samples\n2026-12-24,730,1,700000,1235807,13\n")
     (data / "steam_store.csv").write_text("appid,checked,mc,review_desc,positive,negative,total\n730,2026-12-24,,Very Positive,85,15,100\n")
     out = tmp_path / "out"
@@ -45,7 +47,8 @@ def test_build_site(tmp_path):
     assert home["games"] == 2 and home["mostPlayed"] == [["Q10", "Counter-Strike 2", "730", 750369]]
     g = json.loads((out / "data" / "games" / "10.json").read_text())["Q10"]
     assert g["players"]["hourly"] == [["2026-12-25T10:05Z", 830943], ["2026-12-25T11:05Z", 750369]]
-    assert g["players"]["daily"] == [["2026-12-24", 700000, 1235807]]
+    assert len(g["players"]["daily"]) == 30 and g["players"]["daily"][-1] == ["2026-12-24", 700000, 1235807]
+    assert g["players"]["daily"][0][0] == "2026-11-02"      # only the last 30 days go on the public site
     assert g["reviews"] == {"desc": "Very Positive", "percent": 85, "total": 100}
     assert g["genres"] == ["First-person shooter"] and g["modes"] == ["Single-player"] and g["dev"] == ["Valve"]
     assert g["igdb"] == {"cover": "co1", "artwork": "ar1"} and g["card"]["text"] == "82"

@@ -19,6 +19,7 @@ No picture is copied: pages load pictures from Steam and IGDB by ID.
 import collections, csv, glob, gzip, json, os, re, shutil, sys, unicodedata
 
 SHARDS = 1000
+DAILY_DAYS = 30        # the website shows the last 30 days only: the long-run player history stays private
 PLATFORM_LIST = 400
 SEARCH_STOP = {"the", "of", "a", "an", "and", "in", "on", "to", "for", "de", "la", "le", "el", "les", "der", "die", "das"}
 METACRITIC, OPENCRITIC, GAMERANKINGS, IGDB, STEAM = "Q150248", "Q21039459", "Q3100484", "IGDB", "Q337535"
@@ -140,7 +141,8 @@ def links(g):
 # ---------- players ----------
 
 def read_players(root):
-    """hourly[appid] = [[utc, count], ...] for the last 48 samples; daily[appid] = [[day, avg, max], ...];
+    """hourly[appid] = [[utc, count], ...] for the last 48 samples; daily[appid] = [[day, avg, max], ...]
+    (build() shows only the last DAILY_DAYS of it);
     latest = (utc, {appid: count}) from the newest sample."""
     hourly, daily, latest = collections.defaultdict(list), collections.defaultdict(list), (None, {})
     if not root or not os.path.isdir(root): return hourly, daily, latest
@@ -265,7 +267,7 @@ def build(db_path, data_root, out):
                 d, pct, total = reviews[st]
                 rec["reviews"] = {"desc": d, "percent": pct, "total": total}
             if st in hourly or st in daily:
-                rec["players"] = {"hourly": hourly.get(st, []), "daily": daily.get(st, [])}
+                rec["players"] = {"hourly": hourly.get(st, []), "daily": daily.get(st, [])[-DAILY_DAYS:]}
         shards[shard_of(g["id"])][g["id"]] = {k: v for k, v in rec.items() if v not in (None, [], {})}
 
         pic = (art or {}).get("artwork") or (art or {}).get("screenshot")
