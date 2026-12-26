@@ -204,6 +204,10 @@
         <a class="capsule" href="#/game/${esc(t[0])}" data-name="${esc(t[1])}">
           <div style="position:relative">${capsuleArt(t[2], pic(PICS[t[2]]), t[1])}<span class="rank">#${i + 2}</span></div>
           <div class="capsule-info"><b>${esc(t[1])}</b><span>${n(t[3])} playing</span></div></a>`).join("")}</section>` : ""}
+      ${(d.birthdays || []).length ? `<section><h2>Big birthdays this year</h2>${sub("Well-known games that came out 10, 20, 25, 30 and 40 years ago. Only release years are known, so these are for the whole year.")}
+        ${d.birthdays.map(([age, yr, items]) => `<div class="bday"><div class="bday-age"><b>${age}</b><span>years old<br>(${esc(yr)})</span></div><div class="capsules small-caps">${items.map((x) => `
+          <a class="capsule" href="#/game/${esc(x[0])}" data-name="${esc(x[1])}">${capsuleArt(x[3], pic(x[4]), x[1])}
+          <div class="capsule-info"><b>${esc(x[1])}</b></div></a>`).join("")}</div></div>`).join("")}</section>` : ""}
       <section class="grid2">
         <div class="panel"><h2>Where the score card comes from</h2>${sub("Each game shows one critic score. This counts how many games get theirs from each review site.")}<div class="bars">
           ${d.cardSources.map((s) => `<div><div class="bar-top"><span>${srcName[s[0]]}</span><b>${n(s[1])}</b></div>

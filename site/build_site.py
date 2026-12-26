@@ -561,6 +561,14 @@ def build(db_path, data_root, out):
     # "sniff out a random game": a pool of well-known games with pictures
     pool = sorted((q for q in by_id if pic_of(by_id[q]) or by_id[q].get("ids", {}).get("steam")), key=lambda q: -pops[q])[:3000]
     home["randomPool"] = pool
+    # big birthdays: the best-known games turning 10, 20, 25, 30 and 40 this year (release years only, no dates)
+    this_year = int(str(home.get("built") or "")[:4] or 0) or __import__("datetime").datetime.utcnow().year
+    bday = []
+    for age in (10, 20, 25, 30, 40):
+        picks = sorted((q for q in by_id if years[q] == this_year - age and (pic_of(by_id[q]) or first_id(by_id[q], "steam"))),
+                       key=lambda q: -pops[q])[:6]
+        if picks: bday.append([age, this_year - age, [item(q) for q in picks]])
+    home["birthdays"] = bday
     # version stamps, so browsers pick up new scripts and styles straight after a rebuild
     import hashlib
     idx = f"{out}/index.html"
