@@ -33,8 +33,8 @@ def main(xml_path, out):
     turned_down = collections.Counter()
     state = {"cand": None}
 
-    def other_platform(self, elsewhere, year, developer=""):
-        q = original(self, elsewhere, year, developer)
+    def other_platform(self, elsewhere, year, developer="", platform=""):
+        q = original(self, elsewhere, year, developer, platform)
         state["cand"] = None
         if q or not elsewhere: return q
         if len(elsewhere) != 1: turned_down["several Wikidata games share the name"] += 1; return None

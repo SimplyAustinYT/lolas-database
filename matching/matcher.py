@@ -120,7 +120,7 @@ class Index:
                     return q
             elif len(nameonly) > 1:
                 reason = "several games, could not pick"
-        q = self.other_platform(elsewhere, year, developer)
+        q = self.other_platform(elsewhere, year, developer, platform)
         if q:
             if why is not None: why["linked although Wikidata lists other platforms"] += 1
             return q
@@ -132,16 +132,22 @@ class Index:
         if why is not None: why[reason] += 1
         return None
 
-    def other_platform(self, elsewhere, year, developer=""):
+    def other_platform(self, elsewhere, year, developer="", platform=""):
         """Wikidata often misses a port (a Switch or C64 version). Accept the game anyway when the
         name belongs to that one game only, the name is not a short common word, and the year is exact
-        or the developer/publisher matches."""
+        or the developer/publisher matches. Also accepted: a game first released in 2010 or later that
+        reached a current console 0-3 years after (indie PC games ported to Switch, PS4, Vita, Xbox One);
+        tested on a sample before adding (tools/launchbox_misses.py: 20 of 20 right). Older games are
+        left out of that rule: same-named homebrew and unofficial clones made it wrong there."""
         if len(elsewhere) != 1: return None
         q, (g, k) = next(iter(elsewhere.items()))
         if len(self.keys.get(k, [])) != 1: return None
         if len(k.split()) < 2 and len(k) < 8: return None
         if year and year in self.years(g, set()): return q
-        return q if self.dev_hits({q: g}, developer) else None
+        if self.dev_hits({q: g}, developer): return q
+        first = min(g.get("released", {}).values(), default=None)
+        if year and first and first >= 2010 and 0 <= year - first <= 3 and platform in MODERN_PORT_PLATFORMS: return q
+        return None
 
     def pick(self, hits, year, qp, developer):
         if len(hits) == 1: return next(iter(hits))
@@ -153,6 +159,10 @@ class Index:
             if exact: cand = exact
         dev = self.dev_hits(cand, developer)
         return dev[0] if len(dev) == 1 else None
+
+MODERN_PORT_PLATFORMS = {"Nintendo Switch", "Nintendo Switch 2", "Sony Playstation 4", "Sony Playstation 5",
+                         "Sony Playstation Vita", "Microsoft Xbox One", "Microsoft Xbox Series X/S", "Nintendo 3DS",
+                         "Nintendo Wii U", "Android"}
 
 RANK = {"no name found": 0, "name found, other platform": 1, "name found, year differs": 2,
         "several games, could not pick": 3}
