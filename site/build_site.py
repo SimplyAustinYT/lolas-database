@@ -406,6 +406,9 @@ def build(db_path, data_root, out):
         if g.get("ra"): rec["ra"] = g["ra"]
         if g.get("recomp"): rec["recomp"] = g["recomp"]
         if g.get("players"): rec["players"] = g["players"]
+        if g.get("dates"):
+            fd = min(g["dates"].values())
+            if year and fd[:4] == str(year): rec["date"] = fd      # the earliest full date, if it is the first release
         if g.get("esrb"): rec["esrb"] = g["esrb"]
         art = (g.get("art") or {}).get("igdb")
         if art: rec["igdb"] = art
