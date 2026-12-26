@@ -443,6 +443,10 @@ def build(db_path, data_root, out):
             e = dict(e); e["systems"] = [[sp, PL[sp]["name"]] for sp in e.get("systems", []) if sp in PL] if PL else []
             tools["emulators"].append(e)
         tools["frontends"] = cat.get("frontends", [])
+        names = {e["id"]: e["name"] for e in cat.get("emulators", [])}
+        plays = {e["id"]: set(e.get("systems", [])) for e in cat.get("emulators", [])}
+        tools["best"] = {sp: [eid, names[eid]] for sp, eid in (cat.get("best") or {}).items()
+                         if sp in PL and eid in names and sp in plays[eid]}
     with open(f"{out}/data/tools.json", "w", encoding="utf-8") as fh:
         json.dump(tools, fh, ensure_ascii=False, separators=(",", ":"))
     emus_for = collections.defaultdict(list)
@@ -470,6 +474,7 @@ def build(db_path, data_root, out):
         if emus_for.get(p): page["emulators"] = emus_for[p]
         pid_ = next((k for k, v in PL.items() if v["name"] == p), None)
         if pid_: page["pid"] = pid_
+        if pid_ and tools.get("best", {}).get(pid_): page["best"] = tools["best"][pid_]
         n_later = sum(1 for q in ids if p in game_later.get(q, ()))
         if n_later: page["later"] = n_later
         n_ra = sum(1 for q in ids if by_id[q].get("ra"))

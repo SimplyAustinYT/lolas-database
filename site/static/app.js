@@ -301,12 +301,16 @@
     app.innerHTML = `<div class="stack"><div><h1>Emulators and frontends</h1>
       ${sub("Everything you need to play the games in this database, in one place. Emulators run the games; frontends gather your whole collection into one place to browse and launch; tools help sort and scrape. Pick a platform to see what plays it. Only official sites are linked, and no games or BIOS files are offered.")}</div>
       <div class="filters"><label>Platform <select id="tool-plat"><option value="">All platforms</option>${plats.map(([sp, nm]) => `<option value="${esc(sp)}">${esc(nm)}</option>`).join("")}</select></label></div>
-      <section><h2>Emulators</h2>${sub("Programs that act like the original console or computer, so its games run on your device.")}<div class="tools" id="emus"></div></section>
+      <section><h2>Emulators</h2>${sub("Programs that act like the original console or computer, so its games run on your device.")}<p class="panel" id="best-note" hidden style="margin:0 0 12px"></p><div class="tools" id="emus"></div></section>
       <section><h2>Frontends and tools</h2>${sub("Frontends show your games from every system in one place; tools tidy, check and scrape a collection. Where LOLAS data works with one, it says how.")}<div class="tools">${d.frontends.map(card).join("")}</div></section></div>`;
     const sel = app.querySelector("#tool-plat");
     const draw = () => {
-      const v = sel.value;
-      const list = d.emulators.filter((e) => !v || e.systems.some(([sp]) => sp === v));
+      const v = sel.value, best = v && (d.best || {})[v];
+      const list = d.emulators.filter((e) => !v || e.systems.some(([sp]) => sp === v))
+        .sort((a, b) => (best ? (b.id === best[0]) - (a.id === best[0]) : 0));
+      const bestNote = app.querySelector("#best-note");
+      bestNote.innerHTML = best ? `<b>Best way to play:</b> ${esc(best[1])}, the emulator most guides recommend first for this platform today. It's shown first below; the others are good too.` : "";
+      bestNote.hidden = !best;
       app.querySelector("#emus").innerHTML = list.map(card).join("") || `<p class="note">No emulator listed for this platform yet.</p>`;
     };
     sel.addEventListener("change", draw);
@@ -743,7 +747,7 @@
         <p class="note" style="margin:6px 0 0">"Best known" ranks games by Steam reviews, critic scores and how widely they are written about. Scores are the critic score the LOLAS theme shows.${d.later ? ` A "later release" is a game that reached this platform 10 or more years after it first came out, such as a Virtual Console, Switch Online, Arcade Archives or PC collection release.` : ""}</p>
         ${d.aka && d.aka.length ? `<p class="note" style="margin:6px 0 0">Also known as: ${d.aka.map(esc).join(", ")}</p>` : ""}
         ${d.stores && d.stores.length ? `<p class="note" style="margin:6px 0 0">Stores: ${d.stores.map(esc).join(", ")}</p>` : ""}
-        ${d.emulators && d.emulators.length ? `<p class="note" style="margin:6px 0 0">Play it with: ${d.emulators.map((e) => esc(e[1])).join(", ")} · <a href="#/tools/${esc(d.pid || "")}">see them all</a></p>` : ""}</div>
+        ${d.emulators && d.emulators.length ? `<p class="note" style="margin:6px 0 0">${d.best ? `Best way to play: <b>${esc(d.best[1])}</b> (the usual pick) · ` : ""}${((o) => o.length ? `Also plays it: ${o.map((e) => esc(e[1])).join(", ")} · ` : "")(d.emulators.filter((e) => !d.best || e[0] !== d.best[0]))}<a href="#/tools/${esc(d.pid || "")}">see them all</a></p>` : ""}</div>
       <form class="filters" aria-label="Sort and filter">
         <label>Sort by <select name="sort"><option value="pop">Best known</option><option value="score">Highest score</option><option value="new">Newest</option><option value="old">Oldest</option><option value="az">Name A–Z</option></select></label>
         <label>Score <select name="min"><option value="0">Any</option><option value="1">Has a score</option><option value="60">60+</option><option value="75">75+</option><option value="90">90+</option></select></label>

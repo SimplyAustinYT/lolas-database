@@ -23,3 +23,11 @@ def test_catalog():
                 if k in e: assert e[k].startswith("https://"), (e["id"], k)
             for s in e.get("systems", []):
                 assert s in known, (e["id"], s)
+
+
+def test_best_picks():
+    cat = load("catalog/tools.json")
+    plays = {e["id"]: set(e.get("systems", [])) for e in cat["emulators"]}
+    for sp, eid in cat.get("best", {}).items():
+        if sp == "_about": continue
+        assert eid in plays and sp in plays[eid], (sp, eid)
