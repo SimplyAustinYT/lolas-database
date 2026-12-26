@@ -67,9 +67,22 @@ jobs:
               age=$(( ( $(date +%s) - $(date -d "$built" +%s) ) / 86400 ))
               if [ $age -gt 8 ]; then healthy=0; problems="$problems"$'\n\n'"The database was last built $age days ago (weekly build is overdue)."; fi
             fi
-            running=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/keeper.yml/runs?status=in_progress" -q '.total_count' || echo 1)
-            queued=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/keeper.yml/runs?status=queued" -q '.total_count' || echo 0)
-            if [ "$running" = "0" ] && [ "$queued" = "0" ]; then
+            # the keeper hands over to a fresh copy of itself (every ~5 hours, and whenever new code lands), and this
+            # check often runs at that very moment: only call it stopped if no copy is running, queued or just
+            # started after three looks over about two minutes
+            keeper_alive() {
+              for st in in_progress queued requested waiting pending; do
+                n=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/keeper.yml/runs?status=$st" -q '.total_count' 2>/dev/null || echo 1)
+                [ "${n:-0}" != "0" ] && return 0
+              done
+              return 1
+            }
+            alive=0
+            for look in 1 2 3; do
+              if keeper_alive; then alive=1; break; fi
+              [ $look -lt 3 ] && sleep 45
+            done
+            if [ $alive = 0 ]; then
               healthy=0; problems="$problems"$'\n\n'"The player history keeper is not running (it may have been disabled or failed to restart itself)."
             fi
           fi
