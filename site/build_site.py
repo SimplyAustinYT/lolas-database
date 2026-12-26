@@ -189,6 +189,22 @@ def read_steam_total(root):
     return {"hourly": [list(r) for r in rows[-48:]], "daily": daily[-30:], "since": rows[0][0],
             "peakOnline": [top_on[1], top_on[0]], "peakInGame": [top_in[2], top_in[0]]}
 
+def read_progress(root):
+    """How far the two Steam jobs have got: {"apps", "store", "store_pics", "players"} counts, or None."""
+    if not root or not os.path.exists(f"{root}/steam_apps.txt"): return None
+    apps = {x.strip() for x in open(f"{root}/steam_apps.txt") if x.strip().isdigit()}
+    store = pics = 0
+    if os.path.exists(f"{root}/steam_store.csv"):
+        for r in csv.DictReader(open(f"{root}/steam_store.csv", encoding="utf-8")):
+            if r.get("appid") in apps:
+                store += 1
+                if r.get("type") == "none" or r.get("header"): pics += 1     # done: details read, picture looked for
+    seen = 0
+    if os.path.exists(f"{root}/state.json"):
+        st = json.load(open(f"{root}/state.json", encoding="utf-8"))
+        seen = len((set(st.get("last", {})) | set(st.get("zeros", {}))) & apps)
+    return {"apps": len(apps), "store": store, "store_done": pics, "players": seen}
+
 def read_headers(root):
     """{appid: path of its Steam header picture under /apps/<appid>/} from the hourly store pass (newer games keep
     their pictures in a hashed folder, so the plain address is missing for them)."""
@@ -564,6 +580,8 @@ def build(db_path, data_root, out):
     n_ser = lookup_files({re.sub(r"[^A-Z0-9]", "", k.upper()): v for k, v in (header.get("serials") or {}).items()},
                          "serial", lambda k: k[:1])
     home["lookup"] = {"crc": n_crc, "serial": n_ser}
+    prog = read_progress(data_root)
+    if prog: home["progress"] = prog
     # one small file for frontends: every platform with its names and ids elsewhere, and a spelling lookup
     keep = ("name", "launchbox", "type", "maker", "short", "since", "aka", "wikidata", "igdb", "igdb_slug", "mobygames",
             "mobygames_slug", "gamefaqs", "screenscraper", "tgdb", "libretro", "handles", "games")

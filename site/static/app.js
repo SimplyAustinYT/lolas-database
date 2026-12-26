@@ -796,6 +796,14 @@
         <p style="margin:0">It holds ${n(d.games)} games. Nothing about anyone's own games, collection or computer is in it: matching to a library happens only on that person's PC.</p>
         <p style="margin:0">Player numbers come from Steam every hour. Each game's page shows its full history; copying, scraping or republishing the player data in bulk is not allowed.</p>
         <p style="margin:0">Pictures are never stored. This site loads them straight from Steam and IGDB by their IDs; they belong to their publishers.</p></div>
+      ${d.progress ? ((p) => {
+        const row = (label, done, total, note) => `<div class="prog"><div class="prog-head"><b>${label}</b><span>${n(done)} of ${n(total)} · ${Math.floor(100 * done / Math.max(1, total))}%</span></div>
+          <div class="bar"><i style="width:${Math.min(100, 100 * done / Math.max(1, total)).toFixed(1)}%"></i></div><p class="note" style="margin:4px 0 0">${note}</p></div>`;
+        return `<div class="panel" id="progress" style="display:flex;flex-direction:column;gap:14px"><h2 style="margin:0">Steam collection progress</h2>
+          ${sub("Two jobs work through every Steam game the database tracks, non-stop. These numbers update each time the site refreshes, about every 6 hours.")}
+          ${row("Player counts", p.players, p.apps, "Every game's first player count. After that busy games are sampled every hour and the rest in rotation.")}
+          ${row("Store details and pictures", p.store_done, p.apps, "Picture, review summary, Metacritic score on Steam, developer and year, read as fast as Steam allows, then re-checked every 30 days.")}
+        </div>`; })(d.progress) : ""}
       <div class="panel" id="use-the-data" style="display:flex;flex-direction:column;gap:10px;font-size:15px"><h2 style="margin:0">Use the data in your frontend, theme or tool</h2>
         <p style="margin:0">Everything here is free to use, with no key or sign-up. Please keep a copy rather than asking again for every game, and credit the sources below.</p>
         <table class="list"><tbody>
