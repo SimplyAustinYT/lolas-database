@@ -15,6 +15,12 @@ import matcher
 from launchbox import iter_xml, lb_year, load_games
 
 PORT_YEARS = int(os.environ.get("PORT_YEARS", "6"))
+# MODERN_ONLY=1: only games first released in 2010 or later, ported to a current console or PC (where same-named
+# homebrew and unofficial clones of old games don't come up)
+MODERN_ONLY = os.environ.get("MODERN_ONLY") == "1"
+MODERN = {"Nintendo Switch", "Nintendo Switch 2", "Sony Playstation 4", "Sony Playstation 5", "Sony Playstation Vita",
+          "Microsoft Xbox One", "Microsoft Xbox Series X/S", "Nintendo 3DS", "Nintendo Wii U", "Windows", "Linux",
+          "Apple Mac OS", "Android", "Apple iOS"}
 
 def main(xml_path, out):
     pm = json.load(open(f"{out}/platforms.json", encoding="utf-8"))["launchbox"]
@@ -42,7 +48,7 @@ def main(xml_path, out):
         bucket = ("earlier than the original" if d < 0 else f"{d} year(s) later" if d <= PORT_YEARS
                   else f"more than {PORT_YEARS} years later")
         turned_down["year differs, developer differs: " + bucket] += 1
-        if 0 <= d <= PORT_YEARS: state["cand"] = (qq, g)
+        if 0 <= d <= PORT_YEARS and (not MODERN_ONLY or first >= 2010): state["cand"] = (qq, g)
         return None
 
     matcher.Index.other_platform = other_platform
@@ -55,7 +61,7 @@ def main(xml_path, out):
         if idx.by_wiki(rec.get("WikipediaURL", "")): continue
         state["cand"] = None
         if idx.by_name([name], plat, year, dev, collections.Counter()): continue
-        if state["cand"]:
+        if state["cand"] and (not MODERN_ONLY or plat in MODERN):
             q, g = state["cand"]
             gains.append((name, plat, year, dev, q, g.get("name"), dict(g.get("released", {})), g.get("platforms", [])[:6]))
             per_plat[plat] += 1

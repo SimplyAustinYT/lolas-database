@@ -11,6 +11,10 @@ on:
         description: "Candidate rule: years after the first release a port may come out"
         required: false
         default: "6"
+      modern_only:
+        description: "Candidate rule: modern games on modern platforms only (1) or all (0)"
+        required: false
+        default: "0"
 permissions:
   contents: read
   actions: read
@@ -38,6 +42,7 @@ jobs:
       - name: Misses
         env:
           PORT_YEARS: ${{ inputs.port_years }}
+          MODERN_ONLY: ${{ inputs.modern_only }}
         run: python tools/launchbox_misses.py dl/Metadata.xml build/out
       - name: Remove LaunchBox files
         if: always()
