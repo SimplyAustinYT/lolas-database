@@ -45,7 +45,7 @@ h2{margin:0 0 12px;font-size:14px;font-weight:700;letter-spacing:1.2px;color:var
 .panel{background:var(--panel);border-radius:4px;padding:18px}
 .stack{display:flex;flex-direction:column;gap:22px}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}
-.grid2.scores-row{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.grid2.scores-row{grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
 .crumbs{font-size:13px;color:var(--dim)}.crumbs a{color:var(--dim)}.crumbs a:hover{color:var(--hi)}
 .chips{display:flex;flex-wrap:wrap;gap:4px}
 .chip{background:var(--chip);color:var(--chiptext);border-radius:2px;padding:3px 8px;font-size:12px}
