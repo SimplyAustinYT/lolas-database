@@ -124,8 +124,22 @@ def test_backoff_gives_up_after_eight_in_a_row(tmp_path, monkeypatch):
     assert set(ss.load(str(tmp_path / "steam_store.csv"))) == set()
 
 def test_time_limit_stops_and_saves(tmp_path, monkeypatch):
+    (tmp_path / "apps.txt").write_text("10\n20\n30\n40\n")
+    monkeypatch.setenv("STORE_SECONDS", "4")
+    now = [0.0]
+    ss.main(str(tmp_path / "apps.txt"), str(tmp_path), fetch=_fetcher({}),
+            sleep=lambda s: now.__setitem__(0, now[0] + s), clock=lambda: now[0])
+    # store pages at 0, 1.7 and 3.4 seconds; the fourth would start after the 4-second limit
+    assert set(ss.load(str(tmp_path / "steam_store.csv"))) == {10, 20, 30}
+
+def test_store_pages_paced(tmp_path):
     (tmp_path / "apps.txt").write_text("10\n20\n30\n")
-    monkeypatch.setenv("STORE_SECONDS", "10")
-    t = iter([0, 0, 5, 11, 11, 11])
-    ss.main(str(tmp_path / "apps.txt"), str(tmp_path), fetch=_fetcher({}), sleep=lambda s: None, clock=lambda: next(t))
-    assert set(ss.load(str(tmp_path / "steam_store.csv"))) == {10, 20}
+    now, starts = [0.0], []
+    def fetch(url):
+        if "appdetails" in url: starts.append(now[0])
+        now[0] += 0.3                               # each call takes a little time
+        return _fetcher({})(url)
+    ss.main(str(tmp_path / "apps.txt"), str(tmp_path), fetch=fetch,
+            sleep=lambda s: now.__setitem__(0, now[0] + s), clock=lambda: now[0])
+    gaps = [b - a for a, b in zip(starts, starts[1:])]
+    assert all(abs(g - ss.GAP) < 1e-9 for g in gaps)  # exactly one store page per GAP, review time included

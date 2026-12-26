@@ -18,8 +18,8 @@ UA = "LOLAS-database/0.2 (https://github.com/SimplyAustinYT/lolas-database)"
 DETAILS = "https://store.steampowered.com/api/appdetails?appids={}&filters=basic,metacritic,release_date,developers,publishers,genres,platforms&l=english"
 REVIEWS = "https://api.steampowered.com/IUserReviewsService/GetAppReviews/v1/?input_json={}"
 RECHECK_DAYS = 30
-GAP = 1.6                      # seconds after each store-page call: under 200 per 5 minutes
-REVIEW_GAP = 0.4               # the reviews call is on api.steampowered.com, not the store
+GAP = 1.7                      # seconds between store-page calls: about 35 a minute, under Steam's 200 per 5 minutes
+REVIEW_GAP = 0.4               # (no longer slept: the review lookup fits inside the store-page gap)
 MAX_GAP = 8.0                  # slowest spacing after Steam says "slow down"
 FIELDS = ["appid", "checked", "mc", "review_desc", "positive", "negative", "total", "name", "type", "year", "dev", "pub", "genres", "os",
           "header"]
@@ -128,13 +128,19 @@ def main(apps_file="store/data/steam_apps.txt", root="store/data", fetch=get_jso
     stop_at = clock() + float(os.environ["STORE_SECONDS"]) if os.environ.get("STORE_SECONDS") else None
     backoff = int(os.environ.get("STORE_BACKOFF", "0") or 0)
     gap, streak, in_row = GAP, 0, 0
+    last_store = None
     done = mc = limited = 0
     i = 0
     while i < len(todo):
         if stop_at and clock() >= stop_at: print("time is up for this stint"); break
         a = todo[i]
         try:
-            doc = fetch(DETAILS.format(a)); sleep(gap)
+            # pace store pages by the time between them (the review lookup, on another Steam service, fits in the gap)
+            wait = gap - (clock() - last_store) if last_store is not None else 0
+            if wait > 0: sleep(wait)
+            if stop_at and clock() >= stop_at: print("time is up for this stint"); break
+            last_store = clock()
+            doc = fetch(DETAILS.format(a))
         except RateLimited:
             limited += 1; in_row += 1
             if backoff and in_row <= 8:
@@ -143,12 +149,12 @@ def main(apps_file="store/data/steam_apps.txt", root="store/data", fetch=get_jso
                 save(path, known); sleep(backoff); continue          # same game again after the pause
             print("Steam asked us to slow down; stopping this run"); break
         except Exception as e:
-            print(f"{a}: {e}"); sleep(gap); i += 1; continue
+            print(f"{a}: {e}"); i += 1; continue
         in_row = 0; streak += 1
         if streak >= 100 and gap > GAP: gap = max(GAP, gap / 1.2); streak = 0
         score, facts = parse_details(doc, a), parse_facts(doc, a)
         try:
-            rev = parse_reviews(fetch(reviews_url(a))); sleep(REVIEW_GAP)
+            rev = parse_reviews(fetch(reviews_url(a)))
         except Exception:
             rev = None                       # the review summary is a different Steam service: its hiccups don't stop the store pass
         row = {"appid": a, "checked": today.isoformat(), "mc": score or "", "name": "", **facts}
