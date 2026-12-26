@@ -1,0 +1,15 @@
+name: Wikidata id survey (diagnostics)
+# Changes nothing: lists Wikidata's id properties for games, how many games carry each, and which we don't collect yet.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  survey:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.12" }
+      - run: python tools/wikidata_ids_survey.py
