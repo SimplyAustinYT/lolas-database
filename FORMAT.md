@@ -123,4 +123,7 @@ decompilations that don't ship builds. The LOLAS site shows this as the Recomp p
 ## Site-only files (not part of the database download)
 
 - `data/crc/<2 hex>.json` and `data/serial/<1 char>.json`: the ROM lookup. Each maps a CRC32 or a disc serial to `[game id, name, [platforms]]`. Everything in them is already in the public database file; they are split small so a lookup only fetches one piece. Your file never leaves your browser: its checksum is worked out on your own device.
+- `data/platforms.json`: the platform list on its own (our id -> name, short name, also-known-as names, and its ids in
+  Wikidata, IGDB, MobyGames, GameFAQs, ScreenScraper, TheGamesDB and libretro, plus Playnite and EmulationStation names),
+  with `lookup` turning any platform spelling into our id. Same data as the database header's `platform_list`.
 - `data/tools.json`: emulators, frontends and tools from `catalog/tools.json`, with each system checked against the platform list. Facts only: name, official links, licence, systems, operating systems.

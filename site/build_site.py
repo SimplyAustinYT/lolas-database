@@ -563,6 +563,15 @@ def build(db_path, data_root, out):
     n_ser = lookup_files({re.sub(r"[^A-Z0-9]", "", k.upper()): v for k, v in (header.get("serials") or {}).items()},
                          "serial", lambda k: k[:1])
     home["lookup"] = {"crc": n_crc, "serial": n_ser}
+    # one small file for frontends: every platform with its names and ids elsewhere, and a spelling lookup
+    keep = ("name", "launchbox", "type", "maker", "short", "since", "aka", "wikidata", "igdb", "igdb_slug", "mobygames",
+            "mobygames_slug", "gamefaqs", "screenscraper", "tgdb", "libretro", "handles", "games")
+    plat_export = {"about": "LOLAS platform list: our id -> names and ids in other databases and frontends. 'lookup' "
+                            "turns a platform name into our id: lower-case it and keep only letters, digits and single spaces ('Sony PlayStation' -> 'sony playstation'). See FORMAT.md.",
+                   "platforms": {pid: {k: v[k] for k in keep if k in v} for pid, v in PL.items()},
+                   "lookup": (header.get("platform_list") or {}).get("lookup") or {}}
+    with open(f"{out}/data/platforms.json", "w", encoding="utf-8") as fh:
+        json.dump(plat_export, fh, ensure_ascii=False, separators=(",", ":"))
     # "sniff out a random game": a pool of well-known games with pictures
     pool = sorted((q for q in by_id if pic_of(by_id[q]) or by_id[q].get("ids", {}).get("steam")), key=lambda q: -pops[q])[:3000]
     home["randomPool"] = pool
