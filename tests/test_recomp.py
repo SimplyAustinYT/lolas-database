@@ -48,3 +48,23 @@ def test_released_first_and_unsafe_links_dropped():
 def test_bad_repo_name_dropped():
     got = run(p(repo="../../evil", url="https://github.com/a/thing"))
     assert "repo" not in got["Q1"][0]
+
+
+def test_title_variants():
+    assert recomp.split_title("Astro Bot (Astro Bot PC Port (AstroHybrid))") == ("Astro Bot", "Astro Bot PC Port (AstroHybrid)")
+    assert recomp.split_title("Call of Duty: Black Ops (Wii) (WebGPU)") == ("Call of Duty: Black Ops", "WebGPU")
+    v = recomp.title_variants("Pokémon Gold and Silver")
+    assert ["Pokémon Gold", "Pokémon Silver"] in v
+    assert recomp.title_variants("Jak and Daxter") == [["Jak and Daxter"]]      # no prefix: not split
+    assert ["Super Mario World"] in recomp.title_variants("Super Mario World Recomp")
+
+def test_pair_matches_both():
+    games = GAMES + [{"id": "Q9", "name": "Super Mario World 2", "plat": ["snes"]}]
+    got, _ = recomp.match([p(platform="SNES", title="Super Mario World / Super Mario World 2 (Both)")], games, LOOKUP)
+    assert set(got) == {"Q2", "Q9"}
+
+
+def test_not_ports_left_out():
+    assert not run(p(title="Super Mario 64 (sm64-server)", repo="a/sm64-server"))
+    assert not run(p(title="Super Mario 64 (Voxel (PS Vita))", repo="a/v"))
+    assert not run(p(description="arcade -> 68k transcode"))

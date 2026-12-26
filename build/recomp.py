@@ -8,8 +8,8 @@ matched game:
   "recomp": [{"name": "Ship of Harkinian", "repo": "HarbourMasters/Shipwright", "url": "https://github.com/...",
               "type": "decompilation", "release": "9.3.3", "release_url": "https://...", "release_date": "2026-12-19",
               "stars": 6283}]
-Projects with a published release come first. Left out: tools, emulators, disassemblies, browser ports, ports to
-other consoles or phones, projects the list flags as AI-made, ones with very few stars, ones gone quiet or archived
+Projects with a published release come first. Left out: tools, emulators, servers, debug files, ROM hacks, disassemblies, browser ports, ports to
+other consoles, handhelds, VR or phones, projects the list flags as AI-made, ones with very few stars, ones gone quiet or archived
 with no release, decompilations that don't ship builds, and anything for PC, DOS or phones (already PC games). Only names, links and release facts are kept: no files, no descriptions.
 """
 import collections, gzip, json, os, re, sys, urllib.request
@@ -42,6 +42,10 @@ NOT_PC = re.compile(r"\b(ps5|playstation 5|xbox port|longshot xbox|iphone|ipad|a
                     r"nintendo 3ds port|psp port|-psp\b|psp recomp|vita port|wii virtual console|godot|libsm64|mac builder|"
                     r"apple silicon|ps4 port|-ps4|-nx|nx port|switch port)\b", re.I)
 EMULATOR = re.compile(r"\bemulator\b(?![- ]free)", re.I)
+# not a playable port at all: helpers, servers, debug files, transcodes for other hardware
+NOT_A_PORT = re.compile(r"(?<!no )\bserver\b|\b(symbol database|debug|transcode|68k|asset extractor|randomizer tracker|rom ?hack|hack|an upgrade to)\b", re.I)
+# ported to a handheld or the Vita: judged on the project's own name only (Vita-original games say "PS Vita" elsewhere)
+HANDHELD = re.compile(r"\b(ps ?vita|vita|handheld|r36s?|voxel|quest vr|meta quest)\b", re.I)
 MIN_STARS = {True: 5, False: 10}   # with a release / still in development: keeps out empty or abandoned stubs
 
 def fetch(url=FEED):
@@ -56,16 +60,46 @@ def platforms(name, lookup, known):
     return out
 
 def split_title(t):
-    """'Super Mario World (SuperMarioWorldRecomp)' -> ('Super Mario World', 'SuperMarioWorldRecomp')."""
-    m = PAREN.match(t or "")
-    return (m.group(1), m.group(2)) if m else (t or "", "")
+    """'Super Mario World (SuperMarioWorldRecomp)' -> ('Super Mario World', 'SuperMarioWorldRecomp');
+    nested brackets too: 'Astro Bot (Astro Bot PC Port (AstroHybrid))' -> ('Astro Bot', 'Astro Bot PC Port (AstroHybrid)')."""
+    t = (t or "").strip()
+    m = PAREN.match(t)
+    if m:
+        game = re.sub(r"\s*\([^()]*\)$", "", m.group(1)).strip() or m.group(1)
+        return game, m.group(2)
+    if t.endswith(")"):                 # the last bracket group, nested brackets allowed
+        depth = 0
+        for i in range(len(t) - 1, -1, -1):
+            depth += {")": 1, "(": -1}.get(t[i], 0)
+            if depth == 0:
+                game, project = t[:i].strip(), t[i + 1:-1].strip()
+                game = re.sub(r"\s*\([^()]*\)$", "", game).strip() or game   # 'Black Ops (Wii) (WebGPU)'
+                return (game, project) if game else (t, "")
+    return t, ""
+
+NOISE = re.compile(r"\s+(?:recomp(?:iled|ilation)?|pc port|native pc|pc|port)$", re.I)
+PAIR = re.compile(r"^(.+\s)(\S+) and (\S+)$")
+
+def title_variants(title):
+    """Tried in order: the title, the title without a trailing 'Recomp'/'PC', then each half of a pair
+    ('Pokémon Gold and Silver' -> Pokémon Gold, Pokémon Silver; 'A / B' -> A, B). A pair can match two games."""
+    out = [[title]]
+    bare = NOISE.sub("", title).strip()
+    if bare and bare != title: out.append([bare])
+    if " / " in title:
+        parts = [x.strip() for x in title.split(" / ")]
+        if all(len(x.split()) >= 2 for x in parts): out.append(parts)
+    m = PAIR.match(title)
+    if m and m.group(1).strip(): out.append([m.group(1) + m.group(2), m.group(1) + m.group(3)])
+    return out
 
 def usable(p):
     t, rel = p.get("type"), bool(p.get("release"))
     if t not in KEEP_TYPES or p.get("ai_flag") or not (p.get("repo") or p.get("url")) or p.get("link_ok") is False: return False
     if not rel and (p.get("inactive") or p.get("archived")): return False
     text = " ".join(str(p.get(k) or "") for k in ("title", "repo", "description"))
-    if NOT_PC.search(text) or EMULATOR.search(text): return False
+    if NOT_PC.search(text) or EMULATOR.search(text) or NOT_A_PORT.search(text): return False
+    if HANDHELD.search(" ".join(str(p.get(k) or "") for k in ("title", "repo"))) and p.get("platform") != "PS Vita": return False
     if (p.get("stars") or 0) < MIN_STARS[rel]: return False
     if t == "decompilation":   # a decompilation on its own isn't playable: only one that ships its own builds counts
         return rel and (p.get("releases") or 0) >= 3
@@ -102,10 +136,17 @@ def match(projects, games, lookup):
         pids = platforms(p.get("platform"), lookup, known)
         if not pids: stats["platform not used"] += 1; continue
         title, project = split_title(p.get("title"))
-        hits = {q for pid in pids for q in index.get((pid, key(title)), ())}
-        if len(hits) != 1: stats["no single title match"] += 1; continue
-        q = next(iter(hits)); e = entry(p, title, project)
-        if not any(x.get("url") == e.get("url") for x in out[q]): out[q].append(e); stats["matched"] += 1
+        targets = []
+        for variant in title_variants(title):
+            found = []
+            for t in variant:
+                hits = {q for pid in pids for q in index.get((pid, key(t)), ())}
+                if len(hits) == 1: found.append(next(iter(hits)))
+            if found and len(found) == len(variant): targets = found; break
+        if not targets: stats["no single title match"] += 1; continue
+        e = entry(p, title, project)
+        for q in dict.fromkeys(targets):
+            if not any(x.get("url") == e.get("url") for x in out[q]): out[q].append(e); stats["matched"] += 1
     for q in list(out):
         lst = sorted(out[q], key=lambda e: (not e.get("release"), -(e.get("stars") or 0)))
         seen, keep = set(), []
