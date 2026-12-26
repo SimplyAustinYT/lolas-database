@@ -117,7 +117,7 @@ awesome-decomp-games list (CC0). Released projects first, then by GitHub stars:
                 "release_date": "2026-12-19", "stars": 6283}]
 
 `release` missing means still in development. Only https links are kept. Left out: tools, emulators, ports to other
-consoles or phones, projects flagged as AI-made, very little-known ones, abandoned ones with no release, and
+consoles, handhelds, VR or phones, servers, debug files, ROM hacks, projects flagged as AI-made, very little-known ones, abandoned ones with no release, and
 decompilations that don't ship builds. The LOLAS site shows this as the Recomp plugin's banner.
 
 ## Site-only files (not part of the database download)
