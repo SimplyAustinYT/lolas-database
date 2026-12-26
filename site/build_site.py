@@ -405,7 +405,7 @@ def build(db_path, data_root, out):
         if g.get("ttb"): rec["ttb"] = g["ttb"]
         if g.get("ra"): rec["ra"] = g["ra"]
         if g.get("recomp"): rec["recomp"] = g["recomp"]
-        if g.get("players"): rec["players"] = g["players"]
+        if g.get("players"): rec["maxPlayers"] = g["players"]      # number of players (not the Steam player history)
         if g.get("dates"):
             fd = min(g["dates"].values())
             if year and fd[:4] == str(year): rec["date"] = fd      # the earliest full date, if it is the first release

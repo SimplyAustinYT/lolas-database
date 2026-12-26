@@ -562,7 +562,7 @@
             ${g.dev && g.dev.length ? `<dt>Developer</dt><dd>${esc(g.dev.slice(0, 3).join(", "))}</dd>` : ""}
             ${g.pub && g.pub.length ? `<dt>Publisher</dt><dd>${esc(g.pub.slice(0, 3).join(", "))}</dd>` : ""}
             ${g.series && g.series.length ? `<dt>Series</dt><dd>${esc(g.series.join(", "))}</dd>` : ""}
-            ${g.players ? `<dt>Players</dt><dd>${g.players === 1 ? "1" : "up to " + esc(g.players)}</dd>` : ""}
+            ${g.maxPlayers ? `<dt>Players</dt><dd>${g.maxPlayers === 1 ? "1" : "up to " + esc(g.maxPlayers)}</dd>` : ""}
             ${g.ratings ? `<dt>Age ratings</dt><dd>${g.ratings.map((r) => `${esc(r[0])} ${esc(r[1].replace(new RegExp("^" + r[0] + "\\s*", "i"), ""))}`).join(" · ")}</dd>` : g.esrb ? `<dt>ESRB</dt><dd>${esc(g.esrb)}</dd>` : ""}
             ${g.input && g.input.length ? `<dt>Controls</dt><dd>${esc(g.input.join(", "))}</dd>` : ""}
           </dl>
@@ -585,7 +585,7 @@
         ${g.ttb ? ttbPanel(g.ttb, ((g.links || []).find((l) => /howlongtobeat/i.test(l[1])) || [])[1]) : ""}
       </section>` : ""}
       <section class="panel about-game" id="about-game" hidden></section>
-      ${g.players ? `<section class="panel" id="players"></section>` : ""}
+      ${g.players && typeof g.players === "object" ? `<section class="panel" id="players"></section>` : ""}
       ${awardsPanel(g.awards)}
       ${relatedRows(g.related)}
       <section class="grid2">
@@ -608,7 +608,7 @@
       const main = app.querySelector(".media .main");
       main.innerHTML = `<img src="${esc(b.dataset.big)}" alt="" decoding="async" data-next="[]">`;
     }));
-    if (g.players) players(app.querySelector("#players"), g.players, g.steam);
+    if (g.players && typeof g.players === "object") players(app.querySelector("#players"), g.players, g.steam);
     aboutFromWikipedia(g);
     const mr = app.querySelector(".more-rel");
     if (mr) mr.addEventListener("click", () => { const l = app.querySelector(".rel-list"); l.hidden = !l.hidden; mr.setAttribute("aria-expanded", l.hidden ? "false" : "true"); mr.textContent = l.hidden ? "all dates" : "hide"; });
