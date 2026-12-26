@@ -105,3 +105,9 @@ repository. Running `players/hour.sh` yourself builds the same layout:
 `data/daily/steam/YYYY-MM.csv`: `day,key,min,avg,max,samples` - `key` = Steam app ID.
 `data/daily/netplay/YYYY-MM.csv`: same, `key` = game CRC (join with `crcs`).
 Full hourly samples per month: releases `history-YYYY-MM`.
+
+
+## Site-only files (not part of the database download)
+
+- `data/crc/<2 hex>.json` and `data/serial/<1 char>.json`: the ROM lookup. Each maps a CRC32 or a disc serial to `[game id, name, [platforms]]`. Everything in them is already in the public database file; they are split small so a lookup only fetches one piece. Your file never leaves your browser: its checksum is worked out on your own device.
+- `data/tools.json`: emulators, frontends and tools from `catalog/tools.json`, with each system checked against the platform list. Facts only: name, official links, licence, systems, operating systems.

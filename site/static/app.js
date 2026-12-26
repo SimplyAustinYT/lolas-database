@@ -146,11 +146,13 @@
       else if (page === "genre" && arg) { setNav("browse"); await listPage("genre", arg); }
       else if (page === "browse") { setNav("browse"); await browsePage(); }
       else if (page === "about") { setNav("about"); await aboutPage(); }
+      else if (page === "lookup") { setNav("lookup"); lookupPage(arg); }
+      else if (page === "tools") { setNav("tools"); await toolsPage(arg); }
       else { setNav("home"); await homePage(); }
     } catch (e) {
       const gone = /^404\b/.test(e.message || "");
       app.innerHTML = gone
-        ? `<div class="empty"><h1>Lola couldn't sniff that out</h1><p>This page isn't in the database (any more). Try the search box, or:</p><p><a href="#/">Home</a> · <a href="#/platforms">All platforms</a> · <a href="#/browse">Browse</a></p></div>`
+        ? `<div class="empty"><h1>Lola couldn't sniff that out</h1><p>This page isn't in the database (any more). Try the search box, or:</p><p><a href="#/">Home</a> · <a href="#/platforms">All platforms</a> · <a href="#/browse">Browse</a> · <a href="#/" data-random>a random game</a></p></div>`
         : `<div class="empty"><h1>Something went wrong</h1><p>${esc(e.message)}</p><p><a href="#/">Back to the home page</a></p></div>`;
     }
   }
@@ -189,6 +191,7 @@
         ${stat("Steam games", n(d.steamGames), `player counts sampled hourly`)}
       </section>
       ${d.steamTotal ? `<section class="panel" id="steam-total"></section>` : ""}
+      <section class="random-cta"><button type="button" class="sniff" data-random><span aria-hidden="true">🐾</span> Sniff out a random game</button><span class="note">Lola picks one of the 3,000 best-known games for you.</span></section>
       ${f ? `<section><h2>Top 10 most played on Steam right now</h2>${sub(`Ranked by how many people were in each game at the last hourly check (${at}), using Steam's own player count. Number 1 shows its last 48 hours.`)}
         <a class="feature" href="#/game/${esc(f[0])}" data-name="${esc(f[1])}">
           ${art([steamImg(f[2], "capsule_616x353.jpg"), steamImg(f[2], "header.jpg")], f[1])}
@@ -268,6 +271,132 @@
     };
     app.querySelectorAll(".charts .tabs button").forEach((b) => b.addEventListener("click", () => show(+b.dataset.c)));
     show(0);
+  }
+  async function randomGame() {
+    const d = await getJSON("data/home.json");
+    const pool = d.randomPool || [];
+    if (pool.length) location.hash = "#/game/" + pool[Math.floor(Math.random() * pool.length)];
+  }
+  document.addEventListener("click", (ev) => {
+    const b = ev.target.closest && ev.target.closest("[data-random]");
+    if (b) { ev.preventDefault(); randomGame(); }
+  });
+  // ---- Emulators, frontends and tools: one place to find how to play each platform.
+  async function toolsPage(plat) {
+    document.title = "Emulators and frontends · LOLAS Game Sniffer";
+    const d = await getJSON("data/tools.json");
+    const plats = [...new Map(d.emulators.flatMap((e) => e.systems)).entries()].sort((a, b) => a[1].localeCompare(b[1]));
+    const card = (e) => `<div class="tool" id="t-${esc(e.id)}"><div class="tool-head"><b>${esc(e.name)}</b>${e.licence ? `<span class="note">${esc(e.licence)}</span>` : ""}</div>
+      <p>${esc(e.about || "")}</p>
+      ${e.systems && e.systems.length ? `<div class="chips">${e.systems.slice(0, 14).map(([sp, nm]) => `<a class="chip" href="#/platform/${esc(slug(nm))}">${esc(nm)}</a>`).join("")}${e.systems.length > 14 ? `<span class="chip">+${e.systems.length - 14} more</span>` : ""}</div>` : ""}
+      ${e.lolas ? `<p class="note" style="margin:0">With LOLAS: ${esc(e.lolas)}</p>` : ""}
+      ${e.compat ? `<p class="note" style="margin:0">Its compatibility ratings show on each game's page.</p>` : ""}
+      <p class="note" style="margin:0">${esc((e.os || []).join(" · "))}</p>
+      <div class="chips">${[["Website", e.url], ["Source code", e.source]].filter((l) => safeUrl(l[1])).map((l) => `<a class="linkbtn" href="${esc(l[1])}" target="_blank" rel="noopener noreferrer">${l[0]}</a>`).join("")}</div></div>`;
+    app.innerHTML = `<div class="stack"><div><h1>Emulators and frontends</h1>
+      ${sub("Everything you need to play the games in this database, in one place. Emulators run the games; frontends gather your whole collection into one place to browse and launch; tools help sort and scrape. Pick a platform to see what plays it. Only official sites are linked, and no games or BIOS files are offered.")}</div>
+      <div class="filters"><label>Platform <select id="tool-plat"><option value="">All platforms</option>${plats.map(([sp, nm]) => `<option value="${esc(sp)}">${esc(nm)}</option>`).join("")}</select></label></div>
+      <section><h2>Emulators</h2>${sub("Programs that act like the original console or computer, so its games run on your device.")}<div class="tools" id="emus"></div></section>
+      <section><h2>Frontends and tools</h2>${sub("Frontends show your games from every system in one place; tools tidy, check and scrape a collection. Where LOLAS data works with one, it says how.")}<div class="tools">${d.frontends.map(card).join("")}</div></section></div>`;
+    const sel = app.querySelector("#tool-plat");
+    const draw = () => {
+      const v = sel.value;
+      const list = d.emulators.filter((e) => !v || e.systems.some(([sp]) => sp === v));
+      app.querySelector("#emus").innerHTML = list.map(card).join("") || `<p class="note">No emulator listed for this platform yet.</p>`;
+    };
+    sel.addEventListener("change", draw);
+    if (plat) sel.value = plat;
+    draw();
+  }
+  // ---- ROM lookup: find a game from its file. The checksum is worked out here in the browser; the file never leaves
+  // the visitor's computer. Zips are read from their own index (each file's CRC is stored there), so nothing is unpacked.
+  const CRC_TABLE = (() => { const t = new Uint32Array(256); for (let i = 0; i < 256; i++) { let c = i; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[i] = c >>> 0; } return t; })();
+  async function crc32File(file, progress) {
+    let crc = 0xFFFFFFFF; const step = 4 << 20;
+    for (let pos = 0; pos < file.size; pos += step) {
+      const buf = new Uint8Array(await file.slice(pos, pos + step).arrayBuffer());
+      for (let i = 0; i < buf.length; i++) crc = CRC_TABLE[(crc ^ buf[i]) & 0xFF] ^ (crc >>> 8);
+      if (progress) progress(Math.min(1, (pos + step) / file.size));
+    }
+    return ((crc ^ 0xFFFFFFFF) >>> 0).toString(16).toUpperCase().padStart(8, "0");
+  }
+  async function zipEntries(file) {
+    // the end-of-central-directory record is in the last 64 KB; it points at the list of files with their CRCs
+    const tail = new DataView(await file.slice(Math.max(0, file.size - 65558)).arrayBuffer());
+    let e = -1;
+    for (let i = tail.byteLength - 22; i >= 0; i--) if (tail.getUint32(i, true) === 0x06054b50) { e = i; break; }
+    if (e < 0) return null;
+    const count = tail.getUint16(e + 10, true), size = tail.getUint32(e + 12, true), off = tail.getUint32(e + 16, true);
+    const cd = new DataView(await file.slice(off, off + size).arrayBuffer());
+    const out = []; let p = 0;
+    for (let i = 0; i < count && p + 46 <= cd.byteLength; i++) {
+      if (cd.getUint32(p, true) !== 0x02014b50) break;
+      const crc = cd.getUint32(p + 16, true), nlen = cd.getUint16(p + 28, true), xlen = cd.getUint16(p + 30, true), clen = cd.getUint16(p + 32, true);
+      const name = new TextDecoder().decode(new Uint8Array(cd.buffer, cd.byteOffset + p + 46, nlen));
+      if (!name.endsWith("/")) out.push([name, crc.toString(16).toUpperCase().padStart(8, "0")]);
+      p += 46 + nlen + xlen + clen;
+    }
+    return out;
+  }
+  async function findCode(code) {
+    const c = code.toUpperCase().replace(/[^A-Z0-9]/g, "");
+    if (!c) return null;
+    const tries = [];
+    if (/^[0-9A-F]{8}$/.test(c)) tries.push(["crc", c, c.slice(0, 2)]);
+    tries.push(["serial", c, c.slice(0, 1)]);
+    for (const [kind, k, b] of tries) {
+      const d = await getJSON(`data/${kind}/${b}.json`).catch(() => ({}));
+      if (d[k]) return [kind, k, d[k]];
+    }
+    return null;
+  }
+  function lookupPage(arg) {
+    document.title = "ROM lookup · LOLAS Game Sniffer";
+    app.innerHTML = `<div class="stack"><div><h1>Sniff out a game from its file</h1>
+      ${sub("Pick a game file (a ROM, or a .zip of one) and Lola works out its checksum and finds the game. The file stays on your computer: nothing is uploaded. You can also type a CRC32 checksum or a disc or cartridge serial number (like SLUS-20946).")}</div>
+      <div class="panel lookup">
+        <label class="drop"><input type="file" id="lk-file" multiple><span><b>Choose game files</b> or drop them here</span></label>
+        <form id="lk-form" class="lk-form"><input id="lk-code" placeholder="CRC32 or serial, e.g. 3337EC46 or SLUS-20946" autocomplete="off" value="${esc(arg || "")}"><button type="submit">Find</button></form>
+        <div id="lk-out" class="rows"></div>
+        <p class="note">Works for cartridge games and single-file images whose checksums No-Intro or Redump list. For CD and DVD games the serial number is usually the surest way. For frontends and tools: the same answers are plain files, <code>data/crc/&lt;first two characters&gt;.json</code> and <code>data/serial/&lt;first character&gt;.json</code>, described on the About page.</p>
+      </div></div>`;
+    const out = app.querySelector("#lk-out");
+    const show = (label, hit) => {
+      const row = document.createElement("div"); row.className = "row lk-row";
+      row.innerHTML = hit ? `<span class="nm"><a href="#/game/${esc(hit[2][0])}">${esc(hit[2][1])}</a><small>${esc((hit[2][2] || []).join(", "))}</small></span><span class="v note">${esc(label)} · ${hit[0] === "crc" ? "checksum" : "serial"} ${esc(hit[1])}</span>`
+                          : `<span class="nm">${esc(label)}</span><span class="v note">not found</span>`;
+      out.prepend(row);
+    };
+    app.querySelector("#lk-form").addEventListener("submit", async (ev) => {
+      ev.preventDefault();
+      const v = app.querySelector("#lk-code").value.trim();
+      if (v) show(v, await findCode(v));
+    });
+    const handle = async (files) => {
+      for (const f of files) {
+        const status = document.createElement("p"); status.className = "note"; status.textContent = `Sniffing ${f.name}…`; out.prepend(status);
+        try {
+          const head = new Uint8Array(await f.slice(0, 4).arrayBuffer());
+          if (head[0] === 0x50 && head[1] === 0x4B) {
+            const list = await zipEntries(f) || [];
+            status.remove();
+            if (!list.length) show(f.name + " (zip could not be read)", null);
+            for (const [name, crc] of list) show(`${f.name} › ${name}`, await findCode(crc));
+          } else if (f.size > 2 * 1024 ** 3) {
+            status.textContent = `${f.name} is very large; try its serial number instead.`;
+          } else {
+            const crc = await crc32File(f, (x) => { status.textContent = `Sniffing ${f.name}… ${Math.round(x * 100)}%`; });
+            status.remove(); show(f.name, await findCode(crc) || null);
+          }
+        } catch (e) { status.textContent = `${f.name}: could not be read.`; }
+      }
+    };
+    app.querySelector("#lk-file").addEventListener("change", (ev) => handle([...ev.target.files]));
+    const drop = app.querySelector(".drop");
+    drop.addEventListener("dragover", (ev) => { ev.preventDefault(); drop.classList.add("over"); });
+    drop.addEventListener("dragleave", () => drop.classList.remove("over"));
+    drop.addEventListener("drop", (ev) => { ev.preventDefault(); drop.classList.remove("over"); handle([...ev.dataTransfer.files]); });
+    if (arg) app.querySelector("#lk-form").requestSubmit();
   }
   // ---- "About this game": the opening of the game's Wikipedia article, read live from Wikipedia (CC BY-SA 4.0),
   // so it is always current and the database file doesn't grow. Shown only when the article is a real article.
@@ -574,7 +703,8 @@
       <div><h1>${esc(d.name)}</h1><p class="note" style="font-size:14px;margin:6px 0 0">${n(d.games)} games${d.games > d.list.length ? `; the ${n(d.list.length)} best known are listed here. Use the search box for the rest` : ""}.</p>
         <p class="note" style="margin:6px 0 0">"Best known" ranks games by Steam reviews, critic scores and how widely they are written about. Scores are the critic score the LOLAS theme shows.${d.later ? ` A "later release" is a game that reached this platform 10 or more years after it first came out, such as a Virtual Console, Switch Online, Arcade Archives or PC collection release.` : ""}</p>
         ${d.aka && d.aka.length ? `<p class="note" style="margin:6px 0 0">Also known as: ${d.aka.map(esc).join(", ")}</p>` : ""}
-        ${d.stores && d.stores.length ? `<p class="note" style="margin:6px 0 0">Stores: ${d.stores.map(esc).join(", ")}</p>` : ""}</div>
+        ${d.stores && d.stores.length ? `<p class="note" style="margin:6px 0 0">Stores: ${d.stores.map(esc).join(", ")}</p>` : ""}
+        ${d.emulators && d.emulators.length ? `<p class="note" style="margin:6px 0 0">Play it with: ${d.emulators.map((e) => esc(e[1])).join(", ")} · <a href="#/tools/${esc(d.pid || "")}">see them all</a></p>` : ""}</div>
       <form class="filters" aria-label="Sort and filter">
         <label>Sort by <select name="sort"><option value="pop">Best known</option><option value="score">Highest score</option><option value="new">Newest</option><option value="old">Oldest</option><option value="az">Name A–Z</option></select></label>
         <label>Score <select name="min"><option value="0">Any</option><option value="1">Has a score</option><option value="60">60+</option><option value="75">75+</option><option value="90">90+</option></select></label>

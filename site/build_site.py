@@ -432,6 +432,20 @@ def build(db_path, data_root, out):
     with open(f"{out}/data/genres.json", "w", encoding="utf-8") as fh:
         json.dump(genre_list, fh, ensure_ascii=False, separators=(",", ":"))
 
+    # emulators and frontends (catalog/tools.json), checked against our platform ids
+    tools = {"emulators": [], "frontends": []}
+    cat_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "catalog", "tools.json")
+    if os.path.exists(cat_path):
+        cat = json.load(open(cat_path, encoding="utf-8"))
+        for e in cat.get("emulators", []):
+            e = dict(e); e["systems"] = [[sp, PL[sp]["name"]] for sp in e.get("systems", []) if sp in PL] if PL else []
+            tools["emulators"].append(e)
+        tools["frontends"] = cat.get("frontends", [])
+    with open(f"{out}/data/tools.json", "w", encoding="utf-8") as fh:
+        json.dump(tools, fh, ensure_ascii=False, separators=(",", ":"))
+    emus_for = collections.defaultdict(list)
+    for e in tools["emulators"]:
+        for sp, nm in e["systems"]: emus_for[nm].append([e["id"], e["name"]])
     plat_list = []
     by_pname = {v["name"]: v for v in PL.values()}
     for p, ids in platform_games.items():
@@ -451,6 +465,9 @@ def build(db_path, data_root, out):
         page = {"name": p, "games": len(ids), "list": rows}
         info = by_pname.get(p)
         if sys_count: page["systems"] = sys_count.most_common()
+        if emus_for.get(p): page["emulators"] = emus_for[p]
+        pid_ = next((k for k, v in PL.items() if v["name"] == p), None)
+        if pid_: page["pid"] = pid_
         n_later = sum(1 for q in ids if p in game_later.get(q, ()))
         if n_later: page["later"] = n_later
         n_ra = sum(1 for q in ids if by_id[q].get("ra"))
@@ -520,6 +537,28 @@ def build(db_path, data_root, out):
     if top: home["featureHourly"] = hourly.get(top[0][2], [])[-48:]
     total = read_steam_total(data_root)
     if total: home["steamTotal"] = total
+    # ROM lookup for people and frontends: data/crc/<first two hex digits>.json = {CRC32: [game id, name, [platforms]]}
+    # (No-Intro / Redump checksums) and data/serial/<first character>.json = {disc or cartridge serial: [...]}
+    def lookup_files(table, folder, bucket):
+        groups = collections.defaultdict(dict)
+        for k, q in table.items():
+            g = by_id.get(q)
+            if not g or not k: continue
+            plats_ = [PL[p]["name"] for p in g.get("plat") or [] if p in PL] if PL else [label(p) for p in g.get("platforms") or []]
+            groups[bucket(k)][k] = [q, g["name"], plats_[:3]]
+        os.makedirs(f"{out}/data/{folder}", exist_ok=True)
+        for b, rows in groups.items():
+            with open(f"{out}/data/{folder}/{b}.json", "w", encoding="utf-8") as fh:
+                json.dump(rows, fh, ensure_ascii=False, separators=(",", ":"))
+        return sum(len(v) for v in groups.values())
+    n_crc = lookup_files({k.upper(): v for k, v in (header.get("crcs") or {}).items() if re.fullmatch(r"[0-9A-Fa-f]{8}", k)},
+                         "crc", lambda k: k[:2])
+    n_ser = lookup_files({re.sub(r"[^A-Z0-9]", "", k.upper()): v for k, v in (header.get("serials") or {}).items()},
+                         "serial", lambda k: k[:1])
+    home["lookup"] = {"crc": n_crc, "serial": n_ser}
+    # "sniff out a random game": a pool of well-known games with pictures
+    pool = sorted((q for q in by_id if pic_of(by_id[q]) or by_id[q].get("ids", {}).get("steam")), key=lambda q: -pops[q])[:3000]
+    home["randomPool"] = pool
     # version stamps, so browsers pick up new scripts and styles straight after a rebuild
     import hashlib
     idx = f"{out}/index.html"
