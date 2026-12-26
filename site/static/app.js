@@ -204,6 +204,9 @@
         <a class="capsule" href="#/game/${esc(t[0])}" data-name="${esc(t[1])}">
           <div style="position:relative">${capsuleArt(t[2], pic(PICS[t[2]]), t[1])}<span class="rank">#${i + 2}</span></div>
           <div class="capsule-info"><b>${esc(t[1])}</b><span>${n(t[3])} playing</span></div></a>`).join("")}</section>` : ""}
+      <section class="panel charts"><div class="charts-head"><div><h2 style="margin:0">Steam charts</h2>${sub("Live from Steam, updated every hour. Pick a chart; each one says how it is worked out underneath.")}</div>
+        <div class="tabs" role="tablist" aria-label="Charts">${charts.map((c, i) => `<button type="button" role="tab" data-c="${i}" class="${i ? "" : "on"}" aria-selected="${i ? "false" : "true"}">${esc(c[0])}</button>`).join("")}</div></div>
+        <div class="chart-body"></div></section>
       ${(d.birthdays || []).length ? `<section><h2>Big birthdays this year</h2>${sub("Well-known games that came out 10, 20, 25, 30 and 40 years ago. Only release years are known, so these are for the whole year.")}
         ${d.birthdays.map(([age, yr, items]) => `<div class="bday"><div class="bday-age"><b>${age}</b><span>years old<br>(${esc(yr)})</span></div><div class="capsules small-caps">${items.map((x) => `
           <a class="capsule" href="#/game/${esc(x[0])}" data-name="${esc(x[1])}">${capsuleArt(x[3], pic(x[4]), x[1])}
@@ -217,9 +220,6 @@
           ${d.platforms.map((p) => `<tr><td><a href="#/platform/${esc(p.slug)}">${esc(p.name)}</a></td><td>${n(p.games)}</td></tr>`).join("")}
           </tbody></table><p style="margin:12px 0 0"><a href="#/platforms">All ${n(d.platformCount)} platforms →</a></p></div>
       </section>
-      <section class="panel charts"><div class="charts-head"><div><h2 style="margin:0">Steam charts</h2>${sub("Live from Steam, updated every hour. Pick a chart; each one says how it is worked out underneath.")}</div>
-        <div class="tabs" role="tablist" aria-label="Charts">${charts.map((c, i) => `<button type="button" role="tab" data-c="${i}" class="${i ? "" : "on"}" aria-selected="${i ? "false" : "true"}">${esc(c[0])}</button>`).join("")}</div></div>
-        <div class="chart-body"></div></section>
       ${(d.genres || []).length ? `<section><h2>Browse by genre</h2>${sub("The number beside each genre is how many games in this database have it. Most games have more than one genre.")}<div class="chips" style="gap:8px">${d.genres.map((g) => `<a class="linkbtn" href="#/genre/${esc(g.slug)}">${esc(g.name)} <span class="note">${n(g.games)}</span></a>`).join("")}
         <a class="linkbtn" href="#/browse">All ${n(d.genreCount)} genres →</a></div></section>` : ""}
     </div>`;
