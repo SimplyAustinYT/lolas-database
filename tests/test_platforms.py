@@ -60,3 +60,8 @@ def test_alias_that_shortens_to_another_platform_does_not_place():
     m, un = resolve(["Atari Lynx", "Camputers Lynx"], {"Q753657": ("Atari Lynx", 72)},
                     {"Atari Lynx": ["Lynx"], "Camputers Lynx": ["Lynx (computer)"]})
     assert m == {"Atari Lynx": ["Q753657"]} and un == ["Camputers Lynx"]
+
+def test_arcade_board_without_a_wikidata_item_gets_the_arcade_set():
+    from platforms import add_board_platforms
+    m = add_board_platforms({"Arcade": ["Q192851"]}, ["Sega Model 2", "MUGEN"], {}, {})
+    assert m == {"Arcade": ["Q192851"], "Sega Model 2": ["Q192851"]}

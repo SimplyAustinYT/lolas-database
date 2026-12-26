@@ -7,7 +7,7 @@ Reads games.jsonl / entities.json, writes platforms.json:
   {"launchbox": {"Sony Playstation 2": ["Q10680"]}, "wikidata": {"Q10680": "PlayStation 2"},
    "unmatched": [...]}
 """
-import collections, json, os, sys
+import collections, re, json, os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "matching"))
 from names import key
 
@@ -43,6 +43,9 @@ def add_arcade(mapping, boards, counts, min_games=1):
             have += [q for q in extra if q not in have]
     return mapping
 
+ARCADE_BOARD = re.compile(r"^(Sega (Model \d|System \d+|Naomi( 2)?|ST-V|Triforce|Hikaru|Chihiro|Lindbergh)|Namco System \d+|"
+                          r"Taito Type X\d*|Sammy Atomiswave|SNK Neo Geo MVS)$")
+
 def add_board_platforms(mapping, unmatched, boards, aliases):
     """A LaunchBox platform named after one board (Sega Model 2, Sega Hikaru) that no Wikidata game lists
     gets that board plus everything the Arcade platform matches: Wikidata files most such games under arcade."""
@@ -52,7 +55,8 @@ def add_board_platforms(mapping, unmatched, boards, aliases):
     arcade = mapping.get("Arcade", [])
     for lb in unmatched:
         hits = [q for c in [lb] + aliases.get(lb, []) + short_names(lb) for q in by_label.get(key(c), [])]
-        if hits and arcade:
+        if (hits or ARCADE_BOARD.match(lb)) and arcade:
+            # a board Wikidata has no item for (Sega Model 1 and 2) still matches its games through Arcade
             mapping[lb] = list(dict.fromkeys(hits + arcade))
     return mapping
 
