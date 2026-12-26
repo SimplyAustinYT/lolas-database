@@ -81,18 +81,19 @@ def reviews_url(appid):
     return REVIEWS.format(urllib.parse.quote(json.dumps(
         {"appid": appid, "filter": 1, "languages": ["all"], "review_type": 0, "num_per_page": 1})))
 
-def due(appids, known, busy, today, budget):
+def due(appids, known, busy, today, budget, first=()):
     """Games to check this run: never-checked busy games, then never-checked others in list order,
     then the longest-unchecked ones older than RECHECK_DAYS."""
     def age(a):
         c = known.get(a, {}).get("checked")
         return (today - dt.date.fromisoformat(c)).days if c else 10 ** 6
     fresh = [a for a in appids if a not in known]
-    fresh.sort(key=lambda a: (a not in busy, -busy.get(a, 0)))
+    first = set(first)   # Steam's new-release and coming-soon games: their pictures and facts show on the home page
+    fresh.sort(key=lambda a: (a not in busy and a not in first, -busy.get(a, 0)))
     # checked before the store facts were kept: fill those in next, busiest first
     nofacts = [a for a in appids if a in known and age(a) < RECHECK_DAYS
                and (not known[a].get("type") or (known[a].get("type") != "none" and not known[a].get("header")))]
-    nofacts.sort(key=lambda a: -busy.get(a, 0))
+    nofacts.sort(key=lambda a: (a not in first, -busy.get(a, 0)))
     old = sorted((a for a in appids if a in known and age(a) >= RECHECK_DAYS), key=age, reverse=True)
     return (fresh + nofacts + old)[:budget]
 
@@ -117,7 +118,9 @@ def main(apps_file="store/data/steam_apps.txt", root="store/data", fetch=get_jso
     state = json.load(open(f"{root}/state.json")) if os.path.exists(f"{root}/state.json") else {}
     busy = {int(k): v for k, v in state.get("last", {}).items() if v >= 100}
     today = dt.datetime.now(dt.timezone.utc).date()
-    todo = due(appids, known, busy, today, budget)
+    p_new = f"{root}/steam_store_new.txt"
+    new = [int(x) for x in open(p_new) if x.strip().isdigit()] if os.path.exists(p_new) else []
+    todo = due(appids, known, busy, today, budget, new)
     done = mc = 0
     for a in todo:
         try:

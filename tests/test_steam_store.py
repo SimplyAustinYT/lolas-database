@@ -85,3 +85,8 @@ def test_games_without_a_header_yet_are_due():
     known = {1: {"checked": "2026-12-24", "type": "game"}, 2: {"checked": "2026-12-24", "type": "game", "header": "header.jpg"},
              3: {"checked": "2026-12-24", "type": "none"}}
     assert s.due([1, 2, 3], known, {}, today, 10) == [1]
+
+def test_new_on_steam_games_are_checked_early():
+    import datetime as dt, steam_store as s
+    today = dt.date(2026, 12, 25)
+    assert s.due([1, 2, 3], {}, {1: 500}, today, 10, first=[3]) == [1, 3, 2]
