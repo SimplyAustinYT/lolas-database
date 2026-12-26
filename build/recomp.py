@@ -78,6 +78,8 @@ def split_title(t):
     return t, ""
 
 NOISE = re.compile(r"\s+(?:recomp(?:iled|ilation)?|pc port|native pc|pc|port)$", re.I)
+# edition and platform words the list adds to a game's name ("Paper Mario 64", "Parasite Eve 2 HD Remaster")
+EDITION = re.compile(r"\s+(?:ds|64|hd|hd remaster(?:ed)?|remaster(?:ed)?|complete edition|online)$", re.I)
 PAIR = re.compile(r"^(.+\s)(\S+) and (\S+)$")
 
 def title_variants(title):
@@ -86,6 +88,8 @@ def title_variants(title):
     out = [[title]]
     bare = NOISE.sub("", title).strip()
     if bare and bare != title: out.append([bare])
+    plain = EDITION.sub("", bare or title).strip()
+    if plain and plain not in (title, bare): out.append([plain])
     if " / " in title:
         parts = [x.strip() for x in title.split(" / ")]
         if all(len(x.split()) >= 2 for x in parts): out.append(parts)
@@ -137,7 +141,11 @@ def match(projects, games, lookup):
         if not pids: stats["platform not used"] += 1; continue
         title, project = split_title(p.get("title"))
         targets = []
+        full_hits = {q for pid in pids for q in index.get((pid, key(title)), ())}
         for variant in title_variants(title):
+            if full_hits and len(variant) == 1 and EDITION.sub("", variant[0]) == variant[0] and variant[0] != title \
+                    and variant[0] != NOISE.sub("", title).strip():
+                continue          # the edition-stripped name is only a fallback when the full title found nothing
             found = []
             for t in variant:
                 hits = {q for pid in pids for q in index.get((pid, key(t)), ())}

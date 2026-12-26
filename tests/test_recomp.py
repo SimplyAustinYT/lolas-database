@@ -68,3 +68,12 @@ def test_not_ports_left_out():
     assert not run(p(title="Super Mario 64 (sm64-server)", repo="a/sm64-server"))
     assert not run(p(title="Super Mario 64 (Voxel (PS Vita))", repo="a/v"))
     assert not run(p(description="arcade -> 68k transcode"))
+
+def test_edition_words_are_a_fallback():
+    games = [{"id": "Q1", "name": "Paper Mario", "plat": ["n64"]}, {"id": "Q2", "name": "Bomberman", "plat": ["n64"]},
+             {"id": "Q3", "name": "Bomberman 64", "plat": ["n64"]}]
+    lk = {"n64": "n64"}
+    got, _ = recomp.match([p(title="Paper Mario 64 (PaperBoat)")], games, lk)
+    assert set(got) == {"Q1"}
+    got, _ = recomp.match([p(title="Bomberman 64 (B64)")], games, lk)
+    assert set(got) == {"Q3"}             # the full title wins; '64' is not stripped when it matched
