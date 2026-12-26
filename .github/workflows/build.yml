@@ -126,6 +126,11 @@ jobs:
           python tools/platforms/attach.py build/out/lolas-db.jsonl.gz build/px/draft/xref.json build/px/mame_cabinets.json
           cp build/px/draft/decisions.md build/out/platforms_decisions.md
           { echo "## Platform list"; head -3 build/px/draft/decisions.md | tail -1; } >> "$GITHUB_STEP_SUMMARY"
+      - name: RetroAchievements sets (needs the RA_API_KEY secret; skipped without it)
+        continue-on-error: true
+        env:
+          RA_API_KEY: ${{ secrets.RA_API_KEY }}
+        run: python build/retroachievements.py build/out/lolas-db.jsonl.gz
       - name: Summary
         if: always()
         run: |

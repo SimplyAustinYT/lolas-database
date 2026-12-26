@@ -73,6 +73,11 @@ One list of platforms, the same for every frontend. Games keep their Wikidata `p
   VS. System versions were real arcade versions and stay Arcade. The Wikidata `platforms` list is never changed, so
   matching still finds the game from any of them.
 - `platform_list.platforms[id].since`: the year the platform came out.
+- Each game, `ttb`: how long it takes in minutes, from IGDB players' submitted times: `beat` (main story), `complete`
+  (main story and extras), `master` (100%), `count` (how many times were submitted).
+- Each game, `ra`: its RetroAchievements set: `id` (the set's page is https://retroachievements.org/game/<id>), `ach`
+  (achievements), `pts` (points), `icon` (picture path on https://media.retroachievements.org). Matched by system and
+  title; only set metadata, which RetroAchievements lets community tools reuse.
 
 Built each week from LaunchBox, Wikidata, IGDB, Playnite, Skyscraper, ES-DE, Batocera and RetroPie names and IDs
 (`tools/platforms/`). Choices a person made (which platforms are one machine, stores as tags) are in

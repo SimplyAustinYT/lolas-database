@@ -361,6 +361,7 @@ def build(db_path, data_root, out):
         if g.get("compat"): rec["compat"] = [[COMPAT_NAMES.get(k, k), v] for k, v in g["compat"].items()]
         if g.get("awards"): rec["awards"] = [[label(a["id"]), a.get("year")] for a in g["awards"] if isinstance(a, dict)]
         if g.get("ttb"): rec["ttb"] = g["ttb"]
+        if g.get("ra"): rec["ra"] = g["ra"]
         art = (g.get("art") or {}).get("igdb")
         if art: rec["igdb"] = art
         if st:
@@ -427,12 +428,15 @@ def build(db_path, data_root, out):
                 extra = [q for q in ids if x in game_systems.get(q, {}).get(p, []) and q not in have][:100]
                 pick += extra; have.update(extra)
         # row: the 9 shared fields, then [10] systems on this platform, [11] 1 when it's a later release here
-        rows = [row(q) + [game_systems.get(q, {}).get(p) or [], 1 if p in game_later.get(q, ()) else 0] for q in pick]
+        rows = [row(q) + [game_systems.get(q, {}).get(p) or [], 1 if p in game_later.get(q, ()) else 0,
+                          1 if by_id[q].get("ra") else 0] for q in pick]
         page = {"name": p, "games": len(ids), "list": rows}
         info = by_pname.get(p)
         if sys_count: page["systems"] = sys_count.most_common()
         n_later = sum(1 for q in ids if p in game_later.get(q, ()))
         if n_later: page["later"] = n_later
+        n_ra = sum(1 for q in ids if by_id[q].get("ra"))
+        if n_ra: page["ra"] = n_ra
         if info:
             for k in ("type", "maker", "short", "stores"):
                 if info.get(k): page[k] = info[k]

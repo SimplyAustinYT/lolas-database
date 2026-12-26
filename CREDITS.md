@@ -30,3 +30,6 @@ them - only rules for reading names.
 
 To every contributor to Wikidata, No-Intro, Redump, MAME, libretro, LaunchBox,
 EmuMovies and the emulator projects above, whose open work makes this possible.
+
+- **RetroAchievements** (https://retroachievements.org/): which games have an achievement set, with its ID, achievement count and points. Achievement metadata may be reused by community tools under RetroAchievements' terms; no achievement logic is used.
+- **IGDB time to beat**: players' submitted completion times (Powered by IGDB).

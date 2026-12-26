@@ -322,6 +322,9 @@
         <div class="facts">
           ${art(side, g.name, ig.cover && !g.steam ? "contain" : "")}
           ${g.aka && g.aka.length ? `<p class="note" style="margin:0">Also known as ${esc(g.aka.slice(0, 4).join(", "))}</p>` : ""}
+          ${g.ra ? `<a class="ra-badge" href="https://retroachievements.org/game/${encodeURIComponent(g.ra.id)}" target="_blank" rel="noopener noreferrer">
+            ${g.ra.icon && /^\/Images\/[\w.-]+$/.test(g.ra.icon) ? `<img src="https://media.retroachievements.org${esc(g.ra.icon)}" alt="" width="32" height="32" loading="lazy">` : ""}
+            <span><b>RetroAchievements</b><span class="note">${n(g.ra.ach)} achievements · ${n(g.ra.pts)} points</span></span></a>` : ""}
           ${g.cabinet ? `<p class="note" style="margin:0">Also ran in arcades in ${esc(g.cabinet.join(" and "))} cabinets, which played the console cartridge for time, so it isn't listed as an arcade game.</p>` : ""}
           <dl class="kv">
             ${g.reviews ? `<dt>All reviews</dt><dd><span class="${revClass(g.reviews.percent)}" style="font-weight:700">${esc(g.reviews.desc)}</span> <span class="note">(${n(g.reviews.total)})</span></dd>` : ""}
@@ -523,6 +526,7 @@
         <label>Sort by <select name="sort"><option value="pop">Best known</option><option value="score">Highest score</option><option value="new">Newest</option><option value="old">Oldest</option><option value="az">Name A–Z</option></select></label>
         <label>Score <select name="min"><option value="0">Any</option><option value="1">Has a score</option><option value="60">60+</option><option value="75">75+</option><option value="90">90+</option></select></label>
         <label>Released <select name="dec"><option value="">Any time</option>${decades.map((x) => `<option value="${x}">${x}s</option>`).join("")}</select></label>
+        ${d.ra ? `<label>RetroAchievements <select name="ra"><option value="">Any</option><option value="yes">Has a set (${n(d.ra)})</option></select></label>` : ""}
         ${d.later ? `<label>Later releases <select name="later"><option value="">Show</option><option value="hide">Hide (${n(d.later)})</option></select></label>` : ""}
         ${d.systems && d.systems.length > 1 ? `<label>System <select name="sys"><option value="">All</option>${d.systems.map(([x, c]) => `<option value="${esc(x)}">${esc(x)} (${n(c)})</option>`).join("")}</select></label>` : ""}
         ${kind === "genre" ? `<label>Platform <select name="plat"><option value="">Any</option>${[...new Set(d.list.map((r) => r[7]).filter(Boolean))].sort().map((p) => `<option>${esc(p)}</option>`).join("")}</select></label>` : ""}
@@ -534,7 +538,7 @@
     const draw = () => {
       const f = Object.fromEntries(new FormData(form));
       let list = d.list.filter((r) => (+f.min === 0 || (+f.min === 1 ? r[3] : num(r[3]) >= +f.min))
-        && (!f.dec || (r[2] && Math.floor(r[2] / 10) * 10 === +f.dec)) && (!f.plat || r[7] === f.plat) && (!f.sys || (r[9] || []).includes(f.sys)) && (f.later !== "hide" || !r[10]));
+        && (!f.dec || (r[2] && Math.floor(r[2] / 10) * 10 === +f.dec)) && (!f.plat || r[7] === f.plat) && (!f.sys || (r[9] || []).includes(f.sys)) && (f.later !== "hide" || !r[10]) && (f.ra !== "yes" || r[11]));
       const by = { pop: (a, b) => b[8] - a[8], score: (a, b) => num(b[3]) - num(a[3]) || b[8] - a[8],
         new: (a, b) => (b[2] || 0) - (a[2] || 0) || b[8] - a[8], old: (a, b) => (a[2] || 9999) - (b[2] || 9999) || b[8] - a[8],
         az: (a, b) => a[1].localeCompare(b[1]) }[f.sort];

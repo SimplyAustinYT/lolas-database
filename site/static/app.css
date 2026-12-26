@@ -183,3 +183,8 @@ table.list thead th:last-child{text-align:right}
 .award.top .laurel{color:#e5b143}
 .award b{font-size:13px;line-height:1.35;color:var(--text)}
 .award .note{font-size:12px}
+
+/* RetroAchievements badge on game pages */
+.ra-badge{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:4px;padding:8px 10px;color:var(--text);text-decoration:none;align-self:flex-start}
+.ra-badge:hover{background:var(--line)}.ra-badge img{border-radius:3px}
+.ra-badge>span{display:flex;flex-direction:column}.ra-badge b{font-size:13px;color:#e5b143}

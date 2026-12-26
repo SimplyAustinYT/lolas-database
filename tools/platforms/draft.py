@@ -254,6 +254,14 @@ def build(folder):
     # 4. Playnite: IGDB ids and libretro database names
     for r in load(folder, "playnite", []):
         pids, how = P.find(ids=[("igdb", r.get("igdb"))], names=[r.get("name")])
+        # a wrong IGDB id in Playnite's list (its Vectrex carries the Intellivision's): trust a name that is exactly
+        # the platform's own LaunchBox name or alternate
+        exact = (r.get("name") or "").strip().lower()
+        by_name = {pid for pid in P.find(names=[r.get("name")])[0]
+                   if exact in {plats[pid]["name"].lower()} | {a.strip().lower() for a in plats[pid]["names"]}}
+        if how == "id" and len(by_name) == 1 and by_name != pids:
+            report["playnite_igdb_id_disagrees"].append((r["id"], r["igdb"], sorted(pids), sorted(by_name)))
+            pids, how = by_name, "name"
         if len(pids) != 1:
             if pids: shared[frozenset(pids)].append(f"Playnite {r['id']}")
             else: report["playnite_unplaced"].append((r["id"], r["name"]))
@@ -286,7 +294,10 @@ def build(folder):
             names = [nm, f"{r.get('manufacturer', '')} {nm}".strip()]
             pids, how = P.find(ids=[("handle", r["id"])], names=names)
             if not pids:
-                pids, how = P.find(ids=[("handle", p) for p in r.get("platforms", []) + [r.get("platform") or ""] if p])
+                # placed only through its parent platform tag (Batocera files game ports like doom, quake, flatpak
+                # under "pc"): that is not a name for the platform, so it is reported and left out
+                via, _ = P.find(ids=[("handle", p) for p in r.get("platforms", []) + [r.get("platform") or ""] if p])
+                if via: report[f"{src}_ports_left_out"].append((r["id"], nm, sorted(via))); continue
             if len(pids) != 1:
                 if pids: shared[frozenset(pids)].append(f"{src} {r['id']}")
                 else: report[f"{src}_unplaced"].append((r["id"], nm))
@@ -316,6 +327,9 @@ def build(folder):
     clashes = {k for k, v in owner.items() if len(v) > 1}
     makers_k = set(MAKERS)
     taken, out = set(), {}
+    ids_path = os.path.join(HERE, "ids.json")
+    locked = json.load(open(ids_path, encoding="utf-8")) if os.path.exists(ids_path) else {}
+    locked.pop("_about", None)
     order = sorted(plats.items(), key=lambda kv: (kv[1].get("new", False), kv[1]["name"].lower()))
     for pid, e in order:
         if e.get("new"):
@@ -329,7 +343,9 @@ def build(folder):
             e["name_from"] = "esde" if e.get("esde_name") else "playnite" if e.get("playnite_name") else \
                              "igdb" if e.get("igdb_name") else "wikidata"
         es = e["handles"].get("es", [])
-        oid = next((h for h in es if h not in taken and re.fullmatch(r"[a-z0-9]+", h)), None) or slug(e["name"])
+        oid = locked.get(pid)                       # an id once given never changes (tools/platforms/ids.json)
+        if not oid or oid in taken:
+            oid = next((h for h in es if h not in taken and re.fullmatch(r"[a-z0-9]+", h)), None) or slug(e["name"])
         while oid in taken: oid += "-2"
         taken.add(oid)
         e["type"] = type_of(e.pop("type_votes"), e.get("lb_category"))
@@ -422,6 +438,9 @@ def apply_decisions(out, decisions, report, qgames=None, sources=None):
         for t, names in ((0, own), (1, other)):
             for n in names:
                 if n and key(n): tiers[t][key(n)].add(oid)
+        for n in p.get("aka", []):                    # "Sony PlayStation Portable" is also "PlayStation Portable"
+            for k in keys_of(n):
+                if len(k) >= 3: tiers[1][k].add(oid)
         for n in own:                                # "Microsoft MSX" is also "MSX"
             for k in keys_of(n):
                 if len(k) >= 3: tiers[1][k].add(oid)
