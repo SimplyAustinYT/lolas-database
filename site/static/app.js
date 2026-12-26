@@ -207,6 +207,9 @@
       <section class="panel charts"><div class="charts-head"><div><h2 style="margin:0">Steam charts</h2>${sub("Live from Steam, updated every hour. Pick a chart; each one says how it is worked out underneath.")}</div>
         <div class="tabs" role="tablist" aria-label="Charts">${charts.map((c, i) => `<button type="button" role="tab" data-c="${i}" class="${i ? "" : "on"}" aria-selected="${i ? "false" : "true"}">${esc(c[0])}</button>`).join("")}</div></div>
         <div class="chart-body"></div></section>
+      ${((o) => o && o.length ? `<section><h2>On this day</h2>${sub("Well-known games first released on today's date in years gone by.")}<div class="capsules small-caps">${o.map((x) => `
+          <a class="capsule" href="#/game/${esc(x[0])}" data-name="${esc(x[1])}">${capsuleArt(x[3], pic(x[4]), x[1])}
+          <div class="capsule-info"><b>${esc(x[1])}</b><span class="note">${esc(x[5])}</span></div></a>`).join("")}</div></section>` : "")((d.onThisDay || {})[`${String(new Date().getMonth() + 1).padStart(2, "0")}-${String(new Date().getDate()).padStart(2, "0")}`])}
       ${(d.birthdays || []).length ? `<section><h2>Big birthdays this year</h2>${sub("Well-known games that came out 10, 20, 25, 30 and 40 years ago. Only release years are known, so these are for the whole year.")}
         ${d.birthdays.map(([age, yr, items]) => `<div class="bday"><div class="bday-age"><b>${age}</b><span>years old<br>(${esc(yr)})</span></div><div class="capsules small-caps">${items.map((x) => `
           <a class="capsule" href="#/game/${esc(x[0])}" data-name="${esc(x[1])}">${capsuleArt(x[3], pic(x[4]), x[1])}

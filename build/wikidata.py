@@ -93,6 +93,14 @@ def _year(snak):
     y = int(m.group(1))
     return y if 1940 <= y <= 2040 and v.get("precision", 0) >= 9 else None
 
+def _date(snak):
+    """Full release date 'YYYY-MM-DD', only when Wikidata gives it to the day (precision 11)."""
+    v = (snak.get("datavalue") or {}).get("value")
+    if not isinstance(v, dict) or v.get("precision") != 11: return None
+    m = re.match(r"^\+(\d{4})-(\d{2})-(\d{2})T", v.get("time", ""))
+    if not m or not (1940 <= int(m.group(1)) <= 2040) or m.group(2) == "00" or m.group(3) == "00": return None
+    return f"{m.group(1)}-{m.group(2)}-{m.group(3)}"
+
 def _claims(ent, prop):
     return [c for c in ent.get("claims", {}).get(prop, []) if c.get("rank") != "deprecated"]
 
@@ -134,15 +142,18 @@ def parse_game(ent):
         if q and q not in plats: plats.append(q)
     if plats: rec["platforms"] = plats
 
-    released = {}
+    released, dates = {}, {}
     for c in _claims(ent, "P577"):
         y = _year(c["mainsnak"])
         if not y: continue
+        d = _date(c["mainsnak"])
         ps = [_item(s) for s in _quals(c, "P400")] or [""]
         for p in ps:
             if p is None: continue
             released[p] = min(y, released.get(p, 9999))
+            if d: dates[p] = min(d, dates.get(p, "9999"))
     if released: rec["released"] = released
+    if dates: rec["dates"] = dates          # full release dates, where Wikidata has the day
 
     for prop, key in REL.items():
         vals = []

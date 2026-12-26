@@ -86,3 +86,9 @@ def test_other_errors_still_raise(monkeypatch):
     import pytest
     with pytest.raises(RuntimeError):
         wd.entities(["Q1"], sleep=lambda s: None)
+
+def test_full_dates_only_at_day_precision():
+    r = wd.parse_game(ENT)
+    assert r["dates"] == {"Q10677": "1997-03-20", "Q200912": "1998-03-20"}
+    ent = {"id": "Q2", "labels": {"en": {"value": "X"}}, "claims": {"P577": [claim(t(2001, 9))]}}
+    assert "dates" not in wd.parse_game(ent)          # year-only: no date

@@ -615,6 +615,17 @@ def build(db_path, data_root, out):
                        key=lambda q: -pops[q])[:6]
         if picks: bday.append([age, this_year - age, [item(q) for q in picks]])
     home["birthdays"] = bday
+    # on this day: well-known games first released on this day of the year (full dates where Wikidata has them);
+    # today's and tomorrow's lists, so the page can show whichever matches the visitor's own date
+    first_date = {q: min(g["dates"].values()) for q, g in by_id.items() if g.get("dates")}
+    today_utc = dt.datetime.now(dt.timezone.utc).date()
+    otd = {}
+    for d in (today_utc, today_utc + dt.timedelta(days=1)):
+        md = d.strftime("%m-%d")
+        picks = sorted((q for q, fd in first_date.items() if fd[5:] == md and int(fd[:4]) < d.year
+                        and (pic_of(by_id[q]) or first_id(by_id[q], "steam"))), key=lambda q: -pops[q])[:8]
+        if picks: otd[md] = [item(q) + [first_date[q][:4]] for q in picks]
+    if otd: home["onThisDay"] = otd
     # version stamps, so browsers pick up new scripts and styles straight after a rebuild
     import hashlib
     idx = f"{out}/index.html"
