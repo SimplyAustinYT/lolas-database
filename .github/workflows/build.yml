@@ -144,10 +144,18 @@ jobs:
       - name: Recompilations and native PC ports (awesome-decomp-games list)
         continue-on-error: true
         run: python build/recomp.py build/out/lolas-db.jsonl.gz
+      - name: Compare sources with last week
+        id: sources
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p dl/prev && gh release download db-latest -p lolas-db.jsonl.gz -D dl/prev --clobber || true
+          python tools/source_check.py build/out/lolas-db.jsonl.gz dl/prev/lolas-db.jsonl.gz build/out/sources_report.md
       - name: Summary
         if: always()
         run: |
-          for f in report platforms_report wikipedia_report igdb_report lbdb_report dumps_report compat_report audit; do
+          for f in report sources_report platforms_report wikipedia_report igdb_report lbdb_report dumps_report compat_report audit; do
             [ -f build/out/$f.md ] && tee -a "$GITHUB_STEP_SUMMARY" < build/out/$f.md && echo >> "$GITHUB_STEP_SUMMARY"
           done
           ls -la build/out
@@ -160,7 +168,13 @@ jobs:
             --notes "Latest weekly build."
           files="build/out/lolas-db.jsonl.gz build/out/report.md build/out/audit.md"
           [ -f build/out/platforms_decisions.md ] && files="$files build/out/platforms_decisions.md"
-          for f in platforms_report wikipedia_report igdb_report lbdb_report dumps_report compat_report; do [ -f build/out/$f.md ] && files="$files build/out/$f.md"; done
+          for f in sources_report platforms_report wikipedia_report igdb_report lbdb_report dumps_report compat_report; do [ -f build/out/$f.md ] && files="$files build/out/$f.md"; done
           for old in lolas-db.json.gz lolas-helper.jsonl.gz; do gh release delete-asset "$tag" "$old" -y 2>/dev/null || true; done
           gh release upload "$tag" $files --clobber
           gh release edit "$tag" --notes "Built $(date -u +%F). Download lolas-db.jsonl.gz (the whole database, one file; see FORMAT.md). Reports: report.md, audit.md and the per-source reports. Sources and licences: CREDITS.md."
+      - name: Flag a source that dropped (the database is already published; this opens the alert)
+        if: ${{ steps.sources.outputs.dropped == '1' }}
+        run: |
+          echo "::error::A data source fell by more than 30% since last week - see sources_report.md"
+          sed -n '/## Dropped sources/,$p' build/out/sources_report.md
+          exit 1
