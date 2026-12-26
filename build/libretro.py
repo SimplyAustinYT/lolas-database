@@ -95,7 +95,7 @@ def main(repo, out):
         except Exception as e:
             print("skip", dat, e); continue
         for g in games:
-            nm = first(g, "name") or first(g, "description")
+            nm = first(g, "name") or first(g, "description") or first(g, "comment")   # the serial lists use "comment"
             if not nm: continue
             report[system]["entries"] += 1
             report[(system, folder)]["entries"] += 1
