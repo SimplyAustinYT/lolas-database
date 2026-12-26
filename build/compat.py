@@ -12,7 +12,11 @@ sys.path.insert(0, os.path.dirname(__file__))
 
 PCSX2 = {1: "Nothing", 2: "Intro", 3: "Menu", 4: "In-game", 5: "Playable", 6: "Perfect"}
 RPCS3_OK = {"Playable", "Ingame", "Intro", "Loadable", "Nothing"}
-RANK = {"Nothing": 0, "Loadable": 1, "Boots": 1, "Intro": 2, "Menu": 3, "Ingame": 4, "In-game": 4, "Playable": 5, "Perfect": 6}
+RANK = {"Nothing": 0, "Loadable": 1, "Boots": 1, "Intro": 2, "Menu": 3, "Ingame": 4, "In-game": 4, "Playable": 5, "Perfect": 6,
+        # Azahar's and xemu's own words
+        "Won't Boot": 0, "Broken": 0, "Starts": 1, "Intro/Menu": 2, "Bad": 3, "Okay": 4, "Great": 5}
+AZAHAR = {0: "Perfect", 1: "Great", 2: "Okay", 3: "Bad", 4: "Intro/Menu", 5: "Won't Boot"}   # 99 = not tested
+XEMU = {"Perfect", "Playable", "Starts", "Intro", "Broken"}                                    # "Unknown" = not tested
 
 # GitHub issue trackers: (LaunchBox platform, label -> rating, ID pattern in the title)
 TRACKERS = {
@@ -41,6 +45,26 @@ def tracker_statuses(path, emulator):
         if re.search(r"\b(demo|trial|soundtrack|theme|avatar)\b", title, re.I): continue
         rs = [labels[l] for l in it.get("labels", []) if l in labels]
         if rs: out.append((gid.upper(), title.strip(), max(rs, key=lambda r: RANK[r])))
+    return out
+
+def azahar_statuses(doc):
+    """Azahar's compatibility_list.json: [{title, compatibility 0-5 (99 untested), releases: [{id}]}]."""
+    out = {}
+    for r in doc if isinstance(doc, list) else []:
+        c = r.get("compatibility")
+        if isinstance(c, int) and c in AZAHAR and r.get("title"):
+            tid = ((r.get("releases") or [{}])[0].get("id") or r["title"]).upper()
+            out[tid] = (r["title"], AZAHAR[c])
+    return out
+
+def xemu_statuses(doc):
+    """xemu.app/compat.json: [{name, url: /titles/<title id>#..., status}]."""
+    out = {}
+    for r in doc if isinstance(doc, list) else []:
+        st, name = r.get("status"), r.get("name")
+        if st in XEMU and isinstance(name, str) and name:
+            m = re.search(r"/titles/([0-9a-fA-F]{8})", r.get("url") or "")
+            out[(m.group(1) if m else name).upper()] = (name, st)
     return out
 
 def norm(serial):
@@ -112,7 +136,7 @@ def load_index(out):
     except Exception as e:
         print("title matching off:", e); return None
 
-def main(out, rpcs3_file=None, pcsx2_file=None, xenia=None, shadps4=None, vita3k=None):
+def main(out, rpcs3_file=None, pcsx2_file=None, xenia=None, shadps4=None, vita3k=None, azahar=None, xemu=None):
     index = load_index(out)
     dumps = json.load(open(f"{out}/dumps.json", encoding="utf-8")) if os.path.exists(f"{out}/dumps.json") else {"serials": {}}
     s2q = {norm(s): q for s, q in dumps.get("serials", {}).items()}
@@ -148,6 +172,14 @@ def main(out, rpcs3_file=None, pcsx2_file=None, xenia=None, shadps4=None, vita3k
             if RANK[r] >= RANK.get(st.get(gid), -1): st[gid] = r; titles[gid] = title
         n = join(st, s2q, emu, into, titles, TRACKERS[emu][0], index)
         lines.append(f"- {emu}: {len(st):,} games rated, {n:,} linked to games")
+    for emu, path, reader, plat in (("azahar", azahar, azahar_statuses, "Nintendo 3DS"),
+                                    ("xemu", xemu, xemu_statuses, "Microsoft Xbox")):
+        if not (path and os.path.exists(path) and os.path.getsize(path)):
+            lines.append(f"- {emu}: list not available this build"); continue
+        try: rows = reader(json.load(open(path, encoding="utf-8")))
+        except Exception as e: lines.append(f"- {emu}: list unreadable ({type(e).__name__})"); continue
+        n = join({k: r for k, (t, r) in rows.items()}, {}, emu, into, {k: t for k, (t, r) in rows.items()}, plat, index)
+        lines.append(f"- {emu}: {len(rows):,} games rated, {n:,} linked to games")
     lines += ["", "How ratings were linked:", ""] + [f"- {e}: " + ", ".join(f"{k} {v:,}" for k, v in c.most_common()) for e, c in STATS.items()]
     json.dump(into, open(f"{out}/compat.json", "w", encoding="utf-8"), separators=(",", ":"))
     lines.append(f"- Games with a rating: {len(into):,}")

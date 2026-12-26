@@ -31,7 +31,8 @@ OC_TOP, OC_REC = "Q114712322", "Q119576498"
 OUTLET_NAMES = {METACRITIC: "Metacritic", OPENCRITIC: "OpenCritic", GAMERANKINGS: "GameRankings", IGDB: "IGDB",
                 STEAM: "Steam users", "Q131917281": "CriticDB"}
 COMPAT_NAMES = {"rpcs3": "RPCS3 (PS3)", "pcsx2": "PCSX2 (PS2)", "xenia": "Xenia (Xbox 360)",
-                "shadps4": "shadPS4 (PS4)", "vita3k": "Vita3K (PS Vita)"}
+                "shadps4": "shadPS4 (PS4)", "vita3k": "Vita3K (PS Vita)",
+                "azahar": "Azahar (3DS)", "xemu": "xemu (Xbox)"}
 
 def shard_of(qid):
     digits = re.sub(r"\D", "", qid) or "0"

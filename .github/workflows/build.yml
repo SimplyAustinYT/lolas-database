@@ -105,7 +105,9 @@ jobs:
           python build/gh_issues.py Vita3K/compatibility dl/vita3k.jsonl || true
           curl -fsSL --retry 3 -A "LOLAS-database" -o dl/rpcs3.json "https://rpcs3.net/compatibility?api=v1&export" || true
           curl -fsSL --retry 3 -o dl/pcsx2.yaml https://raw.githubusercontent.com/PCSX2/pcsx2/master/bin/resources/GameIndex.yaml || true
-          python build/compat.py build/out dl/rpcs3.json dl/pcsx2.yaml dl/xenia.jsonl dl/shadps4.jsonl dl/vita3k.jsonl
+          curl -fsSL --retry 3 -o dl/azahar.json https://raw.githubusercontent.com/azahar-emu/compatibility-list/master/compatibility_list.json || true
+          curl -fsSL --retry 3 -A "LOLAS-database" -o dl/xemu.json https://xemu.app/compat.json || true
+          python build/compat.py build/out dl/rpcs3.json dl/pcsx2.yaml dl/xenia.jsonl dl/shadps4.jsonl dl/vita3k.jsonl dl/azahar.json dl/xemu.json
 
       - name: Assemble and check
         run: python build/assemble.py build/out

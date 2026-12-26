@@ -795,7 +795,7 @@
         <tr><td>IGDB</td><td>critic averages and picture IDs (Powered by IGDB)</td></tr>
         <tr><td>LaunchBox Games Database</td><td>ID links only</td></tr>
         <tr><td>libretro-database</td><td>No-Intro and Redump names (MIT)</td></tr>
-        <tr><td>RPCS3, PCSX2, Xenia, shadPS4, Vita3K</td><td>emulator compatibility ratings</td></tr>
+        <tr><td>RPCS3, PCSX2, Xenia, shadPS4, Vita3K, Azahar, xemu</td><td>emulator compatibility ratings</td></tr>
       </tbody></table><p class="note" style="margin:12px 0 0">Full credits and licences are in CREDITS.md in the database's repository.</p></div></div>`;
   }
 
