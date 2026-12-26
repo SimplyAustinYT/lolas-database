@@ -114,6 +114,12 @@ frontends name games by: Nintendo GameCube/Wii game ids (`GALE01`, as Dolphin sh
 (`0100000000010000`) and the PS4/PS5/Vita product code inside a PlayStation Store id (`CUSA-00552`). A code that two
 games share is left out.
 
+## Age ratings and controls (Wikidata)
+
+`rating_esrb`, `rating_pegi`, `rating_usk`, `rating_cero`: Wikidata items for the game's age rating (their names are
+in the header's `names`, e.g. "PEGI 16"). `input`: input devices it is played with (gamepad, keyboard, light gun...).
+`esrb` below fills in for console games Wikidata has no rating for.
+
 ## `players` and `esrb`
 
 From libretro-database's player-count and rating lists, joined through the checksums and serials linked to the game:

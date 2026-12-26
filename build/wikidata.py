@@ -28,7 +28,11 @@ IDS = {  # property -> key in record["ids"]
     "P7516": "sps", "P8303": "esrb_game", "P6774": "moddb", "P5385": "ign", "P8351": "vglist",
 }
 REL = {"P178": "dev", "P123": "pub", "P136": "genres", "P86": "composers",
-       "P57": "directors", "P408": "engine", "P404": "modes"}
+       "P57": "directors", "P408": "engine", "P404": "modes",
+       # age ratings (items such as "PEGI 16"; their names come with the other linked items)
+       "P852": "rating_esrb", "P908": "rating_pegi", "P853": "rating_cero", "P914": "rating_usk",
+       # how it is played: input devices (gamepad, keyboard, light gun...)
+       "P479": "input"}
 
 def http(url, data=None, tries=6):
     for i in range(tries):

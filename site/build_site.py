@@ -409,7 +409,11 @@ def build(db_path, data_root, out):
         if g.get("dates"):
             fd = min(g["dates"].values())
             if year and fd[:4] == str(year): rec["date"] = fd      # the earliest full date, if it is the first release
-        if g.get("esrb"): rec["esrb"] = g["esrb"]
+        ratings = [[sysname, label(q)] for key, sysname in (("rating_esrb", "ESRB"), ("rating_pegi", "PEGI"),
+                   ("rating_usk", "USK"), ("rating_cero", "CERO")) for q in (g.get(key) or [])[:1]]
+        if ratings: rec["ratings"] = ratings
+        elif g.get("esrb"): rec["esrb"] = g["esrb"]
+        if g.get("input"): rec["input"] = [label(q) for q in g["input"][:6]]
         art = (g.get("art") or {}).get("igdb")
         if art: rec["igdb"] = art
         if st:

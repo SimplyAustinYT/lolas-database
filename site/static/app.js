@@ -563,7 +563,8 @@
             ${g.pub && g.pub.length ? `<dt>Publisher</dt><dd>${esc(g.pub.slice(0, 3).join(", "))}</dd>` : ""}
             ${g.series && g.series.length ? `<dt>Series</dt><dd>${esc(g.series.join(", "))}</dd>` : ""}
             ${g.players ? `<dt>Players</dt><dd>${g.players === 1 ? "1" : "up to " + esc(g.players)}</dd>` : ""}
-            ${g.esrb ? `<dt>ESRB</dt><dd>${esc(g.esrb)}</dd>` : ""}
+            ${g.ratings ? `<dt>Age ratings</dt><dd>${g.ratings.map((r) => `${esc(r[0])} ${esc(r[1].replace(new RegExp("^" + r[0] + "\\s*", "i"), ""))}`).join(" · ")}</dd>` : g.esrb ? `<dt>ESRB</dt><dd>${esc(g.esrb)}</dd>` : ""}
+            ${g.input && g.input.length ? `<dt>Controls</dt><dd>${esc(g.input.join(", "))}</dd>` : ""}
           </dl>
           ${chipBlock("Genres", g.genres)}
           ${plat.length ? `<div style="display:flex;flex-direction:column;gap:6px"><span class="note">Platforms:</span><div class="chips">${plat.slice(0, 12).map((p) => `<a class="chip" href="#/platform/${esc(slug(p))}"${(g.later || []).includes(p) ? ' title="Reached this platform 10 or more years after it first came out"' : ""}>${esc(p)}${(g.later || []).includes(p) ? ' <span class="note">later</span>' : ""}</a>`).join("")}${plat.length > 12 ? `<span class="chip">+${plat.length - 12} more</span>` : ""}</div></div>` : ""}
