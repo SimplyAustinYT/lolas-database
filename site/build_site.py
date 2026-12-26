@@ -360,6 +360,7 @@ def build(db_path, data_root, out):
             if r: rec["related"] = r
         if g.get("compat"): rec["compat"] = [[COMPAT_NAMES.get(k, k), v] for k, v in g["compat"].items()]
         if g.get("awards"): rec["awards"] = [[label(a["id"]), a.get("year")] for a in g["awards"] if isinstance(a, dict)]
+        if g.get("ttb"): rec["ttb"] = g["ttb"]
         art = (g.get("art") or {}).get("igdb")
         if art: rec["igdb"] = art
         if st:

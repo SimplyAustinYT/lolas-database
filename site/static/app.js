@@ -150,14 +150,14 @@
     } catch (e) {
       const gone = /^404\b/.test(e.message || "");
       app.innerHTML = gone
-        ? `<div class="empty"><h1>Page not found</h1><p>This page isn't in the database (any more). Try the search box, or:</p><p><a href="#/">Home</a> · <a href="#/platforms">All platforms</a> · <a href="#/browse">Browse</a></p></div>`
+        ? `<div class="empty"><h1>Lola couldn't sniff that out</h1><p>This page isn't in the database (any more). Try the search box, or:</p><p><a href="#/">Home</a> · <a href="#/platforms">All platforms</a> · <a href="#/browse">Browse</a></p></div>`
         : `<div class="empty"><h1>Something went wrong</h1><p>${esc(e.message)}</p><p><a href="#/">Back to the home page</a></p></div>`;
     }
   }
   window.addEventListener("hashchange", route);
 
   async function homePage() {
-    document.title = "LOLAS database";
+    document.title = "LOLAS Game Sniffer";
     const d = await getJSON("data/home.json");
     Object.assign(HDR, d.headers || {});
     const PICS = d.pics || {};
@@ -174,11 +174,11 @@
     const listRow = (r, i) => `<a class="row" href="#/game/${esc(r[0])}" data-name="${esc(r[1])}"><span class="n">${i + 1}</span>
         ${capsuleArt(r[5], pic(r[6]), r[1], "small")}<span class="nm">${esc(r[1])}<small>${esc([r[2], r[7]].filter(Boolean).join(" · "))}</small></span><span class="v">${r[3] ? badge(r[3], r[4]) : ""}</span></a>`;
     const charts = [
+      ["Top 100 played", top.slice(10).map((t, i) => playRow(t, i + 10, n(t[3]))).join(""), `Numbers 11 to 100 (the top 10 are above). Steam's own player counts, sampled ${at}.`],
       ["Trending", tr.up.length ? tr.up.map((t, i) => playRow(t, i, `${n(t[3])} ${pct(t[4])}`)).join("") : "", "Players now against the same time yesterday, games with 2,000+ players."],
       ["Falling", tr.down.length ? tr.down.map((t, i) => playRow(t, i, `${n(t[3])} ${pct(t[4])}`)).join("") : "", "Biggest drops against the same time yesterday."],
       ["New on Steam", (d.newOnSteam || []).map((t, i) => playRow(t, i, t[3] ? `${n(t[3])} playing` : "")).join(""), "From Steam's new-release and coming-soon lists, busiest first."],
       ["Top rated", (d.topRated || []).map(listRow).join(""), "The highest critic scores among well-known games."],
-      ["Top 100 played", top.slice(10).map((t, i) => playRow(t, i + 10, n(t[3]))).join(""), `Numbers 11 to 100 (the top 10 are above). Steam's own player counts, sampled ${at}.`],
     ].filter((c) => c[1]);
     app.innerHTML = `<div class="stack">
       <div><h1>The database at a glance</h1><p class="note" style="font-size:14px;margin:6px 0 0">Built every week from open sources. Last built ${esc(builtDate(d.built))}.</p></div>
@@ -240,6 +240,42 @@
     app.querySelectorAll(".charts .tabs button").forEach((b) => b.addEventListener("click", () => show(+b.dataset.c)));
     show(0);
   }
+  // ---- how long to beat (IGDB players' times) and the awards panel ----
+  const hours = (m) => {
+    if (m < 60) return `${m} mins`;
+    const h = Math.round(m / 30) / 2, whole = Math.floor(h);
+    return `${whole ? whole : ""}${h % 1 ? "½" : ""} hour${h > 1 ? "s" : ""}`;
+  };
+  const ICON = {
+    beat: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 13V9M9 2h6M12 2v3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+    complete: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4M5 4h11l-2 4 2 4H5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>',
+    master: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v4a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 13v4M8 21h8M10 17h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>',
+  };
+  function ttbPanel(t, hltb) {
+    if (!t) return "";
+    const rows = [["beat", "Time to beat", "the main story"], ["complete", "Time to complete", "main story and extras"],
+                  ["master", "Time to master", "everything, 100%"]].filter((r) => t[r[0]]);
+    if (!rows.length) return "";
+    return `<div class="panel ttb"><div class="label" style="margin-bottom:12px">How long to beat</div>
+      ${rows.map(([k, a, b]) => `<div class="ttb-row"><span class="ttb-icon ${k}">${ICON[k]}</span><div><span class="ttb-label">${a}</span>
+        <span class="ttb-value">${esc(hours(t[k]))}</span><span class="note">${b}</span></div></div>`).join("")}
+      <p class="note" style="margin:6px 0 0">Average of ${t.count ? n(t.count) + " " : ""}IGDB players' own times.${hltb ? ` <a href="${esc(hltb)}" target="_blank" rel="noopener noreferrer">See HowLongToBeat</a>.` : ""}</p></div>`;
+  }
+  const LAUREL = (y) => `<svg class="laurel" viewBox="0 0 120 64" aria-hidden="true">
+    <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+      <path d="M38 58C22 52 12 38 14 18"/><path d="M82 58c16-6 26-20 24-40"/>
+      ${[0, 1, 2, 3, 4].map((i) => { const yy = 52 - i * 8, x = 32 - i * 3.2; return `<path d="M${x} ${yy}c-6-1-10-5-11-10 6 1 10 5 11 10z" fill="currentColor" stroke="none"/><path d="M${120 - x} ${yy}c6-1 10-5 11-10-6 1-10 5-11 10z" fill="currentColor" stroke="none"/>`; }).join("")}
+    </g>${y ? `<text x="60" y="40" text-anchor="middle" font-size="18" font-weight="700" fill="currentColor">${esc(y)}</text>` : ""}</svg>`;
+  function awardsPanel(list) {
+    if (!list || !list.length) return "";
+    const items = list.slice(0, 12).map(([name, y]) => {
+      const m = String(name).split(/\s+[–-]\s+|\s+for\s+/i);
+      const who = m.length > 1 ? m[0] : "", what = m.length > 1 ? m.slice(1).join(" – ") : name;
+      const top = /game of the year|best game\b/i.test(name);
+      return `<div class="award${top ? " top" : ""}">${LAUREL(y)}<b>${esc(what)}</b>${who ? `<span class="note">${esc(who)}</span>` : ""}</div>`;
+    }).join("");
+    return `<section><h2>Awards</h2>${sub(`${list.length} award${list.length === 1 ? "" : "s"} this game won, from Wikidata.${list.length > 12 ? " The first 12 are shown." : ""}`)}<div class="awards">${items}</div></section>`;
+  }
   // A short plain-English line under a heading, so anyone can tell what a section shows and how it's counted.
   const sub = (text) => `<p class="sub">${esc(text)}</p>`;
   const stat = (a, b, c) => `<div class="stat"><span class="label">${esc(a)}</span><b>${esc(b)}</b><span>${esc(c)}</span></div>`;
@@ -260,8 +296,8 @@
 
   async function gamePage(q) {
     const g = await loadGame(q);
-    if (!g) { app.innerHTML = `<div class="empty"><h1>Game not found</h1><p><a href="#/">Back to the home page</a></p></div>`; return; }
-    document.title = g.name + " · LOLAS database";
+    if (!g) { app.innerHTML = `<div class="empty"><h1>Lola couldn't sniff out that game</h1><p>It isn't in the database (any more). <a href="#/">Back to the home page</a></p></div>`; return; }
+    document.title = g.name + " · LOLAS Game Sniffer";
     if (g.steam && g.steamHeader) HDR[g.steam] = g.steamHeader;
     const ig = g.igdb || {};
     const shots = [];
@@ -308,7 +344,9 @@
         ${g.scores && g.scores.length ? `<div class="panel"><div class="label" style="margin-bottom:8px">All critic scores</div><table class="list other-scores"><tbody>
           ${g.scores.slice(0, 10).map((s) => `<tr><td>${esc(s[0])}${s[2] ? ` <span class="note">(${esc(s[2])})</span>` : ""}</td><td>${esc(s[1])}</td></tr>`).join("")}</tbody></table></div>` : ""}
       </section>
+      ${g.ttb ? `<section class="grid2">${ttbPanel(g.ttb, ((g.links || []).find((l) => /howlongtobeat/i.test(l[1])) || [])[1])}</section>` : ""}
       ${g.players ? `<section class="panel" id="players"></section>` : ""}
+      ${awardsPanel(g.awards)}
       ${relatedRows(g.related)}
       <section class="grid2">
         <div class="panel"><div class="label" style="margin-bottom:12px">Details</div><dl class="kv" style="grid-template-columns:130px 1fr;font-size:14px">
@@ -316,7 +354,6 @@
           ${g.engine && g.engine.length ? `<dt>Engine</dt><dd>${esc(g.engine.join(", "))}</dd>` : ""}
           ${g.follows && g.follows.length ? `<dt>Comes after</dt><dd>${g.follows.map((x) => `<a href="#/game/${esc(x[0])}">${esc(x[1])}</a>`).join(", ")}</dd>` : ""}
           ${g.followedBy && g.followedBy.length ? `<dt>Followed by</dt><dd>${g.followedBy.map((x) => `<a href="#/game/${esc(x[0])}">${esc(x[1])}</a>`).join(", ")}</dd>` : ""}
-          ${g.awards && g.awards.length ? `<dt>Awards</dt><dd>${esc(g.awards.slice(0, 4).map((a) => a[0] + (a[1] ? " (" + a[1] + ")" : "")).join(", "))}</dd>` : ""}
           ${g.compat && g.compat.length ? `<dt>Emulators</dt><dd class="compat">${g.compat.map((c) => `${esc(c[0])}: <b>${esc(c[1])}</b>`).join("<br>")}</dd>` : ""}
           ${g.steam ? `<dt>Steam app</dt><dd>${esc(g.steam)}</dd>` : ""}
           <dt>LOLAS ID</dt><dd>${esc(g.id)}</dd>
@@ -394,7 +431,7 @@
       const v = views[i];
       if (!v) { g.innerHTML = `<p class="note">Not enough samples yet.</p>`; return; }
       if (v[1] === null) {
-        g.innerHTML = `<p class="note">Loading the full history…</p>`;
+        g.innerHTML = `<p class="note">Sniffing out the full history…</p>`;
         try {
           const r = await fetch(api + "/history/" + enc(steamId));
           if (r.status === 429) { g.innerHTML = `<p class="note">Too many games looked up in a minute. Try again shortly.</p>`; return; }
@@ -451,12 +488,12 @@
   function short(v) { return v >= 1e6 ? (v / 1e6).toFixed(v >= 1e7 ? 0 : 1).replace(/\.0$/, "") + "M" : v >= 1e3 ? (v / 1e3).toFixed(v >= 1e4 ? 0 : 1).replace(/\.0$/, "") + "K" : String(Math.round(v)); }
 
   async function searchPage(q) {
-    document.title = (q ? q + " · " : "") + "Search · LOLAS database";
+    document.title = (q ? q + " · " : "") + "Search · LOLAS Game Sniffer";
     box.value = q;
     if (fold(q).length < 2) { app.innerHTML = `<div class="empty"><h1>Search</h1><p>Type at least two letters in the search box.</p></div>`; return; }
     app.innerHTML = `<p class="loading">Searching…</p>`;
     const res = await find(q, 100);
-    app.innerHTML = `<div class="stack"><div><h1>Search</h1><p class="note" style="font-size:14px;margin:6px 0 0">${res.length ? `${res.length === 100 ? "Top 100" : res.length} result${res.length === 1 ? "" : "s"} for “${esc(q)}”, best known first` : `No games match “${esc(q)}”. Try fewer or shorter words.`}</p></div>
+    app.innerHTML = `<div class="stack"><div><h1>Search</h1><p class="note" style="font-size:14px;margin:6px 0 0">${res.length ? `${res.length === 100 ? "Top 100" : res.length} result${res.length === 1 ? "" : "s"} for “${esc(q)}”, best known first` : `No scent of “${esc(q)}”. Try fewer or shorter words.`}</p></div>
       <div class="rows">${res.map((e) => `<a class="row search-row" href="#/game/${esc(e[0])}" data-name="${esc(e[1])}">${capsuleArt(e[6], pic(e[7]), e[1], "small")}
         <span class="nm">${esc(e[1])}<small>${esc([e[2], e[3]].filter(Boolean).join(" · "))}</small></span><span class="v">${e[5] ? badge(e[5][0], e[5][1]) : ""}</span></a>`).join("")}</div></div>`;
   }
@@ -465,7 +502,7 @@
   const badge = (text, colour) => `<span style="display:inline-block;min-width:36px;text-align:center;padding:3px 6px;border-radius:2px;background:${esc(colour)};color:${["#FFCC33", "#FFB84D", "#66CC33", "#23C40E"].includes(colour) ? "#1A1A1A" : "#fff"};font-weight:700">${esc(text)}</span>`;
 
   async function platformsPage() {
-    document.title = "Platforms · LOLAS database";
+    document.title = "Platforms · LOLAS Game Sniffer";
     const list = await getJSON("data/platforms.json");
     app.innerHTML = `<div class="stack"><div><h1>Platforms</h1><p class="note" style="font-size:14px;margin:6px 0 0">${n(list.length)} platforms, sorted by how many games in this database are on each, largest first. Names follow LaunchBox; machines with several models (like Arcade or MSX) are one platform with a System filter inside.</p></div>
       <div class="plats">${list.map((p) => `<a class="plat" href="#/platform/${esc(p.slug)}"><span>${esc(p.name)}</span><span>${n(p.games)}</span></a>`).join("")}</div></div>`;
@@ -474,7 +511,7 @@
   // A platform's or genre's best-known games, with Steam-style sorting and filters (all in the page: up to 1,000 games).
   async function listPage(kind, s) {
     const d = await getJSON(`data/${kind}/` + enc(s) + ".json");
-    document.title = d.name + " · LOLAS database";
+    document.title = d.name + " · LOLAS Game Sniffer";
     const decades = [...new Set(d.list.map((r) => r[2] && Math.floor(r[2] / 10) * 10).filter(Boolean))].sort();
     const back = kind === "genre" ? `<a href="#/browse">Genres</a>` : `<a href="#/platforms">Platforms</a>`;
     app.innerHTML = `<div class="stack"><div class="crumbs">${back} › ${esc(d.name)}</div>
@@ -513,7 +550,7 @@
   }
 
   async function browsePage() {
-    document.title = "Browse · LOLAS database";
+    document.title = "Browse · LOLAS Game Sniffer";
     const [genres, plats] = await Promise.all([getJSON("data/genres.json"), getJSON("data/platforms.json")]);
     app.innerHTML = `<div class="stack"><div><h1>Browse</h1><p class="note" style="font-size:14px;margin:6px 0 0">${n(genres.length)} genres and ${n(plats.length)} platforms. The numbers are how many games in this database have that genre or platform. Each page sorts and filters its best-known games.</p></div>
       <section><h2>Genres</h2><div class="plats">${genres.map((g) => `<a class="plat" href="#/genre/${esc(g.slug)}"><span>${esc(g.name)}</span><span>${n(g.games)}</span></a>`).join("")}</div></section>
@@ -522,11 +559,11 @@
   }
 
   async function aboutPage() {
-    document.title = "About the data · LOLAS database";
+    document.title = "About · LOLAS Game Sniffer";
     const d = await getJSON("data/home.json");
     app.innerHTML = `<div class="stack" style="max-width:760px"><h1>About the data</h1>
       <div class="panel" style="display:flex;flex-direction:column;gap:10px;font-size:15px">
-        <p style="margin:0">The LOLAS database is one open file of game facts, built every week from public sources. It was made for the LOLAS LaunchBox and Big Box theme, so the theme can show names, scores and links for every game with no keys or sign-ups.</p>
+        <p style="margin:0">The LOLAS Game Sniffer is named after Lola, a Staffy with an excellent nose. It shows the LOLAS database: one open file of game facts, built every week from public sources. It was made for the LOLAS LaunchBox and Big Box theme, so the theme can show names, scores and links for every game with no keys or sign-ups.</p>
         <p style="margin:0">It holds ${n(d.games)} games. Nothing about anyone's own games, collection or computer is in it: matching to a library happens only on that person's PC.</p>
         <p style="margin:0">Player numbers come from Steam every hour. Each game's page shows its full history; copying, scraping or republishing the player data in bulk is not allowed.</p>
         <p style="margin:0">Pictures are never stored. This site loads them straight from Steam and IGDB by their IDs; they belong to their publishers.</p></div>

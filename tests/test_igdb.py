@@ -42,3 +42,15 @@ def test_facts_from_rows():
     I.fetch_art("id", "tok", {"a": "Q1"}, sleep=lambda s: None, facts=facts,
                 poster=lambda u, b, h: [{"slug": "a", "first_release_date": 896486400}])
     assert facts == {"Q1": {"year": 1998}}
+
+def test_time_to_beat_in_minutes_with_count():
+    import igdb
+    assert igdb.ttb_from({"hastily": 36000, "normally": 54000, "completely": 180000, "count": 12}) == \
+        {"beat": 600, "complete": 900, "master": 3000, "count": 12}
+    assert igdb.ttb_from({"hastily": 5}) == {}
+
+def test_fetch_ttb_maps_igdb_ids_to_our_games():
+    import igdb
+    rows = [{"game_id": 7, "hastily": 3600, "count": 3}, {"game_id": 9, "normally": 7200}]
+    got = igdb.fetch_ttb("c", "t", {7: "Q1"}, sleep=lambda s: None, poster=lambda u, b, h: rows)
+    assert got == {"Q1": {"beat": 60, "count": 3}}

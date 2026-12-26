@@ -148,7 +148,31 @@ def facts_from(row):
     if names: f["platforms"] = names
     return f
 
-def fetch_art(cid, tok, slugs, sleep=time.sleep, poster=post, batch=PAGE, facts=None):
+TTB = "https://api.igdb.com/v4/game_time_to_beats"
+
+def ttb_from(row):
+    """IGDB players' times in minutes: beat (main story, rushed), complete (main + extras), master (100%)."""
+    out = {}
+    for ours, theirs in (("beat", "hastily"), ("complete", "normally"), ("master", "completely")):
+        v = row.get(theirs)
+        if isinstance(v, (int, float)) and 60 <= v <= 2000 * 3600: out[ours] = round(v / 60)
+    if out and isinstance(row.get("count"), int): out["count"] = row["count"]
+    return out
+
+def fetch_ttb(cid, tok, igdb_ids, sleep=time.sleep, poster=post, batch=PAGE):
+    """{our game id: ttb_from(row)} from IGDB's time-to-beat records, asked by IGDB game id."""
+    hdr = {"Client-ID": cid, "Authorization": f"Bearer {tok}"}
+    out, items = {}, sorted(igdb_ids)
+    for i in range(0, len(items), batch):
+        chunk = items[i:i + batch]
+        body = f"fields game_id,hastily,normally,completely,count; where game_id = ({','.join(map(str, chunk))}); limit {batch};"
+        for r in poster(TTB, body, hdr) or []:
+            t = ttb_from(r)
+            if t and r.get("game_id") in igdb_ids: out[igdb_ids[r["game_id"]]] = t
+        sleep(0.3)
+    return out
+
+def fetch_art(cid, tok, slugs, sleep=time.sleep, poster=post, batch=PAGE, facts=None, ids=None):
     """{our game id: art} for our games IGDB has, asked by slug, 500 at a time. With facts (a dict),
     the same calls also fill {our game id: facts_from(row)}."""
     hdr = {"Client-ID": cid, "Authorization": f"Bearer {tok}"}
@@ -156,7 +180,7 @@ def fetch_art(cid, tok, slugs, sleep=time.sleep, poster=post, batch=PAGE, facts=
     for i in range(0, len(items), batch):
         chunk = items[i:i + batch]
         names = ",".join(json.dumps(x) for x in chunk)
-        body = (f"fields slug,cover.image_id,artworks.image_id,screenshots.image_id,first_release_date,platforms.name; "
+        body = (f"fields id,slug,cover.image_id,artworks.image_id,screenshots.image_id,first_release_date,platforms.name; "
                 f"where slug = ({names}); limit {batch};")
         for r in poster(GAMES, body, hdr) or []:
             if r.get("slug") not in slugs: continue
@@ -165,6 +189,7 @@ def fetch_art(cid, tok, slugs, sleep=time.sleep, poster=post, batch=PAGE, facts=
             if facts is not None:
                 f = facts_from(r)
                 if f: facts[slugs[r["slug"]]] = f
+            if ids is not None and isinstance(r.get("id"), int): ids[r["id"]] = slugs[r["slug"]]
         sleep(0.3)
     return out
 
@@ -180,8 +205,8 @@ def main(out):
     lines = ["# IGDB critic averages", "", f"- IGDB games with a critic average: {len(rows):,}",
              f"- with {MIN_CRITICS}+ critics: {len(by_slug):,}", f"- joined to our games: {len(result):,}"]
     try:
-        facts = {}
-        art = fetch_art(cid, tok, slugs_of(out), facts=facts)
+        facts, ids = {}, {}
+        art = fetch_art(cid, tok, slugs_of(out), facts=facts, ids=ids)
         json.dump(art, open(f"{out}/igdb_art.json", "w", encoding="utf-8"), separators=(",", ":"))
         json.dump(facts, open(f"{out}/igdb_facts.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
         lines += [f"- games with IGDB release years / platforms: {sum(1 for f in facts.values() if 'year' in f):,} / "
@@ -190,6 +215,14 @@ def main(out):
                   f"(covers {sum(1 for a in art.values() if 'cover' in a):,})"]
     except Exception as e:                           # pictures are extra: never fail the scores for them
         lines += [f"- IGDB pictures not read this time: {e}"]
+        ids = {}
+    try:
+        if ids:
+            ttb = fetch_ttb(cid, tok, ids)
+            json.dump(ttb, open(f"{out}/igdb_ttb.json", "w", encoding="utf-8"), separators=(",", ":"))
+            lines += [f"- games with IGDB time-to-beat: {len(ttb):,}"]
+    except Exception as e:
+        lines += [f"- IGDB time-to-beat not read this time: {e}"]
     open(f"{out}/igdb_report.md", "w", encoding="utf-8").write("\n".join(lines) + "\n")
     print("\n".join(lines))
 

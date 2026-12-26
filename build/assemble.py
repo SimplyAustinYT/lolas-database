@@ -33,6 +33,9 @@ OPTIONAL = {  # file -> source entry, added only when the stage produced it
     "igdb_facts.json": ("igdb-facts", {"use": "first release year and platforms from IGDB, only for games that "
                                          "Wikidata gives no year or no platform", "url": "https://www.igdb.com/",
                                          "terms": "Twitch Developer Services Agreement"}),
+    "igdb_ttb.json": ("igdb-ttb", {"use": "how long games take, from IGDB players' submitted times: to beat the main "
+                                   "story, to complete it with extras, to master it (100%)", "url": "https://www.igdb.com/",
+                                   "terms": "Twitch Developer Services Agreement"}),
     "steam_only.json": ("steam-only", {"use": "games on Steam with no Wikidata item: name, year, developers, publishers, "
                                          "genres and systems from the Steam store (id \"steam:<app ID>\")",
                                          "url": "https://store.steampowered.com/"}),
@@ -189,6 +192,8 @@ def main(out="build/out"):
         ny, npl, unknown = add_igdb_facts(by_id, igf)
         print(f"IGDB filled {ny:,} release years and added platforms to {npl:,} games" +
               (f"; IGDB platforms not mapped: {', '.join(f'{n} ({c})' for n, c in unknown.most_common(15))}" if unknown else ""))
+    for q, t in (opt("igdb_ttb.json") or {}).items():
+        if q in by_id: by_id[q]["ttb"] = t
     art = opt("igdb_art.json")
     for q, a in (art or {}).items():
         if q in by_id: by_id[q]["art"] = {"igdb": a}
