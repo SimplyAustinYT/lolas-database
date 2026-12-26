@@ -24,7 +24,8 @@ def counts(path):
             c["games"] += 1
             for k, label in (("scores", "critic scores"), ("recomp", "recompilations"), ("ra", "RetroAchievements"),
                              ("ttb", "time to beat"), ("awards", "awards"), ("plat", "platform tags"),
-                             ("dumpNames", "No-Intro/Redump names"), ("art", "pictures")):
+                             ("dumpNames", "No-Intro/Redump names"), ("art", "pictures"),
+                             ("players", "number of players"), ("esrb", "ESRB ratings")):
                 if g.get(k): c[label] += 1
             for emu in (g.get("compat") or {}): c[f"compatibility: {emu}"] += 1
             for idk in (g.get("ids") or {}): c[f"id: {idk}"] += 1

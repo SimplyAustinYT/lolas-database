@@ -107,6 +107,12 @@ repository. Running `players/hour.sh` yourself builds the same layout:
 Full hourly samples per month: releases `history-YYYY-MM`.
 
 
+## `players` and `esrb`
+
+From libretro-database's player-count and rating lists, joined through the checksums and serials linked to the game:
+`"players": 4` is the most players any of its releases supports; `"esrb": "T"` is the ESRB rating most of its releases
+carry. Console games only (these lists are per cartridge or disc).
+
 ## MAME set names
 
 The header's `mame` maps every MAME set name (main sets and clones) to a game id, so a frontend can find an arcade

@@ -101,7 +101,7 @@ jobs:
         continue-on-error: true
         run: |
           git clone -q --depth 1 --filter=blob:none --sparse https://github.com/libretro/libretro-database dl/libretro
-          git -C dl/libretro sparse-checkout set metadat/no-intro metadat/redump metadat/tosec metadat/serial metadat/homebrew
+          git -C dl/libretro sparse-checkout set metadat/no-intro metadat/redump metadat/tosec metadat/serial metadat/homebrew metadat/maxusers metadat/esrb
           python build/libretro.py dl/libretro build/out
       - name: Emulator compatibility
         continue-on-error: true
@@ -119,6 +119,9 @@ jobs:
 
       - name: Assemble and check
         run: python build/assemble.py build/out
+      - name: Number of players and ESRB ratings (libretro-database, through linked checksums)
+        continue-on-error: true
+        run: test -d dl/libretro/metadat && python build/libretro_facts.py dl/libretro build/out/lolas-db.jsonl.gz
       - name: Data sweep
         run: python build/audit.py build/out
       - name: Console-cartridge arcade cabinets from MAME (PlayChoice-10, Super System, Mega-Tech, Mega Play...)

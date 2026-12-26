@@ -399,6 +399,8 @@ def build(db_path, data_root, out):
         if g.get("ttb"): rec["ttb"] = g["ttb"]
         if g.get("ra"): rec["ra"] = g["ra"]
         if g.get("recomp"): rec["recomp"] = g["recomp"]
+        if g.get("players"): rec["players"] = g["players"]
+        if g.get("esrb"): rec["esrb"] = g["esrb"]
         art = (g.get("art") or {}).get("igdb")
         if art: rec["igdb"] = art
         if st:
