@@ -33,8 +33,25 @@ jobs:
           run-id: ${{ inputs.reuse_run }}
           github-token: ${{ github.token }}
       - name: Collect Wikidata
+        id: wikidata
         if: ${{ inputs.reuse_run == '' }}
+        continue-on-error: true
+        timeout-minutes: 150
         run: python build/wikidata.py build/out
+      - name: If Wikidata could not be reached, use the newest saved Wikidata download
+        if: ${{ inputs.reuse_run == '' && steps.wikidata.outcome == 'failure' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "::warning::Wikidata stayed busy: building with the newest saved Wikidata download instead"
+          for run in $(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/build.yml/runs?status=success&per_page=10" -q '.workflow_runs[].id'); do
+            art=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/artifacts" -q '.artifacts[]|select(.name=="wikidata-raw" and (.expired|not))|.id' | head -1)
+            if [ -n "$art" ]; then
+              gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$art/zip" > wd.zip && unzip -oq wd.zip -d build/out && rm wd.zip
+              echo "using Wikidata from build $run"; exit 0
+            fi
+          done
+          echo "::error::no saved Wikidata download either"; exit 1
       - name: Keep the raw Wikidata files for reuse
         uses: actions/upload-artifact@v5
         with:
