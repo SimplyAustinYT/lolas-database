@@ -20,6 +20,7 @@ if [ ! -f store/data/steam_apps.txt ] || [ ! -f store/data/steam_store_new.updat
   python players/build_list.py store/data/steam_apps.txt || test -f store/data/steam_apps.txt || exit 1
 fi
 STEAM_BUDGET=3500 python players/track.py store/data/steam_apps.txt store/data || exit 1
+python players/steam_total.py store/data || echo "steam totals step failed (sampling still saved)"
 STORE_BUDGET=500 timeout 1800 python players/steam_store.py store/data/steam_apps.txt store/data \
   || echo "steam store step failed (sampling still saved)"
 cd store

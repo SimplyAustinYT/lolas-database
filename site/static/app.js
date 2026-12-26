@@ -188,6 +188,7 @@
         ${stat("Linked to LaunchBox", n(d.launchbox), "LaunchBox games matched directly")}
         ${stat("Steam games", n(d.steamGames), `player counts sampled hourly`)}
       </section>
+      ${d.steamTotal ? `<section class="panel" id="steam-total"></section>` : ""}
       ${f ? `<section><h2>Top 10 most played on Steam right now</h2>${sub(`Ranked by how many people were in each game at the last hourly check (${at}), using Steam's own player count. Number 1 shows its last 48 hours.`)}
         <a class="feature" href="#/game/${esc(f[0])}" data-name="${esc(f[1])}">
           ${art([steamImg(f[2], "capsule_616x353.jpg"), steamImg(f[2], "header.jpg")], f[1])}
@@ -217,6 +218,34 @@
     wireCharts(charts);
     const sp = app.querySelector(".spark");
     if (sp) spark(sp, app.querySelector(".spark-note"), d.featureHourly);
+    const stb = app.querySelector("#steam-total");
+    if (stb) steamTotal(stb, d.steamTotal);
+  }
+  // Everyone on Steam: Valve's own count of people signed in and people in a game, read once an hour.
+  function steamTotal(el, t) {
+    const hourly = (t.hourly || []).map((x) => [new Date(x[0]), x[2], x[1]]);
+    const daily = (t.daily || []).map((x) => [new Date(x[0] + "T12:00Z"), x[1], x[2]]);
+    const now = hourly[hourly.length - 1];
+    const views = [];
+    if (hourly.length >= 2) views.push(["48 hours", hourly.map((x) => [x[0], x[1]]), false]);
+    if (daily.length >= 2) views.push(["30 days", daily, true]);
+    el.innerHTML = `<div class="graph-head"><div style="display:flex;flex-direction:column;gap:4px">
+        <h2 style="margin:0">Everyone on Steam right now</h2>
+        <p class="sub" style="margin:2px 0 6px">Steam's own count, read every hour: people playing a game, and everyone signed in to Steam (many leave it running in the background).</p>
+        <div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:18px">
+          <span><span style="font-size:34px;font-weight:900;color:#fff">${now ? n(now[1]) : "–"}</span> <span class="note" style="font-size:14px">in game</span></span>
+          <span><span style="font-size:22px;font-weight:700;color:var(--text)">${now ? n(now[2]) : "–"}</span> <span class="note" style="font-size:14px">signed in</span></span></div></div>
+        ${views.length > 1 ? `<div class="tabs" role="group" aria-label="Time range">${views.map((v, i) => `<button type="button" data-v="${i}" class="${i ? "" : "on"}" aria-pressed="${i ? "false" : "true"}">${esc(v[0])}</button>`).join("")}</div>` : ""}</div>
+      <div class="graph"></div>
+      <p class="note" style="margin:10px 0 0">${now ? `Last read ${esc(when(now[0].toISOString()))}. ` : ""}The graph shows people in game; the 30-day view shows each day's average with the peak shaded.
+        Highest seen since we started counting (${esc(when(t.since))}): ${n(t.peakInGame[0])} in game, ${n(t.peakOnline[0])} signed in.</p>`;
+    const g = el.querySelector(".graph");
+    const draw = (i) => views[i] ? chart(g, views[i][1], views[i][2]) : (g.innerHTML = `<p class="note">Not enough readings yet; the graph fills in hour by hour.</p>`);
+    el.querySelectorAll(".tabs button").forEach((b) => b.addEventListener("click", () => {
+      el.querySelectorAll(".tabs button").forEach((x) => { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
+      draw(+b.dataset.v);
+    }));
+    draw(0);
   }
   // A small 48-hour player graph for the #1 game (the full graph with tabs is on the game page).
   function spark(el, note, raw) {

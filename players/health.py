@@ -107,6 +107,15 @@ def behaviour(root, now, runs, problems, notes):
         notes.append(f"Steam store pages read: {len(rows):,}, newest {newest}")
         if newest and (now.date() - dt.date.fromisoformat(newest)).days > STORE_SCORES_MAX_AGE_DAYS:
             problems.append(f"Steam store pages not read since {newest}")
+    # 5. Steam's own totals (people online / in game) keep coming.
+    tot = f"{root}/steam_total.csv"
+    if os.path.exists(tot):
+        last = None
+        for r in csv.DictReader(open(tot, encoding="utf-8")): last = r
+        if last:
+            age = (now - dt.datetime.strptime(last["utc"], "%Y-%m-%dT%H:%MZ").replace(tzinfo=dt.timezone.utc)).total_seconds() / 3600
+            notes.append(f"Steam totals: last read {last['utc']}, {int(last['ingame']):,} in game")
+            if age > 12: problems.append(f"Steam's own totals not read for {age:.0f} hours (Valve's stats page may have changed)")
 
 def main(root="store/data", now=None):
     now = dt.datetime.fromisoformat(now) if now else dt.datetime.now(dt.timezone.utc)

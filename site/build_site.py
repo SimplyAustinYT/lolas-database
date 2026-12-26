@@ -169,6 +169,24 @@ def read_players(root):
                 except (KeyError, TypeError, ValueError): pass
     return hourly, daily, latest
 
+def read_steam_total(root):
+    """Steam's own totals (players/steam_total.py): last 48 hours, the last 30 days (daily average and peak of people
+    in game) and the highest numbers seen since we started."""
+    path = f"{root}/steam_total.csv" if root else None
+    if not path or not os.path.exists(path): return None
+    rows = []
+    with open(path, encoding="utf-8") as fh:
+        for r in csv.DictReader(fh):
+            try: rows.append((r["utc"], int(r["online"]), int(r["ingame"])))
+            except (KeyError, TypeError, ValueError): pass
+    if not rows: return None
+    days = collections.defaultdict(list)
+    for utc, on, ing in rows: days[utc[:10]].append((on, ing))
+    daily = [[d, round(sum(x[1] for x in v) / len(v)), max(x[1] for x in v), max(x[0] for x in v)] for d, v in sorted(days.items())]
+    top_on, top_in = max(rows, key=lambda r: r[1]), max(rows, key=lambda r: r[2])
+    return {"hourly": [list(r) for r in rows[-48:]], "daily": daily[-30:], "since": rows[0][0],
+            "peakOnline": [top_on[1], top_on[0]], "peakInGame": [top_in[2], top_in[0]]}
+
 def read_headers(root):
     """{appid: path of its Steam header picture under /apps/<appid>/} from the hourly store pass (newer games keep
     their pictures in a hashed folder, so the plain address is missing for them)."""
@@ -500,6 +518,8 @@ def build(db_path, data_root, out):
     home["headers"] = {a: headers[a] for a in home_apps if a in headers}
     home["pics"] = {a: pic_of(by_id[steam_to_game[a]]) for a in home_apps if a in steam_to_game and pic_of(by_id[steam_to_game[a]])}
     if top: home["featureHourly"] = hourly.get(top[0][2], [])[-48:]
+    total = read_steam_total(data_root)
+    if total: home["steamTotal"] = total
     # version stamps, so browsers pick up new scripts and styles straight after a rebuild
     import hashlib
     idx = f"{out}/index.html"
