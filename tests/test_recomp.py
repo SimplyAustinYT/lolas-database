@@ -1,0 +1,50 @@
+import os, sys
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "build"))
+import recomp
+
+LOOKUP = {"n64": "n64", "nintendo64": "n64", "snes": "snes", "superfamicom": "snes"}
+GAMES = [{"id": "Q1", "name": "Super Mario 64", "plat": ["n64"]},
+         {"id": "Q2", "name": "Super Mario World", "plat": ["snes"]},
+         {"id": "Q3", "name": "Doom", "plat": ["pc"]}]
+
+def p(**k):
+    base = {"type": "static-recomp", "platform": "N64", "title": "Super Mario 64 (Thing)", "repo": "a/thing",
+            "url": "https://github.com/a/thing", "stars": 100, "release": "v1", "releases": 4,
+            "release_url": "https://github.com/a/thing/releases/tag/v1", "release_date": "2026-12-01T00:00:00Z"}
+    base.update(k); return base
+
+def run(*projects):
+    got, _ = recomp.match(list(projects), GAMES, LOOKUP)
+    return got
+
+def test_match_and_fields():
+    got = run(p())
+    e = got["Q1"][0]
+    assert e == {"name": "Thing", "type": "static-recomp", "repo": "a/thing", "url": "https://github.com/a/thing",
+                 "release": "v1", "release_url": "https://github.com/a/thing/releases/tag/v1",
+                 "release_date": "2026-12-01", "stars": 100}
+
+def test_left_out():
+    assert not run(p(ai_flag=True))
+    assert not run(p(type="tool"))
+    assert not run(p(description="An N64 emulator"))
+    assert not run(p(title="Super Mario 64 (sm64-psp)", repo="a/sm64-psp"))
+    assert not run(p(description="Native PlayStation 5 port"))
+    assert not run(p(platform="PC", title="Doom (x)"))
+    assert not run(p(stars=2))
+    assert not run(p(release=None, inactive=True))
+    assert not run(p(type="decompilation", releases=1))      # decomp without its own builds
+    assert run(p(type="decompilation", releases=10))
+    assert run(p(release=None, stars=50))                     # in development
+
+def test_released_first_and_unsafe_links_dropped():
+    got = run(p(release=None, stars=9000, repo="b/wip", url="https://github.com/b/wip", title="Super Mario 64 (Wip)"),
+              p(url="javascript:alert(1)", release_url="http://x"))
+    first, second = got["Q1"]
+    assert first["name"] == "Thing" and "release" in first
+    assert first["url"] == "https://github.com/a/thing" and "release_url" not in first
+    assert second["name"] == "Wip"
+
+def test_bad_repo_name_dropped():
+    got = run(p(repo="../../evil", url="https://github.com/a/thing"))
+    assert "repo" not in got["Q1"][0]

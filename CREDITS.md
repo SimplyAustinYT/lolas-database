@@ -33,3 +33,6 @@ EmuMovies and the emulator projects above, whose open work makes this possible.
 
 - **RetroAchievements** (https://retroachievements.org/): which games have an achievement set, with its ID, achievement count and points. Achievement metadata may be reused by community tools under RetroAchievements' terms; no achievement logic is used.
 - **IGDB time to beat**: players' submitted completion times (Powered by IGDB).
+
+- **awesome-decomp-games** (https://github.com/SubmitGame/awesome-decomp-games, CC0 1.0): the list of recompilations,
+  decompilation ports and engine remakes behind the `recomp` field. Only project names, links and release facts are used.

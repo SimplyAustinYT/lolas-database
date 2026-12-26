@@ -107,6 +107,19 @@ repository. Running `players/hour.sh` yourself builds the same layout:
 Full hourly samples per month: releases `history-YYYY-MM`.
 
 
+## `recomp` (recompilations and native PC ports)
+
+Up to five projects for console games that have a recompilation, decompilation-based port or engine remake, from the
+awesome-decomp-games list (CC0). Released projects first, then by GitHub stars:
+
+    "recomp": [{"name": "Ship of Harkinian", "repo": "HarbourMasters/Shipwright", "url": "https://github.com/HarbourMasters/Shipwright",
+                "type": "decompilation", "release": "9.3.3", "release_url": "https://github.com/.../releases/tag/9.3.3",
+                "release_date": "2026-12-19", "stars": 6283}]
+
+`release` missing means still in development. Only https links are kept. Left out: tools, emulators, ports to other
+consoles or phones, projects flagged as AI-made, very little-known ones, abandoned ones with no release, and
+decompilations that don't ship builds. The LOLAS site shows this as the Recomp plugin's banner.
+
 ## Site-only files (not part of the database download)
 
 - `data/crc/<2 hex>.json` and `data/serial/<1 char>.json`: the ROM lookup. Each maps a CRC32 or a disc serial to `[game id, name, [platforms]]`. Everything in them is already in the public database file; they are split small so a lookup only fetches one piece. Your file never leaves your browser: its checksum is worked out on your own device.

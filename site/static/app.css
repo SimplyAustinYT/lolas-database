@@ -218,3 +218,41 @@ code{background:var(--card);padding:1px 5px;border-radius:3px;font-size:12px}
 .loading::before{content:"🐾";display:inline-block;animation:paw 1s ease-in-out infinite}
 @keyframes paw{0%,100%{transform:translateX(0) rotate(-10deg);opacity:.5}50%{transform:translateX(8px) rotate(10deg);opacity:1}}
 @media (prefers-reduced-motion:reduce){.loading::before{animation:none}}
+
+/* Recompilation banner: mirrors the LOLAS theme's banner (54px strip, 6px corners, state colour, diagonal texture,
+   game art on the right melting into the colour, art zoom and inner glow on hover; grows open as the page loads) */
+.recomp-wrap{display:flex;flex-direction:column;gap:6px}
+.recomp{position:relative;display:flex;align-items:center;gap:14px;height:54px;padding:0 16px;border-radius:6px;overflow:hidden;
+  text-decoration:none;color:#fff;box-shadow:0 0 5px rgba(0,0,0,.5);background:linear-gradient(90deg,#142640,#1D4068);
+  animation:rc-open .35s ease-out both}
+.recomp:hover{text-decoration:none}
+@keyframes rc-open{from{height:0;opacity:0}to{height:54px;opacity:1}}
+.rc-tex{position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(ellipse 32% 160% at 12% 0,rgba(255,255,255,.12),transparent),
+    repeating-linear-gradient(135deg,rgba(255,255,255,.05) 0 1px,transparent 1px 7px);
+  -webkit-mask-image:linear-gradient(90deg,#000,transparent 55%);mask-image:linear-gradient(90deg,#000,transparent 55%)}
+.rc-art{position:absolute;top:0;bottom:0;right:0;width:60%;overflow:hidden;pointer-events:none}
+.rc-art img{position:absolute;left:0;top:-26px;width:100%;height:calc(100% + 52px);object-fit:cover;opacity:.85;
+  transition:transform .75s ease;animation:rc-drift 8s ease-in-out infinite alternate}
+@keyframes rc-drift{from{translate:0 -18px}to{translate:0 18px}}
+.recomp:hover .rc-art img{transform:scale(1.2)}
+.rc-fade{position:absolute;top:0;bottom:0;right:0;width:60%;pointer-events:none;
+  background:linear-gradient(90deg,#183050,rgba(24,48,80,.5) 25%,rgba(24,48,80,0) 55%)}
+.rc-text{position:relative;display:flex;flex-direction:column;min-width:0;flex:1;text-shadow:1px 1px 0 rgba(0,0,0,.5)}
+.rc-title{font-size:11px;font-weight:700;color:#8FC8F0;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rc-main{font-size:16px;font-weight:500;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rc-tag{position:relative;display:flex;align-items:center;gap:6px;font-size:11px;font-weight:700;padding:5px 9px;border-radius:3px;
+  border:1px solid rgba(143,200,240,.6);background:rgba(26,79,128,.7);white-space:nowrap}
+.rc-glow{position:absolute;inset:0;border-radius:6px;pointer-events:none;box-shadow:inset 0 0 10px rgba(255,255,255,.7);opacity:.2;transition:opacity .75s}
+.recomp:hover .rc-glow{opacity:1}
+.recomp.indev{background:linear-gradient(90deg,#1C232D,#27313E);box-shadow:0 0 5px rgba(0,0,0,.8)}
+.recomp.indev .rc-art img{opacity:.3}
+.recomp.indev:hover .rc-art img{transform:scale(1.1)}
+.recomp.indev .rc-fade{background:linear-gradient(90deg,#202934,rgba(32,41,52,.5) 25%,rgba(32,41,52,0) 55%)}
+.recomp.indev .rc-title{color:#7E8C9A}.recomp.indev .rc-main{color:#AEB9C4}
+.recomp.indev .rc-tag{color:#8F98A0;border-color:rgba(143,152,160,.35);background:rgba(28,35,45,.55)}
+.recomp.indev .rc-glow{opacity:.08}.recomp.indev:hover .rc-glow{opacity:.4}
+.recomp-note{margin:0;font-size:12px}
+.recomp-more summary{cursor:pointer;color:var(--blue);font-size:13px}
+.recomp-more ul{margin:6px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:4px;font-size:14px}
+@media (prefers-reduced-motion:reduce){.recomp,.rc-art img{animation:none}.rc-art img,.rc-glow{transition:none}}

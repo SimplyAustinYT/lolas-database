@@ -131,6 +131,9 @@ jobs:
         env:
           RA_API_KEY: ${{ secrets.RA_API_KEY }}
         run: python build/retroachievements.py build/out/lolas-db.jsonl.gz
+      - name: Recompilations and native PC ports (awesome-decomp-games list)
+        continue-on-error: true
+        run: python build/recomp.py build/out/lolas-db.jsonl.gz
       - name: Summary
         if: always()
         run: |

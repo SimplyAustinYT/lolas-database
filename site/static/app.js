@@ -48,7 +48,8 @@
     if (t.classList.contains("bd")) {   // the page backdrop: try the next picture, else no backdrop
       let rest = []; try { rest = JSON.parse(t.dataset.next || "[]"); } catch (x) { rest = []; }
       if (rest.length) { t.dataset.next = JSON.stringify(rest.slice(1)); t.src = rest[0]; } else t.parentNode.remove();
-    } else if (t.closest(".art")) next(t);
+    } else if (t.closest(".rc-art")) t.closest(".rc-art").remove();   // recomp banner: plain colour if the picture fails
+    else if (t.closest(".art")) next(t);
   }, true);
   const LOLAS = {
     next(img) {
@@ -474,6 +475,37 @@
     return shard[q];
   }
 
+  // ---- Recompilation banner: the LOLAS Recomp plugin's banner, as the LaunchBox theme shows it on game details.
+  // Same rules: a project with a published release = "RECOMPILATION AVAILABLE" (blue); one still in development =
+  // "RECOMPILATION IN DEVELOPMENT" (quiet slate, dimmed art). The whole strip opens the project's own page (its
+  // release page when there is one). The site only links: it never downloads, installs or vouches for anything.
+  const RECOMP_FEED = "https://github.com/SubmitGame/awesome-decomp-games";
+  function recompBanner(list, artUrl) {
+    const items = (list || []).filter((e) => safeUrl(e.release_url || e.url));
+    if (!items.length) return "";
+    const live = items.filter((e) => e.release), top = live[0] || items[0], indev = !live.length;
+    const count = indev ? items.length : live.length;
+    const title = indev ? (count > 1 ? `${count} RECOMPILATIONS IN DEVELOPMENT` : "RECOMPILATION IN DEVELOPMENT")
+                        : (count > 1 ? `${count} RECOMPILATIONS AVAILABLE` : "RECOMPILATION AVAILABLE");
+    const main = indev ? `${top.name}  ·  no Windows release yet` : `Play ${top.name} natively on PC`;
+    const tag = indev ? "VIEW PROJECT" : "VIEW RELEASE";
+    const href = top.release_url || top.url;
+    const more = items.length > 1 ? `<details class="recomp-more"><summary>All ${items.length} projects</summary><ul>${items.map((e) =>
+      `<li><a href="${esc(e.release_url || e.url)}" target="_blank" rel="noopener noreferrer">${esc(e.name)}</a>
+       <span class="note">${e.release ? `release ${esc(e.release)}${e.release_date ? ` · ${esc(e.release_date)}` : ""}` : "in development, no release yet"}${e.repo ? ` · ${esc(e.repo)}` : ""}</span></li>`).join("")}</ul></details>` : "";
+    return `<section class="recomp-wrap" id="recomp">
+      <a class="recomp ${indev ? "indev" : "avail"}" href="${esc(href)}" target="_blank" rel="noopener noreferrer" title="${esc(top.repo || top.name)}${top.release ? " · " + esc(top.release) : ""}">
+        <span class="rc-tex" aria-hidden="true"></span>
+        ${artUrl ? `<span class="rc-art" aria-hidden="true"><img src="${esc(artUrl)}" alt="" loading="lazy"></span>` : ""}
+        <span class="rc-fade" aria-hidden="true"></span>
+        <span class="rc-text"><span class="rc-title">${esc(title)}</span><span class="rc-main">${esc(main)}</span></span>
+        <span class="rc-tag">${tag}<svg viewBox="0 0 8 12" width="7" height="10" aria-hidden="true"><path d="M1.5 1l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span>
+        <span class="rc-glow" aria-hidden="true"></span>
+      </a>
+      <p class="note recomp-note">Found via <a href="${RECOMP_FEED}" target="_blank" rel="noopener noreferrer">awesome-decomp-games</a>, the same list the LOLAS Recomp plugin reads. LOLAS only links to these projects: it doesn't host, test or vouch for them, and you need your own copy of the game.</p>
+      ${more}
+    </section>`;
+  }
   async function gamePage(q) {
     const g = await loadGame(q);
     if (!g) { app.innerHTML = `<div class="empty"><h1>Lola couldn't sniff out that game</h1><p>It isn't in the database (any more). <a href="#/">Back to the home page</a></p></div>`; return; }
@@ -517,6 +549,7 @@
           ${plat.length ? `<div style="display:flex;flex-direction:column;gap:6px"><span class="note">Platforms:</span><div class="chips">${plat.slice(0, 12).map((p) => `<a class="chip" href="#/platform/${esc(slug(p))}"${(g.later || []).includes(p) ? ' title="Reached this platform 10 or more years after it first came out"' : ""}>${esc(p)}${(g.later || []).includes(p) ? ' <span class="note">later</span>' : ""}</a>`).join("")}${plat.length > 12 ? `<span class="chip">+${plat.length - 12} more</span>` : ""}</div></div>` : ""}
         </div>
       </section>
+      ${recompBanner(g.recomp, (shots[0] || [])[1] || side.filter(Boolean)[0])}
       <section class="grid2">
         <div class="panel"><div class="label" style="margin-bottom:12px">Critic score · as the LOLAS theme shows it</div>${card(g.card)}</div>
         ${g.reviews ? `<div class="panel"><div class="label" style="margin-bottom:10px">Steam user reviews</div>
