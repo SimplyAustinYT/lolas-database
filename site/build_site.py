@@ -13,6 +13,7 @@ pages read:
   data/games/<n>.json             1,000 shards of games, by the number in the Q id
   data/search/<xx>.json           games with a word starting with those two letters
   data/platforms.json             every platform with its game count
+  data/platform_ids.json          every platform with its names and ids in other databases and frontends
   data/platform/<slug>.json       the 1,000 best-known games on a platform
   data/genres.json, data/genre/<slug>.json   the same per genre
 No picture is copied: pages load pictures from Steam and IGDB by ID.
@@ -570,7 +571,7 @@ def build(db_path, data_root, out):
                             "turns a platform name into our id: lower-case it and keep only letters, digits and single spaces ('Sony PlayStation' -> 'sony playstation'). See FORMAT.md.",
                    "platforms": {pid: {k: v[k] for k in keep if k in v} for pid, v in PL.items()},
                    "lookup": (header.get("platform_list") or {}).get("lookup") or {}}
-    with open(f"{out}/data/platforms.json", "w", encoding="utf-8") as fh:
+    with open(f"{out}/data/platform_ids.json", "w", encoding="utf-8") as fh:
         json.dump(plat_export, fh, ensure_ascii=False, separators=(",", ":"))
     # "sniff out a random game": a pool of well-known games with pictures
     pool = sorted((q for q in by_id if pic_of(by_id[q]) or by_id[q].get("ids", {}).get("steam")), key=lambda q: -pops[q])[:3000]
