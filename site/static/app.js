@@ -554,7 +554,7 @@
         </div>
       </section>
       ${recompBanner(g.recomp, (shots[0] || [])[1] || side.filter(Boolean)[0])}
-      <section class="grid2">
+      <section class="grid2 scores-row">
         <div class="panel"><div class="label" style="margin-bottom:12px">Critic score · as the LOLAS theme shows it</div>${card(g.card)}</div>
         ${g.reviews ? `<div class="panel"><div class="label" style="margin-bottom:10px">Steam user reviews</div>
           <div class="reviews-desc ${revClass(g.reviews.percent)}">${esc(g.reviews.desc)}</div>
@@ -563,9 +563,9 @@
           : g.scores && g.scores.length ? "" : ""}
         ${g.scores && g.scores.length ? `<div class="panel"><div class="label" style="margin-bottom:8px">All critic scores</div><table class="list other-scores"><tbody>
           ${g.scores.slice(0, 10).map((s) => `<tr><td>${esc(s[0])}${s[2] ? ` <span class="note">(${esc(s[2])})</span>` : ""}</td><td>${esc(s[1])}</td></tr>`).join("")}</tbody></table></div>` : ""}
+        ${g.ttb ? ttbPanel(g.ttb, ((g.links || []).find((l) => /howlongtobeat/i.test(l[1])) || [])[1]) : ""}
       </section>
       <section class="panel about-game" id="about-game" hidden></section>
-      ${g.ttb ? `<section class="grid2">${ttbPanel(g.ttb, ((g.links || []).find((l) => /howlongtobeat/i.test(l[1])) || [])[1])}</section>` : ""}
       ${g.players ? `<section class="panel" id="players"></section>` : ""}
       ${awardsPanel(g.awards)}
       ${relatedRows(g.related)}
