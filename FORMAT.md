@@ -107,6 +107,13 @@ repository. Running `players/hour.sh` yourself builds the same layout:
 Full hourly samples per month: releases `history-YYYY-MM`.
 
 
+## MAME set names
+
+The header's `mame` maps every MAME set name (main sets and clones) to a game id, so a frontend can find an arcade
+game from its ROM file name: `"sf2": "Q1133204"` (sf2.zip, Street Fighter II). Arcade and Neo Geo games also carry
+their main sets in `ids.mame`, e.g. `["sf2"]`. Built from MAME's own source (GPL-2.0+): a main set is matched to the one
+arcade game with its title (released within a year of it), and clones follow their main set.
+
 ## `recomp` (recompilations and native PC ports)
 
 Up to five projects for console games that have a recompilation, decompilation-based port or engine remake, from the
@@ -126,4 +133,5 @@ decompilations that don't ship builds. The LOLAS site shows this as the Recomp p
 - `data/platform_ids.json`: the platform list on its own (our id -> name, short name, also-known-as names, and its ids in
   Wikidata, IGDB, MobyGames, GameFAQs, ScreenScraper, TheGamesDB and libretro, plus Playnite and EmulationStation names),
   with `lookup` turning any platform spelling into our id. Same data as the database header's `platform_list`.
+- `data/mame/<first character>.json`: arcade games by MAME set name, `{"sf2": [game id, name, [platforms]]}`.
 - `data/tools.json`: emulators, frontends and tools from `catalog/tools.json`, with each system checked against the platform list. Facts only: name, official links, licence, systems, operating systems.

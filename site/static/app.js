@@ -352,6 +352,8 @@
     const tries = [];
     if (/^[0-9A-F]{8}$/.test(c)) tries.push(["crc", c, c.slice(0, 2)]);
     tries.push(["serial", c, c.slice(0, 1)]);
+    const m = code.trim().toLowerCase().replace(/\.(zip|7z|chd)$/, "");
+    if (/^[a-z0-9_]{1,24}$/.test(m)) tries.push(["mame", m, m.slice(0, 1)]);
     for (const [kind, k, b] of tries) {
       const d = await getJSON(`data/${kind}/${b}.json`).catch(() => ({}));
       if (d[k]) return [kind, k, d[k]];
@@ -361,17 +363,17 @@
   function lookupPage(arg) {
     document.title = "ROM lookup · LOLAS Game Sniffer";
     app.innerHTML = `<div class="stack"><div><h1>Sniff out a game from its file</h1>
-      ${sub("Pick a game file (a ROM, or a .zip of one) and Lola works out its checksum and finds the game. The file stays on your computer: nothing is uploaded. You can also type a CRC32 checksum or a disc or cartridge serial number (like SLUS-20946).")}</div>
+      ${sub("Pick a game file (a ROM, or a .zip of one) and Lola works out its checksum and finds the game. The file stays on your computer: nothing is uploaded. You can also type a CRC32 checksum, a disc or cartridge serial number (like SLUS-20946) or an arcade game's MAME set name (like sf2).")}</div>
       <div class="panel lookup">
         <label class="drop"><input type="file" id="lk-file" multiple><span><b>Choose game files</b> or drop them here</span></label>
-        <form id="lk-form" class="lk-form"><input id="lk-code" placeholder="CRC32 or serial, e.g. 3337EC46 or SLUS-20946" autocomplete="off" value="${esc(arg || "")}"><button type="submit">Find</button></form>
+        <form id="lk-form" class="lk-form"><input id="lk-code" placeholder="CRC32, serial or MAME set, e.g. 3337EC46, SLUS-20946, sf2" autocomplete="off" value="${esc(arg || "")}"><button type="submit">Find</button></form>
         <div id="lk-out" class="rows"></div>
-        <p class="note">Works for cartridge games and single-file images whose checksums No-Intro or Redump list. For CD and DVD games the serial number is usually the surest way. For frontends and tools: the same answers are plain files, <code>data/crc/&lt;first two characters&gt;.json</code> and <code>data/serial/&lt;first character&gt;.json</code>, described on the About page.</p>
+        <p class="note">Works for cartridge games and single-file images whose checksums No-Intro or Redump list. For CD and DVD games the serial number is usually the surest way; arcade games are found by their MAME file name (sf2.zip). For frontends and tools: the same answers are plain files, <code>data/crc/&lt;first two characters&gt;.json</code>, <code>data/serial/&lt;first character&gt;.json</code> and <code>data/mame/&lt;first character&gt;.json</code>, described on the About page.</p>
       </div></div>`;
     const out = app.querySelector("#lk-out");
     const show = (label, hit) => {
       const row = document.createElement("div"); row.className = "row lk-row";
-      row.innerHTML = hit ? `<span class="nm"><a href="#/game/${esc(hit[2][0])}">${esc(hit[2][1])}</a><small>${esc((hit[2][2] || []).join(", "))}</small></span><span class="v note">${esc(label)} · ${hit[0] === "crc" ? "checksum" : "serial"} ${esc(hit[1])}</span>`
+      row.innerHTML = hit ? `<span class="nm"><a href="#/game/${esc(hit[2][0])}">${esc(hit[2][1])}</a><small>${esc((hit[2][2] || []).join(", "))}</small></span><span class="v note">${esc(label)} · ${({ crc: "checksum", serial: "serial", mame: "MAME set" })[hit[0]]} ${esc(hit[1])}</span>`
                           : `<span class="nm">${esc(label)}</span><span class="v note">not found</span>`;
       out.prepend(row);
     };
@@ -384,6 +386,12 @@
       for (const f of files) {
         const status = document.createElement("p"); status.className = "note"; status.textContent = `Sniffing ${f.name}…`; out.prepend(status);
         try {
+          // an arcade set is known by its file name (sf2.zip): try that first
+          const setName = f.name.toLowerCase().replace(/\.(zip|7z)$/, "");
+          if (setName !== f.name.toLowerCase() && /^[a-z0-9_]{1,24}$/.test(setName)) {
+            const d = await getJSON(`data/mame/${setName.slice(0, 1)}.json`).catch(() => ({}));
+            if (d[setName]) { status.remove(); show(f.name, ["mame", setName, d[setName]]); continue; }
+          }
           const head = new Uint8Array(await f.slice(0, 4).arrayBuffer());
           if (head[0] === 0x50 && head[1] === 0x4B) {
             const list = await zipEntries(f) || [];
@@ -810,6 +818,7 @@
           <tr><td><a href="https://github.com/SimplyAustinYT/lolas-database/releases/download/db-latest/lolas-db.jsonl.gz">lolas-db.jsonl.gz</a></td><td>the whole database, one game per line, rebuilt every week. The fields are explained in <a href="https://github.com/SimplyAustinYT/lolas-database/blob/main/FORMAT.md">FORMAT.md</a>.</td></tr>
           <tr><td><code>data/crc/&lt;first 2 characters&gt;.json</code></td><td>find a game from a ROM's CRC32 checksum: <code>{"3337EC46": [game id, name, [platforms]]}</code></td></tr>
           <tr><td><code>data/serial/&lt;first character&gt;.json</code></td><td>find a game from a disc or cartridge serial (SLUS20946 written without the dash)</td></tr>
+          <tr><td><code>data/mame/&lt;first character&gt;.json</code></td><td>find an arcade game from its MAME set name, as in its ROM file name (sf2 → Street Fighter II), clones included</td></tr>
           <tr><td><code>data/platform_ids.json</code></td><td>every platform with its names and ids in LaunchBox, IGDB, ScreenScraper, TheGamesDB, libretro, EmulationStation and Playnite, and a lookup from any platform spelling to the database's id</td></tr>
           <tr><td><code>data/tools.json</code></td><td>emulators and frontends with the platforms they play, using the database's platform ids</td></tr>
         </tbody></table>

@@ -16,6 +16,7 @@ def counts(path):
     with gzip.open(path, "rt", encoding="utf-8") as f:
         header = json.loads(f.readline())
         c["LaunchBox links"] = len(header.get("launchbox") or {})
+        c["MAME sets"] = len(header.get("mame") or {})
         c["platforms"] = len((header.get("platform_list") or {}).get("platforms") or {})
         for line in f:
             if not line.strip(): continue

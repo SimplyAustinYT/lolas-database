@@ -127,6 +127,7 @@ jobs:
           git clone -q --depth 1 --filter=blob:none --sparse https://github.com/mamedev/mame dl/mame
           git -C dl/mame sparse-checkout set src/mame
           python tools/platforms/mame_cabinets.py dl/mame/src/mame build/px/mame_cabinets.json
+          python build/mame_sets.py scan dl/mame/src/mame build/px/mame_sets.json || true
           rm -rf dl/mame
       - name: Platform list (one platform per machine, LaunchBox names, systems as filters; see FORMAT.md)
         continue-on-error: true
@@ -136,6 +137,9 @@ jobs:
           python tools/platforms/attach.py build/out/lolas-db.jsonl.gz build/px/draft/xref.json build/px/mame_cabinets.json
           cp build/px/draft/decisions.md build/out/platforms_decisions.md
           { echo "## Platform list"; head -3 build/px/draft/decisions.md | tail -1; } >> "$GITHUB_STEP_SUMMARY"
+      - name: MAME set names for arcade games (sf2.zip -> Street Fighter II)
+        continue-on-error: true
+        run: test -f build/px/mame_sets.json && python build/mame_sets.py attach build/out/lolas-db.jsonl.gz build/px/mame_sets.json
       - name: RetroAchievements sets (needs the RA_API_KEY secret; skipped without it)
         continue-on-error: true
         env:

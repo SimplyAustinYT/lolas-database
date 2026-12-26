@@ -568,7 +568,9 @@ def build(db_path, data_root, out):
         for k, q in table.items():
             g = by_id.get(q)
             if not g or not k: continue
-            plats_ = [PL[p]["name"] for p in g.get("plat") or [] if p in PL] if PL else [label(p) for p in g.get("platforms") or []]
+            pl_ = g.get("plat") or []
+            if folder == "mame": pl_ = sorted(pl_, key=lambda p: p not in ("arcade", "neogeo"))   # arcade first for set names
+            plats_ = [PL[p]["name"] for p in pl_ if p in PL] if PL else [label(p) for p in g.get("platforms") or []]
             groups[bucket(k)][k] = [q, g["name"], plats_[:3]]
         os.makedirs(f"{out}/data/{folder}", exist_ok=True)
         for b, rows in groups.items():
@@ -579,7 +581,9 @@ def build(db_path, data_root, out):
                          "crc", lambda k: k[:2])
     n_ser = lookup_files({re.sub(r"[^A-Z0-9]", "", k.upper()): v for k, v in (header.get("serials") or {}).items()},
                          "serial", lambda k: k[:1])
-    home["lookup"] = {"crc": n_crc, "serial": n_ser}
+    n_mame = lookup_files({k: v for k, v in (header.get("mame") or {}).items() if re.fullmatch(r"[a-z0-9_]{1,24}", k)},
+                          "mame", lambda k: k[:1])
+    home["lookup"] = {"crc": n_crc, "serial": n_ser, "mame": n_mame}
     prog = read_progress(data_root)
     if prog: home["progress"] = prog
     # one small file for frontends: every platform with its names and ids elsewhere, and a spelling lookup

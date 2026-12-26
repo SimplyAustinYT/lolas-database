@@ -36,3 +36,6 @@ EmuMovies and the emulator projects above, whose open work makes this possible.
 
 - **awesome-decomp-games** (https://github.com/SubmitGame/awesome-decomp-games, CC0 1.0): the list of recompilations,
   decompilation ports and engine remakes behind the `recomp` field. Only project names, links and release facts are used.
+
+- **MAME** (https://github.com/mamedev/mame, GPL-2.0+): set names, parent sets, titles and years read from its driver
+  source code, for the `mame` set-name links and the console-cartridge cabinet rule.
