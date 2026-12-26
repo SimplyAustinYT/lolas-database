@@ -1,0 +1,44 @@
+name: LaunchBox misses (diagnostics)
+# Changes nothing: reads a build's Wikidata files and LaunchBox's metadata, prints why unlinked games miss and what a
+# looser port rule would add, with samples. Run by hand.
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "Build database run ID whose Wikidata files to use"
+        required: true
+      port_years:
+        description: "Candidate rule: years after the first release a port may come out"
+        required: false
+        default: "6"
+permissions:
+  contents: read
+  actions: read
+jobs:
+  misses:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.12" }
+      - uses: actions/download-artifact@v5
+        with:
+          name: wikidata-raw
+          path: build/out
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ github.token }}
+      - name: LaunchBox metadata and platform map
+        run: |
+          mkdir -p dl && curl -fsSL --retry 3 -A "LOLAS-database (github.com/SimplyAustinYT/lolas-database)" \
+            -o dl/Metadata.zip https://gamesdb.launchbox-app.com/Metadata.zip
+          unzip -oq dl/Metadata.zip Metadata.xml -d dl
+          python build/launchbox.py platforms dl/Metadata.xml build/out/lb_platforms.txt
+          python build/platforms.py build/out build/out/lb_platforms.txt
+      - name: Misses
+        env:
+          PORT_YEARS: ${{ inputs.port_years }}
+        run: python tools/launchbox_misses.py dl/Metadata.xml build/out
+      - name: Remove LaunchBox files
+        if: always()
+        run: rm -rf dl
