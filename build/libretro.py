@@ -62,11 +62,39 @@ def system_name(dat_path):
     parts = base.split(" - ", 1)
     return parts[1] if len(parts) == 2 else base
 
-def lb_platform_for(system, aliases):
-    k = key(system)
-    for lb, names in aliases.items():
-        if k == key(lb) or any(k == key(n) for n in names):
-            return lb
+def name_candidates(dat_path):
+    """Names to try for a DAT file, most specific first: 'Atari - 2600' -> Atari 2600, 2600;
+    'NEC - PC Engine - TurboGrafx 16' -> NEC PC Engine TurboGrafx 16, PC Engine - TurboGrafx 16, NEC PC Engine,
+    PC Engine, NEC TurboGrafx 16, TurboGrafx 16. (Cutting the maker alone left 'Atari - 2600' as '2600', which
+    matched nothing.)"""
+    parts = [p.strip() for p in os.path.basename(dat_path)[:-4].split(" - ") if p.strip()]
+    out = [" ".join(parts)]
+    if len(parts) > 1:
+        maker, rest = parts[0], parts[1:]
+        out.append(" - ".join(rest))
+        for r in rest:
+            out += [f"{maker} {r}", r]
+    seen, res = set(), []
+    for c in out:
+        if c not in seen: seen.add(c); res.append(c)
+    return res
+
+# libretro names that don't line up with any LaunchBox name or alias
+EXTRA = {"family computer disk system": "Nintendo Famicom Disk System", "odyssey2": "Magnavox Odyssey 2",
+         "pico": "Sega Pico", "pet": "Commodore PET", "nintendo dsi": "Nintendo DSi", "dsi": "Nintendo DSi",
+         "moto": "Thomson MO/TO", "8 bit family": "Atari 800"}
+
+def lb_platform_for(system, aliases, candidates=None, valid=None):
+    """The LaunchBox platform for a DAT: the first candidate name that is a LaunchBox platform or one of its aliases
+    (and, when `valid` is given, one that has games mapped)."""
+    ok = (lambda lb: lb in valid) if valid is not None else (lambda lb: True)
+    for name in (candidates or [system]):
+        k = key(name)
+        if not k: continue
+        if k in EXTRA and ok(EXTRA[k]): return EXTRA[k]
+        for lb, names in aliases.items():
+            if (k == key(lb) or any(k == key(n) for n in names)) and ok(lb):
+                return lb
     return None
 
 def main(repo, out):
@@ -88,7 +116,7 @@ def main(repo, out):
     for dat in dats:
         folder = os.path.basename(os.path.dirname(dat))
         system = system_name(dat)
-        lbp = lb_platform_for(system, aliases)
+        lbp = lb_platform_for(system, aliases, name_candidates(dat), valid={k for k, v in pm.items() if v})
         qp = set(pm.get(lbp, [])) if lbp else set()
         try:
             games = parse_dat(open(dat, encoding="utf-8", errors="replace").read())

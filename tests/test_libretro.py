@@ -54,3 +54,15 @@ def test_tosec_year():
     assert libretro.TOSEC_YEAR.search("Elite (1985)(Firebird)[a]").group(1) == "1985"
     assert libretro.TOSEC_YEAR.search("Elite (19xx)(Firebird)") is None
     assert "tosec" in libretro.FOLDERS and "serial" in libretro.FOLDERS
+
+
+def test_platform_names_keep_the_maker():
+    import libretro
+    al = {"Atari 2600": ["Atari VCS"], "Commodore 64": ["C64"], "NEC PC Engine": ["PC Engine"], "NEC TurboGrafx-16": ["PC Engine"],
+          "Nintendo Famicom Disk System": ["Famicom Disk System"]}
+    valid = {"Atari 2600", "Commodore 64", "NEC TurboGrafx-16", "Nintendo Famicom Disk System"}
+    f = lambda n: libretro.lb_platform_for("", al, libretro.name_candidates("x/" + n), valid)
+    assert f("Atari - 2600.dat") == "Atari 2600"
+    assert f("Commodore - 64.dat") == "Commodore 64"
+    assert f("NEC - PC Engine - TurboGrafx 16.dat") == "NEC TurboGrafx-16"     # only a platform with games
+    assert f("Nintendo - Family Computer Disk System.dat") == "Nintendo Famicom Disk System"
