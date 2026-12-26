@@ -6,13 +6,13 @@ set -u
 rm -rf shop; git worktree prune
 git fetch -q history data || { echo "cannot reach the private player history"; exit 1; }
 git worktree add -q shop history/data && git -C shop checkout -q -B data
-STORE_BUDGET=100000 STORE_SECONDS="${STINT_SECONDS:-1500}" STORE_BACKOFF=120 \
+STORE_BUDGET=100000 STORE_SECONDS="${STINT_SECONDS:-1500}" STORE_BACKOFF=60 STORE_SUMMARY="$PWD/stint.txt" \
   python players/steam_store.py shop/data/steam_apps.txt shop/data || echo "::warning::store stint ended with an error"
 cd shop
 git config user.name "lolas-database bot"
 git config user.email "actions@users.noreply.github.com"
 git add data/steam_store.csv
-git commit -qm "Steam store facts $(date -u +%Y-%m-%dT%H:%MZ)" || { echo "nothing new to save"; exit 0; }
+git commit -qm "Steam store facts $(date -u +%Y-%m-%dT%H:%MZ): $(cat ../stint.txt 2>/dev/null || echo no summary)" || { echo "nothing new to save"; exit 0; }
 for i in 1 2 3 4 5; do
   git push -q history data && { echo "saved"; exit 0; }
   git fetch -q history data

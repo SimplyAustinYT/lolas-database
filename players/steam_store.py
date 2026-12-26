@@ -20,6 +20,7 @@ REVIEWS = "https://api.steampowered.com/IUserReviewsService/GetAppReviews/v1/?in
 RECHECK_DAYS = 30
 GAP = 1.6                      # seconds after each store-page call: under 200 per 5 minutes
 REVIEW_GAP = 0.4               # the reviews call is on api.steampowered.com, not the store
+MAX_GAP = 8.0                  # slowest spacing after Steam says "slow down"
 FIELDS = ["appid", "checked", "mc", "review_desc", "positive", "negative", "total", "name", "type", "year", "dev", "pub", "genres", "os",
           "header"]
 JOIN = " | "
@@ -122,30 +123,43 @@ def main(apps_file="store/data/steam_apps.txt", root="store/data", fetch=get_jso
     new = [int(x) for x in open(p_new) if x.strip().isdigit()] if os.path.exists(p_new) else []
     todo = due(appids, known, busy, today, budget, new)
     # STORE_SECONDS: stop after this long (the store job runs in back-to-back stints and saves after each).
-    # STORE_BACKOFF: when Steam asks us to slow down, wait this many seconds and carry on (up to 5 times) instead of stopping.
-    stop_at = clock() + float(os.environ.get("STORE_SECONDS", "0") or 0) if os.environ.get("STORE_SECONDS") else None
+    # STORE_BACKOFF: when Steam says "slow down", pause this many seconds, then space requests further apart
+    # (up to MAX_GAP) and speed back up while Steam is happy, instead of stopping. Gives up after 8 in a row.
+    stop_at = clock() + float(os.environ["STORE_SECONDS"]) if os.environ.get("STORE_SECONDS") else None
     backoff = int(os.environ.get("STORE_BACKOFF", "0") or 0)
-    done = mc = pauses = 0
+    gap, streak, in_row = GAP, 0, 0
+    done = mc = limited = 0
     i = 0
     while i < len(todo):
         if stop_at and clock() >= stop_at: print("time is up for this stint"); break
         a = todo[i]
         try:
-            doc = fetch(DETAILS.format(a)); sleep(GAP)
-            score, facts = parse_details(doc, a), parse_facts(doc, a)
-            rev = parse_reviews(fetch(reviews_url(a))); sleep(REVIEW_GAP)
+            doc = fetch(DETAILS.format(a)); sleep(gap)
         except RateLimited:
-            if backoff and pauses < 5:
-                pauses += 1
-                print(f"Steam asked us to slow down; waiting {backoff * pauses}s ({pauses}/5)")
-                save(path, known); sleep(backoff * pauses); continue      # same game again after the pause
+            limited += 1; in_row += 1
+            if backoff and in_row <= 8:
+                gap = min(MAX_GAP, gap * 1.5); streak = 0
+                print(f"Steam said slow down ({limited}); pausing {backoff}s, then one store page every {gap:.1f}s")
+                save(path, known); sleep(backoff); continue          # same game again after the pause
             print("Steam asked us to slow down; stopping this run"); break
         except Exception as e:
-            print(f"{a}: {e}"); sleep(GAP); i += 1; continue
+            print(f"{a}: {e}"); sleep(gap); i += 1; continue
+        in_row = 0; streak += 1
+        if streak >= 100 and gap > GAP: gap = max(GAP, gap / 1.2); streak = 0
+        score, facts = parse_details(doc, a), parse_facts(doc, a)
+        try:
+            rev = parse_reviews(fetch(reviews_url(a))); sleep(REVIEW_GAP)
+        except Exception:
+            rev = None                       # the review summary is a different Steam service: its hiccups don't stop the store pass
         row = {"appid": a, "checked": today.isoformat(), "mc": score or "", "name": "", **facts}
         if rev: row.update(review_desc=rev[0], positive=rev[1], negative=rev[2], total=rev[3])
+        elif a in known and known[a].get("total"):
+            row.update({k: known[a].get(k, "") for k in ("review_desc", "positive", "negative", "total")})
         known[a] = row; done += 1; mc += bool(score); i += 1
         if done % 200 == 0: save(path, known)     # a cut-off run keeps what it read
+    summary = f"{done} read, Steam said slow down {limited} times, ending at one page every {gap:.1f}s"
+    if os.environ.get("STORE_SUMMARY"): open(os.environ["STORE_SUMMARY"], "w").write(summary)
+    print("stint:", summary)
     save(path, known)
     have = sum(1 for r in known.values() if r.get("mc"))
     print(f"steam store: {done}/{len(todo)} checked this run ({mc} with a Metacritic score); "

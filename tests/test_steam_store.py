@@ -106,9 +106,18 @@ def test_backoff_waits_and_carries_on(tmp_path, monkeypatch):
     waits = []
     ss.main(str(tmp_path / "apps.txt"), str(tmp_path), fetch=_fetcher({"20": 2}), sleep=waits.append)
     assert set(ss.load(str(tmp_path / "steam_store.csv"))) == {10, 20, 30}      # nothing skipped
-    assert 60 in waits and 120 in waits
+    assert waits.count(60) == 2 and max(w for w in waits if w != 60) > ss.GAP   # paused, then spaced out
 
-def test_backoff_gives_up_after_five_pauses(tmp_path, monkeypatch):
+def test_review_hiccup_does_not_stop(tmp_path):
+    (tmp_path / "apps.txt").write_text("10\n20\n")
+    def fetch(url):
+        if "appdetails" in url:
+            app = url.split("appids=")[1].split("&")[0]; return {app: {"success": True, "data": {}}}
+        raise ss.RateLimited(429)
+    ss.main(str(tmp_path / "apps.txt"), str(tmp_path), fetch=fetch, sleep=lambda s: None)
+    assert set(ss.load(str(tmp_path / "steam_store.csv"))) == {10, 20}
+
+def test_backoff_gives_up_after_eight_in_a_row(tmp_path, monkeypatch):
     (tmp_path / "apps.txt").write_text("10\n20\n")
     monkeypatch.setenv("STORE_BACKOFF", "60")
     ss.main(str(tmp_path / "apps.txt"), str(tmp_path), fetch=_fetcher({"10": 99}), sleep=lambda s: None)
