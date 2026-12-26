@@ -787,6 +787,16 @@
         <p style="margin:0">It holds ${n(d.games)} games. Nothing about anyone's own games, collection or computer is in it: matching to a library happens only on that person's PC.</p>
         <p style="margin:0">Player numbers come from Steam every hour. Each game's page shows its full history; copying, scraping or republishing the player data in bulk is not allowed.</p>
         <p style="margin:0">Pictures are never stored. This site loads them straight from Steam and IGDB by their IDs; they belong to their publishers.</p></div>
+      <div class="panel" id="use-the-data" style="display:flex;flex-direction:column;gap:10px;font-size:15px"><h2 style="margin:0">Use the data in your frontend, theme or tool</h2>
+        <p style="margin:0">Everything here is free to use, with no key or sign-up. Please keep a copy rather than asking again for every game, and credit the sources below.</p>
+        <table class="list"><tbody>
+          <tr><td><a href="https://github.com/SimplyAustinYT/lolas-database/releases/download/db-latest/lolas-db.jsonl.gz">lolas-db.jsonl.gz</a></td><td>the whole database, one game per line, rebuilt every week. The fields are explained in <a href="https://github.com/SimplyAustinYT/lolas-database/blob/main/FORMAT.md">FORMAT.md</a>.</td></tr>
+          <tr><td><code>data/crc/&lt;first 2 characters&gt;.json</code></td><td>find a game from a ROM's CRC32 checksum: <code>{"3337EC46": [game id, name, [platforms]]}</code></td></tr>
+          <tr><td><code>data/serial/&lt;first character&gt;.json</code></td><td>find a game from a disc or cartridge serial (SLUS20946 written without the dash)</td></tr>
+          <tr><td><code>data/tools.json</code></td><td>emulators and frontends with the platforms they play, using the database's platform ids</td></tr>
+        </tbody></table>
+        <p style="margin:0">Each game carries ids for LaunchBox, IGDB, Steam, MobyGames, ScreenScraper and more, plus the names EmulationStation, Batocera, RetroPie and Playnite use for its platform, so it can be joined to almost any library. The <a href="#/lookup">ROM lookup</a> page shows the checksum and serial files at work.</p>
+      </div>
       <div class="panel"><h2>Sources</h2><table class="list"><tbody>
         <tr><td>Wikidata</td><td>names, platforms, dates, people, series, links (CC0)</td></tr>
         <tr><td>Wikipedia</td><td>Metacritic and GameRankings scores from review boxes (CC BY-SA)</td></tr>
@@ -796,6 +806,8 @@
         <tr><td>LaunchBox Games Database</td><td>ID links only</td></tr>
         <tr><td>libretro-database</td><td>No-Intro and Redump names (MIT)</td></tr>
         <tr><td>RPCS3, PCSX2, Xenia, shadPS4, Vita3K, Azahar, xemu</td><td>emulator compatibility ratings</td></tr>
+        <tr><td>awesome-decomp-games</td><td>recompilations and native PC ports (CC0)</td></tr>
+        <tr><td>RetroAchievements</td><td>which games have achievement sets</td></tr>
       </tbody></table><p class="note" style="margin:12px 0 0">Full credits and licences are in CREDITS.md in the database's repository.</p></div></div>`;
   }
 
