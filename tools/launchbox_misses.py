@@ -28,6 +28,8 @@ def main(xml_path, out):
     if os.path.exists(f"{out}/entities.json"):
         ents = json.load(open(f"{out}/entities.json", encoding="utf-8"))
         ents = {q: (v if isinstance(v, str) else v.get("name", "")) for q, v in ents.items()}
+    print("IGDB platform lists:", "used" if os.path.exists(f"{out}/igdb_facts.json") else
+          "MISSING - counts will be higher than the real build's")
     idx = matcher.Index(list(load_games(out)), pm, ents)
     original = matcher.Index.other_platform
     turned_down = collections.Counter()

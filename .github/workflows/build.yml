@@ -55,6 +55,14 @@ jobs:
           IGDB_CLIENT_ID: ${{ secrets.IGDB_CLIENT_ID }}
           IGDB_CLIENT_SECRET: ${{ secrets.IGDB_CLIENT_SECRET }}
         run: python build/igdb.py build/out
+      - name: Keep IGDB platform lists for the LaunchBox diagnostics
+        continue-on-error: true
+        uses: actions/upload-artifact@v5
+        with:
+          name: igdb-facts
+          path: build/out/igdb_facts.json
+          retention-days: 14
+          if-no-files-found: ignore
       - name: Steam store scores (collected hourly in the private player history)
         continue-on-error: true
         env:
