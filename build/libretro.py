@@ -1,7 +1,9 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 SimplyAustinYT. See LICENSE, NOTICE.md and CREDITS.md.
-"""Link No-Intro / Redump dump names, serials and CRCs (via libretro-database,
-MIT licence) to LOLAS IDs.
+"""Link No-Intro / Redump / TOSEC dump names, serials and CRCs (via libretro-database,
+MIT licence) to LOLAS IDs. Folders read: metadat/no-intro, metadat/redump, metadat/tosec (home computers and more;
+TOSEC names carry the release year, which the match uses), metadat/serial (extra cartridge serials) and
+metadat/homebrew.
 
   python build/libretro.py <libretro-database folder> <build/out folder>
 Writes dumps.json: {"serials": {"SLUS-00067": "Q..."}, "crcs": {"1A2B3C4D": "Q..."},
@@ -12,6 +14,9 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "matching"))
 from names import key, parse
 from matcher import Index
 sys.path.insert(0, os.path.dirname(__file__))
+
+FOLDERS = ("no-intro", "redump", "tosec", "serial", "homebrew")
+TOSEC_YEAR = re.compile(r"\((19[5-9]\d|20[0-4]\d)[^)]*\)")     # 'Elite (1985)(Firebird)' -> 1985
 
 TOKEN = re.compile(r'"((?:[^"\\]|\\.)*)"|(\()|(\))|([^\s()"]+)')
 
@@ -79,8 +84,9 @@ def main(repo, out):
             clash[kind].add(k); d.pop(k, None); return
         d[k] = q
     report = collections.defaultdict(collections.Counter)
-    dats = sorted(glob.glob(f"{repo}/metadat/no-intro/*.dat") + glob.glob(f"{repo}/metadat/redump/*.dat"))
+    dats = sorted(p for f in FOLDERS for p in glob.glob(f"{repo}/metadat/{f}/*.dat"))
     for dat in dats:
+        folder = os.path.basename(os.path.dirname(dat))
         system = system_name(dat)
         lbp = lb_platform_for(system, aliases)
         qp = set(pm.get(lbp, [])) if lbp else set()
@@ -92,10 +98,13 @@ def main(repo, out):
             nm = first(g, "name") or first(g, "description")
             if not nm: continue
             report[system]["entries"] += 1
+            report[(system, folder)]["entries"] += 1
             if not qp: continue
-            q = idx.by_name([nm], lbp, None)
+            m = TOSEC_YEAR.search(nm) if folder == "tosec" else None
+            q = idx.by_name([nm], lbp, int(m.group(1)) if m else None)
             if not q: continue
             report[system]["linked"] += 1
+            report[(system, folder)]["linked"] += 1
             if len(names[q]) < 12: names[q].append(nm)
             for s in g.get("serial", []): put(serials, "serials", s.upper(), q)
             for rom in g.get("rom", []):
@@ -105,15 +114,19 @@ def main(repo, out):
         if not qp: report[system]["no_platform"] = 1
     json.dump({"serials": serials, "crcs": crcs, "names": names},
               open(f"{out}/dumps.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
-    lines = ["# No-Intro / Redump link (libretro-database, MIT)", "",
+    by_folder = collections.Counter()
+    for k, c in report.items():
+        if isinstance(k, tuple): by_folder[k[1] + " entries"] += c["entries"]; by_folder[k[1] + " linked"] += c["linked"]
+    lines = ["# No-Intro / Redump / TOSEC link (libretro-database, MIT)", "",
              f"DAT files: {len(dats)}. Games with dump names: {len(names):,}. Serials: {len(serials):,}. CRCs: {len(crcs):,}. "
              f"Dropped as shared by two games: {len(clash['serials']):,} serials, {len(clash['crcs']):,} CRCs.", "",
+             "By folder: " + ", ".join(f"{f} {by_folder[f + ' linked']:,} of {by_folder[f + ' entries']:,} linked" for f in FOLDERS), "",
              "| System | Entries | Linked | Note |", "|---|---|---|---|"]
-    for s, c in sorted(report.items(), key=lambda x: -x[1]["entries"]):
+    for s, c in sorted(((k, v) for k, v in report.items() if not isinstance(k, tuple)), key=lambda x: -x[1]["entries"]):
         note = "no platform match" if c.get("no_platform") else ""
         lines.append(f"| {s} | {c['entries']:,} | {100 * c['linked'] / max(1, c['entries']):.0f}% | {note} |")
     open(f"{out}/dumps_report.md", "w", encoding="utf-8").write("\n".join(lines) + "\n")
-    print(lines[2])
+    print(lines[2]); print(lines[4])
 
 if __name__ == "__main__":
     main(*sys.argv[1:])

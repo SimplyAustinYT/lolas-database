@@ -48,3 +48,9 @@ def test_main(tmp_path):
     d = json.load(open(out / "dumps.json"))
     assert d["serials"] == {"SLUS-00067": "Q1"} and d["crcs"] == {"1A2B3C4D": "Q1"}
     assert "DEADBEEF" not in d["crcs"]          # ambiguous name -> not linked
+
+def test_tosec_year():
+    import libretro
+    assert libretro.TOSEC_YEAR.search("Elite (1985)(Firebird)[a]").group(1) == "1985"
+    assert libretro.TOSEC_YEAR.search("Elite (19xx)(Firebird)") is None
+    assert "tosec" in libretro.FOLDERS and "serial" in libretro.FOLDERS

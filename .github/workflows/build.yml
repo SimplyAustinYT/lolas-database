@@ -97,11 +97,11 @@ jobs:
       - name: Remove LaunchBox files
         if: always()
         run: rm -rf dl/Metadata.zip dl/Metadata.xml
-      - name: No-Intro / Redump names (libretro-database)
+      - name: No-Intro / Redump / TOSEC names, serials and checksums (libretro-database)
         continue-on-error: true
         run: |
           git clone -q --depth 1 --filter=blob:none --sparse https://github.com/libretro/libretro-database dl/libretro
-          git -C dl/libretro sparse-checkout set metadat/no-intro metadat/redump
+          git -C dl/libretro sparse-checkout set metadat/no-intro metadat/redump metadat/tosec metadat/serial metadat/homebrew
           python build/libretro.py dl/libretro build/out
       - name: Emulator compatibility
         continue-on-error: true

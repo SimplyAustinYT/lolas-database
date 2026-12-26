@@ -39,3 +39,6 @@ EmuMovies and the emulator projects above, whose open work makes this possible.
 
 - **MAME** (https://github.com/mamedev/mame, GPL-2.0+): set names, parent sets, titles and years read from its driver
   source code, for the `mame` set-name links and the console-cartridge cabinet rule.
+
+- **TOSEC** (via libretro-database, MIT): checksums and names for home computers and other systems (ZX Spectrum,
+  Amiga, Amstrad CPC, Atari ST and 8-bit, Apple II and more); with libretro's extra serial lists and homebrew lists.
