@@ -795,7 +795,7 @@
           <tr><td><code>data/serial/&lt;first character&gt;.json</code></td><td>find a game from a disc or cartridge serial (SLUS20946 written without the dash)</td></tr>
           <tr><td><code>data/tools.json</code></td><td>emulators and frontends with the platforms they play, using the database's platform ids</td></tr>
         </tbody></table>
-        <p style="margin:0">Each game carries ids for LaunchBox, IGDB, Steam, MobyGames, ScreenScraper and more, plus the names EmulationStation, Batocera, RetroPie and Playnite use for its platform, so it can be joined to almost any library. The <a href="#/lookup">ROM lookup</a> page shows the checksum and serial files at work.</p>
+        <p style="margin:0">Games carry their IGDB, Steam, MobyGames, Giant Bomb, GameFAQs, HowLongToBeat and other ids, and the file's header maps LaunchBox game ids to games. Each platform carries its ScreenScraper, TheGamesDB and libretro ids and the names EmulationStation, Batocera, RetroPie and Playnite give it, so the data can be joined to almost any library. The <a href="#/lookup">ROM lookup</a> page shows the checksum and serial files at work.</p>
       </div>
       <div class="panel"><h2>Sources</h2><table class="list"><tbody>
         <tr><td>Wikidata</td><td>names, platforms, dates, people, series, links (CC0)</td></tr>
