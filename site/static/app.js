@@ -269,7 +269,7 @@
   function awardsPanel(list) {
     if (!list || !list.length) return "";
     const items = list.slice(0, 12).map(([name, y]) => {
-      const m = String(name).split(/\s+[–-]\s+|\s+for\s+/i);
+      const m = String(name).split(/\s+[\u2013\u2014\u2212-]\s+|\s+for\s+/i);
       const who = m.length > 1 ? m[0] : "", what = m.length > 1 ? m.slice(1).join(" – ") : name;
       const top = /game of the year|best game\b/i.test(name);
       return `<div class="award${top ? " top" : ""}">${LAUREL(y)}<b>${esc(what)}</b>${who ? `<span class="note">${esc(who)}</span>` : ""}</div>`;
