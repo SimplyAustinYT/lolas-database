@@ -18,6 +18,8 @@ PORT_YEARS = int(os.environ.get("PORT_YEARS", "6"))
 # MODERN_ONLY=1: only games first released in 2010 or later, ported to a current console or PC (where same-named
 # homebrew and unofficial clones of old games don't come up)
 MODERN_ONLY = os.environ.get("MODERN_ONLY") == "1"
+# SEVERAL=1: the candidate is instead "of several same-named games, the only one released within a year of LaunchBox's"
+SEVERAL = os.environ.get("SEVERAL") == "1"
 MODERN = {"Nintendo Switch", "Nintendo Switch 2", "Sony Playstation 4", "Sony Playstation 5", "Sony Playstation Vita",
           "Microsoft Xbox One", "Microsoft Xbox Series X/S", "Nintendo 3DS", "Nintendo Wii U", "Windows", "Linux",
           "Apple Mac OS", "Android", "Apple iOS"}
@@ -39,7 +41,13 @@ def main(xml_path, out):
         q = original(self, elsewhere, year, developer, platform)
         state["cand"] = None
         if q or not elsewhere: return q
-        if len(elsewhere) != 1: turned_down["several Wikidata games share the name"] += 1; return None
+        if len(elsewhere) != 1:
+            turned_down["several Wikidata games share the name"] += 1
+            if SEVERAL and year:
+                near = [(qq, g) for qq, (g, k) in elsewhere.items()
+                        if any(abs(year - y) <= 1 for y in (g.get("released") or {}).values())]
+                if len(near) == 1: state["cand"] = near[0]
+            return None
         qq, (g, k) = next(iter(elsewhere.items()))
         if len(self.keys.get(k, [])) != 1: turned_down["the name also belongs to other games"] += 1; return None
         if len(k.split()) < 2 and len(k) < 8: turned_down["short one-word name"] += 1; return None
@@ -50,7 +58,7 @@ def main(xml_path, out):
         bucket = ("earlier than the original" if d < 0 else f"{d} year(s) later" if d <= PORT_YEARS
                   else f"more than {PORT_YEARS} years later")
         turned_down["year differs, developer differs: " + bucket] += 1
-        if 0 <= d <= PORT_YEARS and (not MODERN_ONLY or first >= 2010): state["cand"] = (qq, g)
+        if not SEVERAL and 0 <= d <= PORT_YEARS and (not MODERN_ONLY or first >= 2010): state["cand"] = (qq, g)
         return None
 
     matcher.Index.other_platform = other_platform
