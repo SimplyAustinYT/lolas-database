@@ -240,6 +240,28 @@
     app.querySelectorAll(".charts .tabs button").forEach((b) => b.addEventListener("click", () => show(+b.dataset.c)));
     show(0);
   }
+  // ---- "About this game": the opening of the game's Wikipedia article, read live from Wikipedia (CC BY-SA 4.0),
+  // so it is always current and the database file doesn't grow. Shown only when the article is a real article.
+  async function aboutFromWikipedia(g) {
+    const link = (g.links || []).find((l) => /^https:\/\/en\.wikipedia\.org\/wiki\//.test(l[1]));
+    const box = app.querySelector("#about-game");
+    if (!link || !box) return;
+    const title = decodeURIComponent(link[1].split("/wiki/")[1] || "");
+    try {
+      const r = await fetch("https://en.wikipedia.org/api/rest_v1/page/summary/" + encodeURIComponent(title), {headers: {Accept: "application/json"}});
+      if (!r.ok) return;
+      const d = await r.json();
+      if (d.type !== "standard" || !d.extract || box.isConnected === false) return;
+      box.innerHTML = `<div class="label" style="margin-bottom:10px">About this game</div><p class="about-text"></p>
+        <p class="note" style="margin:8px 0 0">From <a target="_blank" rel="noopener noreferrer"></a> on Wikipedia, available under
+        <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>.</p>`;
+      box.querySelector(".about-text").textContent = d.extract;
+      const a = box.querySelector(".note a");
+      a.textContent = "the article “" + (d.title || title) + "”";
+      a.href = (d.content_urls && d.content_urls.desktop && safeUrl(d.content_urls.desktop.page)) ? d.content_urls.desktop.page : link[1];
+      box.hidden = false;
+    } catch (e) { /* no summary: the page is complete without it */ }
+  }
   // ---- how long to beat (IGDB players' times) and the awards panel ----
   const hours = (m) => {
     if (m < 60) return `${m} mins`;
@@ -347,6 +369,7 @@
         ${g.scores && g.scores.length ? `<div class="panel"><div class="label" style="margin-bottom:8px">All critic scores</div><table class="list other-scores"><tbody>
           ${g.scores.slice(0, 10).map((s) => `<tr><td>${esc(s[0])}${s[2] ? ` <span class="note">(${esc(s[2])})</span>` : ""}</td><td>${esc(s[1])}</td></tr>`).join("")}</tbody></table></div>` : ""}
       </section>
+      <section class="panel about-game" id="about-game" hidden></section>
       ${g.ttb ? `<section class="grid2">${ttbPanel(g.ttb, ((g.links || []).find((l) => /howlongtobeat/i.test(l[1])) || [])[1])}</section>` : ""}
       ${g.players ? `<section class="panel" id="players"></section>` : ""}
       ${awardsPanel(g.awards)}
@@ -372,6 +395,7 @@
       main.innerHTML = `<img src="${esc(b.dataset.big)}" alt="" decoding="async" data-next="[]">`;
     }));
     if (g.players) players(app.querySelector("#players"), g.players, g.steam);
+    aboutFromWikipedia(g);
     const mr = app.querySelector(".more-rel");
     if (mr) mr.addEventListener("click", () => { const l = app.querySelector(".rel-list"); l.hidden = !l.hidden; mr.setAttribute("aria-expanded", l.hidden ? "false" : "true"); mr.textContent = l.hidden ? "all dates" : "hide"; });
   }
