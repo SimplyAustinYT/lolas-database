@@ -575,7 +575,8 @@ def build(db_path, data_root, out):
         json.dump(plat_export, fh, ensure_ascii=False, separators=(",", ":"))
     # "sniff out a random game": a pool of well-known games with pictures
     pool = sorted((q for q in by_id if pic_of(by_id[q]) or by_id[q].get("ids", {}).get("steam")), key=lambda q: -pops[q])[:3000]
-    home["randomPool"] = pool
+    with open(f"{out}/data/random.json", "w", encoding="utf-8") as fh:   # loaded only when someone asks for a random game
+        json.dump(pool, fh, separators=(",", ":"))
     # big birthdays: the best-known games turning 10, 20, 25, 30 and 40 this year (release years only, no dates)
     this_year = int(str(home.get("built") or "")[:4] or 0) or __import__("datetime").datetime.utcnow().year
     bday = []

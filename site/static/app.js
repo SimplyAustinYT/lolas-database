@@ -278,8 +278,7 @@
     show(0);
   }
   async function randomGame() {
-    const d = await getJSON("data/home.json");
-    const pool = d.randomPool || [];
+    const pool = await getJSON("data/random.json").catch(() => []);
     if (pool.length) location.hash = "#/game/" + pool[Math.floor(Math.random() * pool.length)];
   }
   document.addEventListener("click", (ev) => {
