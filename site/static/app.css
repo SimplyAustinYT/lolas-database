@@ -15,7 +15,9 @@ img{display:block}
 .top{background:var(--bar);position:sticky;top:0;z-index:10;box-shadow:0 2px 8px rgba(0,0,0,.35)}
 .top-row{display:flex;flex-wrap:wrap;align-items:center;gap:22px;padding-top:12px;padding-bottom:12px}
 .brand{display:flex;align-items:center;gap:10px;color:var(--hi)}
+.brand-mark{display:flex;flex-direction:column;line-height:1}
 .brand-name{font-weight:900;font-size:20px;letter-spacing:1px}
+.brand-tag{font-weight:800;font-size:8.5px;letter-spacing:2.6px;color:var(--blue);margin-top:2px}
 .brand-sub{font-weight:500;font-size:14px;color:var(--dim)}
 .nav{display:flex;gap:22px;font-size:14px;font-weight:700;letter-spacing:.5px}
 .nav a{color:#DCDEDF;padding:4px 0;border-bottom:2px solid transparent}
