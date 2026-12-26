@@ -90,3 +90,33 @@ def test_new_on_steam_games_are_checked_early():
     import datetime as dt, steam_store as s
     today = dt.date(2026, 12, 25)
     assert s.due([1, 2, 3], {}, {1: 500}, today, 10, first=[3]) == [1, 3, 2]
+
+def _fetcher(limited):
+    def fetch(url):
+        app = url.split("appids=")[1].split("&")[0] if "appdetails" in url else None
+        if app and limited.get(app, 0) > 0:
+            limited[app] -= 1; raise ss.RateLimited(429)
+        if app: return {app: {"success": True, "data": {"metacritic": {"score": 70}}}}
+        return {"response": {"query_summary": {"review_score_desc": "Mixed", "total_positive": 1, "total_negative": 1, "total_reviews": 2}}}
+    return fetch
+
+def test_backoff_waits_and_carries_on(tmp_path, monkeypatch):
+    (tmp_path / "apps.txt").write_text("10\n20\n30\n")
+    monkeypatch.setenv("STORE_BACKOFF", "60")
+    waits = []
+    ss.main(str(tmp_path / "apps.txt"), str(tmp_path), fetch=_fetcher({"20": 2}), sleep=waits.append)
+    assert set(ss.load(str(tmp_path / "steam_store.csv"))) == {10, 20, 30}      # nothing skipped
+    assert 60 in waits and 120 in waits
+
+def test_backoff_gives_up_after_five_pauses(tmp_path, monkeypatch):
+    (tmp_path / "apps.txt").write_text("10\n20\n")
+    monkeypatch.setenv("STORE_BACKOFF", "60")
+    ss.main(str(tmp_path / "apps.txt"), str(tmp_path), fetch=_fetcher({"10": 99}), sleep=lambda s: None)
+    assert set(ss.load(str(tmp_path / "steam_store.csv"))) == set()
+
+def test_time_limit_stops_and_saves(tmp_path, monkeypatch):
+    (tmp_path / "apps.txt").write_text("10\n20\n30\n")
+    monkeypatch.setenv("STORE_SECONDS", "10")
+    t = iter([0, 0, 5, 11, 11, 11])
+    ss.main(str(tmp_path / "apps.txt"), str(tmp_path), fetch=_fetcher({}), sleep=lambda s: None, clock=lambda: next(t))
+    assert set(ss.load(str(tmp_path / "steam_store.csv"))) == {10, 20}

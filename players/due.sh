@@ -25,6 +25,10 @@ if [ "$(date -u +%d)" -le 7 ]; then
     fi
   fi
 fi
+# Steam store pass: it restarts itself, but if no copy is running or queued, start one
+if ! busy store.yml; then
+  echo "store pass is not running: starting it"; gh workflow run store.yml --ref main -R "$repo"
+fi
 # website: refresh the player graphs every 6 hours (the site's own timer is as unreliable as the others)
 if [ $(( now - $(last site.yml) )) -gt $(( 6 * 3600 )) ] && ! busy site.yml; then
   echo "website refresh is due: starting it"; gh workflow run site.yml --ref main -R "$repo"

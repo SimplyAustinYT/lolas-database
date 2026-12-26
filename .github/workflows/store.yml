@@ -1,0 +1,40 @@
+name: Steam store pass
+# Reads Steam store facts (picture, review summary, Metacritic on Steam, developer, year) for every tracked game,
+# as fast as Steam's limit allows (about 200 store pages every 5 minutes), in back-to-back 25-minute stints that
+# each save. Runs about five and a half hours, then starts a fresh copy of itself, so it never stops. When Steam
+# asks it to slow down it waits and carries on. To stop it: Actions > Steam store pass > "..." > Disable workflow.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: write
+concurrency:
+  group: steam-store-pass
+  cancel-in-progress: false
+jobs:
+  store:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v5
+      - name: Connect the private player history
+        env:
+          HISTORY_TOKEN: ${{ secrets.HISTORY_TOKEN }}
+        run: bash players/connect_history.sh
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.12" }
+      - run: python -m pip install -q pytest && python -m pytest -q tests/test_steam_store.py
+      - name: Store stints for about five and a half hours
+        run: |
+          end=$(( $(date +%s) + 330 * 60 ))
+          while [ $(( $(date +%s) + 1600 )) -lt $end ]; do
+            bash players/store_stint.sh || echo "::warning::a store stint did not save"
+            # new code on main: hand over now so fixes go live straight away
+            head=$(git ls-remote origin refs/heads/main | cut -f1)
+            if [ -n "$head" ] && [ "$head" != "$GITHUB_SHA" ]; then echo "main has new code; restarting on it"; break; fi
+          done
+      - name: Start the next store pass
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run store.yml --ref main -R "$GITHUB_REPOSITORY"

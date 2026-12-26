@@ -1,6 +1,6 @@
 #!/bin/bash
 # SPDX-License-Identifier: GPL-3.0-only
-# One hour's player sample: Steam player counts, netplay rooms, a batch of Steam store scores.
+# One hour's player sample: Steam player counts and netplay rooms (Steam store facts: store.yml, with a fallback here).
 # Used by players.yml and keeper.yml (which also runs health.py and due.sh). Run from the repo root.
 # Takes a fresh copy of the data branch each time and does nothing if this hour already has a sample.
 set -u
@@ -21,8 +21,14 @@ if [ ! -f store/data/steam_apps.txt ] || [ ! -f store/data/steam_store_new.updat
 fi
 STEAM_BUDGET=3500 python players/track.py store/data/steam_apps.txt store/data || exit 1
 python players/steam_total.py store/data || echo "steam totals step failed (sampling still saved)"
-STORE_BUDGET=500 timeout 1800 python players/steam_store.py store/data/steam_apps.txt store/data \
-  || echo "steam store step failed (sampling still saved)"
+# Steam store facts now have their own job (store.yml). Only if it has saved nothing for 2 hours (stopped or
+# broken) does this hour read a batch itself, so the store pass never stalls.
+last_store=$(git log -1 --format=%ct history/data -- data/steam_store.csv 2>/dev/null || echo 0)
+if [ $(( $(date +%s) - ${last_store:-0} )) -gt 7200 ]; then
+  echo "store pass has saved nothing for 2 hours: reading a batch here"
+  STORE_BUDGET=500 timeout 1800 python players/steam_store.py store/data/steam_apps.txt store/data \
+    || echo "steam store step failed (sampling still saved)"
+fi
 cd store
 git config user.name "lolas-database bot"
 git config user.email "actions@users.noreply.github.com"

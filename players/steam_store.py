@@ -110,7 +110,7 @@ def save(path, known):
         for a in sorted(known): w.writerow({k: known[a].get(k, "") for k in FIELDS})
     os.replace(tmp, path)
 
-def main(apps_file="store/data/steam_apps.txt", root="store/data", fetch=get_json, sleep=time.sleep):
+def main(apps_file="store/data/steam_apps.txt", root="store/data", fetch=get_json, sleep=time.sleep, clock=time.monotonic):
     appids = [int(x) for x in open(apps_file) if x.strip()]
     budget = int(os.environ.get("STORE_BUDGET", "500"))
     path = f"{root}/steam_store.csv"
@@ -121,19 +121,31 @@ def main(apps_file="store/data/steam_apps.txt", root="store/data", fetch=get_jso
     p_new = f"{root}/steam_store_new.txt"
     new = [int(x) for x in open(p_new) if x.strip().isdigit()] if os.path.exists(p_new) else []
     todo = due(appids, known, busy, today, budget, new)
-    done = mc = 0
-    for a in todo:
+    # STORE_SECONDS: stop after this long (the store job runs in back-to-back stints and saves after each).
+    # STORE_BACKOFF: when Steam asks us to slow down, wait this many seconds and carry on (up to 5 times) instead of stopping.
+    stop_at = clock() + float(os.environ.get("STORE_SECONDS", "0") or 0) if os.environ.get("STORE_SECONDS") else None
+    backoff = int(os.environ.get("STORE_BACKOFF", "0") or 0)
+    done = mc = pauses = 0
+    i = 0
+    while i < len(todo):
+        if stop_at and clock() >= stop_at: print("time is up for this stint"); break
+        a = todo[i]
         try:
             doc = fetch(DETAILS.format(a)); sleep(GAP)
             score, facts = parse_details(doc, a), parse_facts(doc, a)
             rev = parse_reviews(fetch(reviews_url(a))); sleep(REVIEW_GAP)
         except RateLimited:
+            if backoff and pauses < 5:
+                pauses += 1
+                print(f"Steam asked us to slow down; waiting {backoff * pauses}s ({pauses}/5)")
+                save(path, known); sleep(backoff * pauses); continue      # same game again after the pause
             print("Steam asked us to slow down; stopping this run"); break
         except Exception as e:
-            print(f"{a}: {e}"); sleep(GAP); continue
+            print(f"{a}: {e}"); sleep(GAP); i += 1; continue
         row = {"appid": a, "checked": today.isoformat(), "mc": score or "", "name": "", **facts}
         if rev: row.update(review_desc=rev[0], positive=rev[1], negative=rev[2], total=rev[3])
-        known[a] = row; done += 1; mc += bool(score)
+        known[a] = row; done += 1; mc += bool(score); i += 1
+        if done % 200 == 0: save(path, known)     # a cut-off run keeps what it read
     save(path, known)
     have = sum(1 for r in known.values() if r.get("mc"))
     print(f"steam store: {done}/{len(todo)} checked this run ({mc} with a Metacritic score); "
