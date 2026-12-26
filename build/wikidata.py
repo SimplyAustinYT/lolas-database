@@ -18,8 +18,14 @@ MIN_SCORE = 5   # below this a score is almost always a data error (0/100, "0,04
 IDS = {  # property -> key in record["ids"]
     "P1733": "steam", "P2725": "gog", "P6337": "pcgw", "P2816": "hltb", "P1933": "moby",
     "P5794": "igdb", "P4806": "gaminghistory", "P2858": "klov", "P12054": "metacritic",
-    "P4477": "humble", "P6278": "epic", "P7881": "thegamesdb", "P8261": "origin",
+    "P4477": "humble", "P6278": "epic", "P7622": "thegamesdb", "P8261": "origin",
     "P5971": "sega_retro", "P4769": "gamefaqs", "P5247": "giantbomb", "P2864": "opencritic",
+    # added Dec 2026 after surveying Wikidata (tools/wikidata_ids_survey.py): ids frontends and tools use
+    "P12561": "steamgriddb", "P11688": "mobygames", "P7597": "lutris", "P9968": "rawg", "P5494": "gamespot",
+    "P6783": "speedrun", "P11393": "retroachievements", "P8087": "gametdb", "P5838": "nintendo_gameid",
+    "P11072": "switch_titleid", "P8084": "eshop", "P5944": "psstore_na", "P12332": "psstore_concept",
+    "P5885": "msstore", "P3861": "appstore", "P3418": "googleplay", "P7683": "openretro", "P4917": "gamebase64",
+    "P7516": "sps", "P8303": "esrb_game", "P6774": "moddb", "P5385": "ign", "P8351": "vglist",
 }
 REL = {"P178": "dev", "P123": "pub", "P136": "genres", "P86": "composers",
        "P57": "directors", "P408": "engine", "P404": "modes"}

@@ -6,7 +6,7 @@
 Writes <out>/lolas-db.jsonl.gz and <out>/report.md. Stops without writing the
 database if the result looks broken, so a bad week never replaces a good one.
 """
-import collections, datetime as dt, gzip, json, os, sys
+import collections, datetime as dt, gzip, json, os, re, sys
 from igdb import igdb_platform_ids
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "matching"))
 from names import keys
@@ -138,6 +138,29 @@ def read_db(path):
         db["games"] = [json.loads(l) for l in fh if l.strip()]
     return db
 
+PS_CODE = re.compile(r"(?<![A-Z])(CUSA|PPSA|PCSA|PCSB|PCSE|PCSF|PCSG|PCSH|ELJM|PCJS|PLJM)(\d{5})(?!\d)")
+
+def store_codes(games):
+    """Game codes Wikidata records that a frontend or emulator also uses to name a game, added to the serial map:
+    Nintendo GameCube/Wii game ids (GALE01, as Dolphin shows them), Switch title ids (0100...) and the PS4/PS5/Vita
+    product code inside a PlayStation Store id (UP9000-CUSA00552_00-... -> CUSA-00552). A code two games share is dropped."""
+    out, clash = {}, set()
+    def put(k, q):
+        if k in clash: return
+        if out.get(k, q) != q: clash.add(k); out.pop(k, None); return
+        out[k] = q
+    for g in games:
+        ids, q = g.get("ids") or {}, g["id"]
+        for v in ids.get("nintendo_gameid", []):
+            v = v.strip().upper()
+            if re.fullmatch(r"[A-Z0-9]{6}", v): put(v, q)
+        for v in ids.get("switch_titleid", []):
+            v = v.strip().upper()
+            if re.fullmatch(r"0100[0-9A-F]{12}", v): put(v, q)
+        for v in ids.get("psstore_na", []):
+            for prefix, num in PS_CODE.findall(v.upper()): put(f"{prefix}-{num}", q)
+    return out
+
 def main(out="build/out"):
     entities = json.load(open(f"{out}/entities.json", encoding="utf-8"))
     games = list(load_games(out))
@@ -179,6 +202,11 @@ def main(out="build/out"):
         extra["crcs"] = {k: q for k, q in dumps.get("crcs", {}).items() if q in by_id}
         for q, ns in dumps.get("names", {}).items():
             if q in by_id: by_id[q]["dumpNames"] = ns
+    codes = store_codes(games)
+    if codes:
+        ser = extra.setdefault("serials", {})
+        for k, q in codes.items():
+            if k not in ser: ser[k] = q
     comp = opt("compat.json")
     if comp:
         for q, c in comp.items():

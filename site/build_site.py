@@ -127,6 +127,12 @@ LINKS = [
     ("gamefaqs", "GameFAQs", "https://gamefaqs.gamespot.com/{}"),
     ("klov", "KLOV", "https://www.arcade-museum.com/game_detail.php?game_id={}"),
     ("sega_retro", "Sega Retro", "https://segaretro.org/{}"),
+    ("thegamesdb", "TheGamesDB", "https://thegamesdb.net/game.php?id={}"),
+    ("steamgriddb", "SteamGridDB", "https://www.steamgriddb.com/game/{}"),
+    ("retroachievements", "RetroAchievements", "https://retroachievements.org/game/{}"),
+    ("speedrun", "speedrun.com", "https://www.speedrun.com/{}"),
+    ("rawg", "RAWG", "https://rawg.io/games/{}"),
+    ("lutris", "Lutris", "https://lutris.net/games/{}/"),
 ]
 
 def links(g):

@@ -44,7 +44,7 @@ A section is missing when that source was unavailable for the week; readers must
 | `follows`, `followedBy`, `basedOn` | game IDs |
 | `scores` | `[{"by": outlet ID, "score": 0-100, "raw": "9/10", "platform"?, "method"?, "reviews"?}]` - at most one per outlet + platform + method |
 | `awards`, `nominations` | `[{"id": award ID, "year"?}]` |
-| `ids` | other sites: `steam`, `gog`, `pcgw`, `hltb`, `moby`, `igdb`, `gaminghistory`, `klov`, `metacritic`, `humble`, `epic`, `thegamesdb`, `gamefaqs`, `giantbomb`, ... (lists of strings) |
+| `ids` | other sites (lists of strings), from Wikidata unless noted: stores `steam`, `gog`, `epic`, `humble`, `origin`, `msstore`, `eshop`, `psstore_na`, `psstore_concept`, `appstore`, `googleplay`; databases `igdb`, `moby` (old slug), `mobygames` (numeric), `giantbomb`, `gamefaqs`, `gamespot`, `rawg`, `thegamesdb`, `vglist`, `ign`, `openretro`, `gamebase64`, `sps`, `klov`, `sega_retro`, `gaminghistory`; tools and frontends `steamgriddb`, `lutris`, `pcgw`, `retroachievements`, `speedrun`, `gametdb`, `moddb`, `hltb`; codes `nintendo_gameid` (GALE01), `switch_titleid`, `esrb_game`; scores `metacritic`, `opencritic`; `mame` (MAME set names, see below) |
 | `compat` | `{"rpcs3": "Playable", "pcsx2": "Perfect"}` |
 | `art` | `{"igdb": {"cover": "co1wyy", "artwork": "ar5l8", "screenshot": "sc8ab1"}}`: picture IDs on IGDB's image server, shown as `https://images.igdb.com/igdb/image/upload/t_cover_big/<id>.jpg` (sizes: t_cover_big, t_screenshot_big, t_1080p). Steam games need no IDs: their pictures come from the Steam app ID. |
 
@@ -106,6 +106,13 @@ repository. Running `players/hour.sh` yourself builds the same layout:
 `data/daily/netplay/YYYY-MM.csv`: same, `key` = game CRC (join with `crcs`).
 Full hourly samples per month: releases `history-YYYY-MM`.
 
+
+## Game codes in the serial map
+
+Besides No-Intro, Redump and TOSEC serials, the header's `serials` also holds codes Wikidata records that emulators and
+frontends name games by: Nintendo GameCube/Wii game ids (`GALE01`, as Dolphin shows them), Switch title ids
+(`0100000000010000`) and the PS4/PS5/Vita product code inside a PlayStation Store id (`CUSA-00552`). A code that two
+games share is left out.
 
 ## `players` and `esrb`
 
