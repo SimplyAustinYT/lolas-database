@@ -562,11 +562,11 @@
           <div class="bar" style="background:#A34C25;height:8px"><i style="width:${g.reviews.percent}%;background:#66C0F4"></i></div></div>`
           : ""}
       </section>
-      <section class="grid2 scores-row">
+      ${(g.scores && g.scores.length) || g.ttb ? `<section class="grid2 scores-row">
         ${g.scores && g.scores.length ? `<div class="panel"><div class="label" style="margin-bottom:8px">All critic scores</div><table class="list other-scores"><tbody>
           ${g.scores.slice(0, 10).map((s) => `<tr><td>${esc(s[0])}${s[2] ? ` <span class="note">(${esc(s[2])})</span>` : ""}</td><td>${esc(s[1])}</td></tr>`).join("")}</tbody></table></div>` : ""}
         ${g.ttb ? ttbPanel(g.ttb, ((g.links || []).find((l) => /howlongtobeat/i.test(l[1])) || [])[1]) : ""}
-      </section>
+      </section>` : ""}
       <section class="panel about-game" id="about-game" hidden></section>
       ${g.players ? `<section class="panel" id="players"></section>` : ""}
       ${awardsPanel(g.awards)}
