@@ -24,11 +24,11 @@ export default {
     const m = url.pathname.match(/^\/history\/(\d{1,10})$/);
     if (request.method !== "GET" || !m) return json({ error: "not found" }, 404, origin);
 
-    if (env.PER_VISITOR) {
-      const visitor = request.headers.get("CF-Connecting-IP") || "unknown";
-      const { success } = await env.PER_VISITOR.limit({ key: visitor });
-      if (!success) return json({ error: "too many requests: please slow down" }, 429, origin, { "Retry-After": "60" });
-    }
+    // the per-visitor limit is what stops the whole history being taken at once: without it, serve nothing
+    if (!env.PER_VISITOR) return json({ error: "temporarily unavailable" }, 503, origin);
+    const visitor = request.headers.get("CF-Connecting-IP") || "unknown";
+    const { success } = await env.PER_VISITOR.limit({ key: visitor });
+    if (!success) return json({ error: "too many requests: please slow down" }, 429, origin, { "Retry-After": "60" });
 
     const app = m[1];
     const shard = await env.ASSETS.fetch(new Request(new URL(`/h/${Number(app) % SHARDS}.json`, url.origin)));

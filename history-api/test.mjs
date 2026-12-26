@@ -19,4 +19,7 @@ assert.equal(r.headers.get("Access-Control-Allow-Origin"), "https://simplyaustin
 for (let i = 0; i < 20; i++) await get("/history/730");
 r = await get("/history/730");
 assert.equal(r.status, 429); assert.equal(r.headers.get("Retry-After"), "60");
+// without the rate limiter (a settings mistake), it serves nothing rather than everything
+r = await worker.fetch(new Request("https://x.workers.dev/history/730"), { ASSETS: env.ASSETS });
+assert.equal(r.status, 503);
 console.log("gatekeeper tests passed");
