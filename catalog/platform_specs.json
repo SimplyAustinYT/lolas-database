@@ -1,5 +1,5 @@
 {
- "_about": "Hardware facts for each platform (processor, memory, graphics, sound, display, media, most controllers), keyed by our platform ids. From the LaunchBox Games Database's platform entries, which take them from Wikipedia. Facts only.",
+ "_about": "Hardware facts for each platform (processor, memory, graphics, sound, display, media, most controllers), keyed by our platform ids. From the LaunchBox Games Database's platform entries, which take them from Wikipedia. Facts only, checked by hand against the consoles' Wikipedia articles; obvious slips (typos, wrong chip names, multitap counts given as controller ports) corrected.",
  "source": [
   [
    "Wikipedia",
@@ -31,7 +31,7 @@
   },
   "amiga": {
    "cpu": "Motorola 680x0 (68000-68060)",
-   "memory": "512kb",
+   "memory": "512 KB (A500) to 2 MB (A1200)",
    "graphics": "OCS / ECS / AGA chipset",
    "sound": "4-channel",
    "display": "320 x 200 / 640 x 400 / NTSC or 320 x 256 / 640 x 512 PAL",
@@ -56,8 +56,8 @@
    "controllers": "1"
   },
   "archimedes": {
-   "cpu": "Type ARM2, Model VL2333-QC",
-   "memory": "4 MB",
+   "cpu": "Acorn ARM2 @ 8 MHz",
+   "memory": "512 KB to 4 MB",
    "graphics": "VIDC1a",
    "sound": "8 channel stereo",
    "display": "Up to 1152x896",
@@ -112,7 +112,7 @@
   "atarijaguarcd": {
    "cpu": "\"Tom\" (26.6 MHz), \"Jerry\" (26.6 MHz) and a Motorola 68000 (13.3 MHz)",
    "memory": "2 MB of fast page mode DRAM",
-   "graphics": "Rendering Speed 850 pixels/second",
+   "graphics": "The Jaguar's \"Tom\" chip @ 26.6 MHz",
    "sound": "CD-quality sound (16-bit stereo)",
    "display": "800 x 576 (max)",
    "media": "Custom CD-ROM (2x speed)",
@@ -139,7 +139,7 @@
   "c64": {
    "cpu": "MOS Technology 6510",
    "memory": "64 KB RAM and 20 KB ROM",
-   "graphics": "MOS Technology VIC-ll",
+   "graphics": "MOS Technology VIC-II",
    "sound": "MOS Technology 6581/8580 SID",
    "display": "320x200",
    "media": "Cartridge, Tape, Floppy optional",
@@ -270,7 +270,7 @@
   },
   "gx4000": {
    "cpu": "8/16-bit Zilog Z80A @ 4MHz",
-   "memory": "64 kb RAM, 16 kb VRAM, 32 kb ROM",
+   "memory": "64 KB RAM, 16 KB video RAM, 32 KB ROM",
    "graphics": "ASIC",
    "sound": "AY-3-8912 chip, 3 channel stereo",
    "display": "160x200 pixels with 16 colors, 320x200 pixels with 4 colors, or 640x200 pixels with 2 colors",
@@ -298,11 +298,11 @@
   "megadrive": {
    "cpu": "Motorola 68000, Zilog Z80 co-processor",
    "memory": "64 KB main RAM and 64 KB video RAM",
-   "graphics": "Yahama YM7101 VDP",
+   "graphics": "Yamaha YM7101 VDP",
    "sound": "Yamaha YM2612, Texas Instruments SN76489A",
    "display": "256x224, 256x448, 320x224, 320x448",
    "media": "ROM cartridge",
-   "controllers": "8"
+   "controllers": "2 (more with a multitap)"
   },
   "msx": {
    "cpu": "Zilog Z80A",
@@ -324,11 +324,11 @@
   "nds": {
    "cpu": "ARM946E-S @ 67 MHz, ARM7TDMI @ 33 MHz",
    "memory": "4 MB RAM, 656 KB VRAM",
-   "graphics": "ARM946E-S",
-   "sound": "ARM7TDMI",
+   "graphics": "Custom 2D and 3D engines",
+   "sound": "16-channel ADPCM/PCM",
    "display": "256x192 (native) and 240x160 (GBA mode)",
    "media": "DS game card, GBA cartridge",
-   "controllers": "8"
+   "controllers": "1 (up to 16 over local wireless)"
   },
   "neogeo": {
    "cpu": "Motorola 68000 @ 12 MHz, Zilog Z80 @ 4 MHz",
@@ -341,7 +341,7 @@
   },
   "neogeocd": {
    "cpu": "Motorola 68000 @ 12 MHz, Zilog Z80 @ 4 MHz",
-   "memory": "2 MB RAM, 4,5 MB VRAM",
+   "memory": "2 MB RAM, 4.5 MB video RAM",
    "graphics": "SNK NEO-GRC @ 6 MHz",
    "sound": "Yamaha YM2610 15 sound channels",
    "display": "304 x 224",
@@ -386,7 +386,7 @@
   },
   "ps2": {
    "cpu": "MIPS IV 5900 \"Emotion Engine\" @ 295 MHz",
-   "memory": "32 MG RDRAM and 4 MB video DRAM",
+   "memory": "32 MB RDRAM, 4 MB video RAM",
    "graphics": "Sony \"Graphics Synthesizer\" @ 147 MHz",
    "sound": "Dolby Digital 5.1 SS, Dolby Pro Logic, DTS",
    "display": "256x224 up to 1280x1024",
@@ -397,7 +397,7 @@
    "cpu": "IBM PowerPC \"Cell/BE\" @ 3.2 GHz",
    "memory": "256 MB system and 256 MB video",
    "graphics": "Nvidia G70 \"RSX\" @ 550 MHz",
-   "sound": "Analog stereo TOSLINK LPCM 2ch 44.1 kHz, 48 kHz, 88 kHz, 176.4 kHz, Dolby Digital 5.1, DTS 5.1 AAC",
+   "sound": "LPCM 7.1, Dolby Digital 5.1, DTS 5.1",
    "display": "480p, 720p, 1080i, 1080p",
    "media": "Blu-Ray",
    "controllers": "7"
@@ -415,15 +415,15 @@
    "cpu": "AMD Zen 2 APU @ 3.5 GHz",
    "memory": "16 GB GDDR6 SDRAM + 512 MB DDR4 RAM (for background tasks)",
    "graphics": "AMD RDNA 2 \"Oberon\" @ 2.23 GHz",
-   "sound": "Custom Tempest Engine 3D Audio, Dolby Atmos & DTS:X (Blu-ray video & UHD Blu-ray video), 7.1 surround sound",
-   "display": "Video output formats: HDMI: 720p, 1080i, 1080p, 4K UHD, 8K UHD",
-   "media": "Ultra HD Blu-ray, Blu-ray, DVD, Digital distribution",
+   "sound": "Tempest 3D AudioTech, 7.1 surround",
+   "display": "Up to 4K on a TV (8K output supported)",
+   "media": "Ultra HD Blu-ray, Blu-ray, DVD, digital",
    "controllers": "4"
   },
   "psp": {
    "cpu": "MIPS32 4K \"Allegrex\" @ 333 MHz",
    "memory": "32 MB RAM (PSP-1000), 64 MB RAM (PSP-2000), 2 MB VRAM",
-   "graphics": "MIPS32 4K \"Allegrex\" @ 133 MHz",
+   "graphics": "Custom graphics core @ 166 MHz, 2 MB video RAM",
    "sound": "Embedded VME sound core",
    "display": "480x272",
    "media": "UMD disc",
@@ -436,16 +436,16 @@
    "sound": "16-bit Sony SPU, 24 channel ADPCM",
    "display": "256x224 to 640x480",
    "media": "CD-ROM",
-   "controllers": "8"
+   "controllers": "2 (up to 8 with multitaps)"
   },
   "saturn": {
    "cpu": "2x Hitachi SH-2 @ 28.64 MHz",
-   "memory": "2 MB RAM, 1,5 MB VRAM",
+   "memory": "2 MB RAM, 1.5 MB video RAM, 512 KB sound RAM",
    "graphics": "Hitachi VDP1 @ 28.64 MHz, Yamaha VDP2 @ 28.64 MHz",
    "sound": "Yamaha FH1 DSP, Motorola 68EC000 SPU, Yamaha YM292 (SCSP)",
    "display": "320x224, 640x224, 720x576",
    "media": "CD-ROM",
-   "controllers": "12"
+   "controllers": "2 (up to 12 with multitaps)"
   },
   "sega-sg-1000": {
    "cpu": "NEC 780C",
@@ -457,11 +457,11 @@
    "controllers": "2"
   },
   "sega32x": {
-   "cpu": "Two Hitachi SH2 32-bit RISC processors with a clock speed of 23 MHz",
-   "memory": "256 Kilobytes of random-access memory (RAM)",
-   "graphics": "32,768 colors and rendering 50,000 polygons per second",
-   "sound": "Pulse-width modulation sound source",
-   "display": "Input/output is supplied to a television set via a provided A/V cable that supplies composite video and stereo audio, or through an RF modulator",
+   "cpu": "2x Hitachi SH-2 @ 23 MHz",
+   "memory": "256 KB RAM, 256 KB video RAM",
+   "graphics": "32,768 colours, about 50,000 polygons a second",
+   "sound": "PWM sound, plus the Mega Drive's sound chips",
+   "display": "320x224",
    "media": "Cartridges",
    "controllers": "2"
   },
@@ -493,11 +493,11 @@
    "controllers": "1 (up to 5 with TurboTap)"
   },
   "switch": {
-   "cpu": "Nvidia Tegra X1 T210 SoC: ARM Cortex-A57 + ARM Cortex-A53 (Unused) @ 1.02 GHz",
+   "cpu": "Nvidia Tegra X1: 4x ARM Cortex-A57 @ 1.02 GHz",
    "memory": "4 GB LPDDR4",
-   "graphics": "Nvidia Tegra X1 T210 SoC: Maxwell GM20B @ 307.2 - 384 MHz while undocked, 307.2 - 768 MHz while docked",
-   "sound": "Linear PCM 5.1ch (via HDMI), Stereo speakers, Headphone jack",
-   "display": "6.2-inch, 1280 × 720 LCD @ 237 ppi Up to 1080p via HDMI while docked",
+   "graphics": "Nvidia Maxwell GPU @ 307 to 768 MHz (faster when docked)",
+   "sound": "Stereo speakers, 5.1 surround over HDMI",
+   "display": "6.2-inch 1280x720 screen; up to 1080p on a TV",
    "media": "Nintendo Game Card",
    "controllers": "8"
   },
@@ -513,14 +513,14 @@
   "wii": {
    "cpu": "IBM PowerPC 750CL \"Broadway\" @ 729 MHz",
    "memory": "64 MB RAM, 24 MB VRAM",
-   "graphics": "ATI R500 \"Hollywood\" @ 243 MHz",
+   "graphics": "ATI \"Hollywood\" @ 243 MHz",
    "sound": "Macronix DSP @ 81 MHz + Controllers with built-in speakers",
    "display": "480i, 480p",
    "media": "DVD-ROM, Download",
    "controllers": "4"
   },
   "wiiu": {
-   "cpu": "IBM PowerPC 750CL \"Espresso\" @ 1.24 GHz",
+   "cpu": "IBM PowerPC \"Espresso\", 3 cores @ 1.24 GHz",
    "memory": "2 GB DDR3",
    "graphics": "AMD TeraScale 2 \"Latte\" @ 550 MHz",
    "sound": "5.1 Linear PCM, Analog stereo",
@@ -548,8 +548,8 @@
   "xbox360": {
    "cpu": "IBM PowerPC \"Xenon\" @ 3.2 GHz",
    "memory": "512 MB RAM, 10 MB VRAM",
-   "graphics": "ATI R520 \"Xenos\" @ 500 MHz",
-   "sound": "Over 256 audio channels and 320 independent decompression channels using 32-bit processing for audio, with support for 48 kHz 16-bit sound.",
+   "graphics": "ATI \"Xenos\" @ 500 MHz",
+   "sound": "Multichannel surround sound, 48 kHz 16-bit",
    "display": "NTSC: 480i, 480p, 720p, 1080i, 1080p / PAL: 576i, 576p, 720p, 1080i, 1080p",
    "media": "Dual-Layer DVD-ROM",
    "controllers": "4"
