@@ -1357,8 +1357,8 @@
           <dl class="kv">
             ${g.reviews ? `<dt>All reviews</dt><dd><span class="${revClass(g.reviews.percent)}" style="font-weight:700">${esc(g.reviews.desc)}</span> <span class="note">(${n(g.reviews.total)})</span></dd>` : ""}
             ${g.year ? `<dt>${releaseLabel(g)}</dt><dd>${esc(g.date ? new Date(g.date + "T12:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }) : g.year)}${releaseSoon(g)}${g.releases && g.releases.length > 1 ? ` <button type="button" class="more-rel" aria-expanded="false">all dates</button><span class="rel-list" hidden>${g.releases.map((r) => `<br>${esc(r[1])}${r[0] ? " · " + esc(r[0]) : ""}`).join("")}</span>` : ""}</dd>` : ""}
-            ${g.dev && g.dev.length ? `<dt>Developer</dt><dd>${esc(g.dev.slice(0, 3).join(", "))}</dd>` : ""}
-            ${g.pub && g.pub.length ? `<dt>Publisher</dt><dd>${esc(g.pub.slice(0, 3).join(", "))}</dd>` : ""}
+            ${g.dev && g.dev.length ? `<dt>Developer</dt><dd>${esc(g.dev.slice(0, 3).join(", "))}${filledFrom(g, "dev")}</dd>` : ""}
+            ${g.pub && g.pub.length ? `<dt>Publisher</dt><dd>${esc(g.pub.slice(0, 3).join(", "))}${filledFrom(g, "pub")}</dd>` : ""}
             ${g.series && g.series.length ? `<dt>Series</dt><dd>${esc(g.series.join(", "))}</dd>` : ""}
             ${g.maxPlayers ? `<dt>Players</dt><dd>${g.maxPlayers === 1 ? "1" : "up to " + esc(g.maxPlayers)}</dd>` : ""}
             ${g.ratings ? `<dt>Age ratings</dt><dd>${g.ratings.map((r) => `${esc(r[0])} ${esc(r[1].replace(new RegExp("^" + r[0] + "\\s*", "i"), ""))}`).join(" · ")}</dd>` : g.esrb ? `<dt>ESRB</dt><dd>${esc(g.esrb)}</dd>` : ""}
@@ -1458,6 +1458,12 @@
   // A game not out yet: "Releasing" with a set day, "Expected" with only a year (dates often slip), "Released" once out
   // the visitor's own date (not UTC), so "Releasing" turns into "Released" at the same midnight the countdown reaches
   const todayISO = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+  // a fact Wikidata didn't have, filled from the Steam store, IGDB or libretro's lists: say where it came from
+  const FILLED_FROM = { steam: "the Steam store", igdb: "IGDB", libretro: "libretro's game lists" };
+  function filledFrom(g, key) {
+    const src = g.filled && FILLED_FROM[g.filled[key]];
+    return src ? ` <span class="note src-note">from ${esc(src)}</span>` : "";
+  }
   function releaseLabel(g) {
     if (g.date && g.date > todayISO()) return "Releasing";
     if (!g.date && g.year && g.year > new Date().getFullYear()) return "Expected";
