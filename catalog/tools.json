@@ -1856,7 +1856,7 @@
   "psp": "ppsspp",
   "psvita": "vita3k",
   "xbox": "xemu",
-  "xbox360": "xenia",
+  "xbox360": "xenia-canary",
   "arcade": "fbneo",
   "neogeo": "fbneo",
   "pcengine": "retroarch",
@@ -1916,7 +1916,7 @@
   "fm7": "mame",
   "sega-sg-1000": "gearsystem",
   "coleco": "gearcoleco",
-  "neogeocd": "mame",
+  "neogeocd": "retroarch",
   "channelf": "mame",
   "gameandwatch": "mame",
   "pico": "picodrive"
@@ -2219,6 +2219,243 @@
     "mednafen",
     null,
     "The same emulator on its own: most accurate, but command line only."
+   ]
+  },
+  "nes": {
+   "easy": [
+    "mesen",
+    null,
+    "Plays every NES and Famicom game accurately, with an easy menu, save states and netplay."
+   ]
+  },
+  "gb": {
+   "easy": [
+    "sameboy",
+    null,
+    "Very accurate and simple to use; also plays Game Boy Camera and Printer games."
+   ]
+  },
+  "gbc": {
+   "easy": [
+    "sameboy",
+    null,
+    "Very accurate and simple to use, with link-cable support for trading."
+   ]
+  },
+  "gba": {
+   "easy": [
+    "mgba",
+    null,
+    "The standard for Game Boy Advance: accurate, fast and easy, and it plays Game Boy games too."
+   ]
+  },
+  "nds": {
+   "easy": [
+    "melonds",
+    null,
+    "Accurate DS emulation with higher-resolution 3D, local wireless and DSi support. Needs DS BIOS files for some features."
+   ]
+  },
+  "3ds": {
+   "easy": [
+    "azahar",
+    null,
+    "The continuation of Citra: plays most 3DS games well, with higher resolutions. Needs your own decrypted games."
+   ]
+  },
+  "gc": {
+   "easy": [
+    "dolphin",
+    null,
+    "Plays almost every GameCube game, in HD and widescreen, with controller adapters supported."
+   ]
+  },
+  "wii": {
+   "easy": [
+    "dolphin",
+    null,
+    "Plays almost every Wii game in HD; real Wii Remotes work over Bluetooth."
+   ]
+  },
+  "wiiu": {
+   "easy": [
+    "cemu",
+    null,
+    "Plays most Wii U games well, with graphics packs for higher resolutions and frame rates."
+   ]
+  },
+  "dreamcast": {
+   "easy": [
+    "flycast",
+    null,
+    "Plays most Dreamcast, Naomi and Atomiswave games, in HD and widescreen. A BIOS is optional."
+   ]
+  },
+  "psx": {
+   "easy": [
+    "duckstation",
+    null,
+    "The go-to PS1 emulator: easy setup, high resolutions, and PGXP to steady wobbly 3D. Needs a PS1 BIOS."
+   ]
+  },
+  "ps2": {
+   "easy": [
+    "pcsx2",
+    null,
+    "Plays nearly the whole PS2 library, with upscaling and widescreen patches. Needs a PS2 BIOS."
+   ]
+  },
+  "ps3": {
+   "easy": [
+    "rpcs3",
+    null,
+    "Plays a large and growing share of PS3 games. Needs a strong CPU and the PS3 firmware from Sony's site."
+   ]
+  },
+  "ps4": {
+   "easy": [
+    "shadps4",
+    null,
+    "Early but improving fast: some games play well, many don't yet. Needs a strong PC."
+   ]
+  },
+  "psp": {
+   "easy": [
+    "ppsspp",
+    null,
+    "Plays almost every PSP game at high resolutions, even on modest PCs and phones. No BIOS needed."
+   ]
+  },
+  "psvita": {
+   "easy": [
+    "vita3k",
+    null,
+    "Experimental: a growing number of Vita games play, needs the Vita firmware."
+   ]
+  },
+  "xbox": {
+   "easy": [
+    "xemu",
+    null,
+    "Plays most original Xbox games by emulating the hardware. Needs Xbox BIOS, boot ROM and a hard disk image; xbased needs none of those."
+   ]
+  },
+  "xbox360": {
+   "easy": [
+    "xenia-canary",
+    null,
+    "The actively developed version of Xenia: plays many 360 games. Needs a DirectX 12 or Vulkan graphics card."
+   ]
+  },
+  "neogeo": {
+   "easy": [
+    "fbneo",
+    null,
+    "Plays the whole Neo Geo library on modest PCs, with very low input lag. Needs the Neo Geo BIOS."
+   ],
+   "accurate": [
+    "mame",
+    null,
+    "The reference Neo Geo emulation."
+   ]
+  },
+  "neogeocd": {
+   "easy": [
+    "retroarch",
+    "NeoCD",
+    "A dedicated Neo Geo CD emulator that's easier to load games in than the arcade emulators."
+   ],
+   "accurate": [
+    "mame",
+    null,
+    "Plays Neo Geo CD as one of its many systems."
+   ]
+  },
+  "atari2600": {
+   "easy": [
+    "stella",
+    null,
+    "Plays the whole 2600 library accurately, with an easy built-in game browser."
+   ]
+  },
+  "atari8bit": {
+   "easy": [
+    "atari800",
+    null,
+    "Cross-platform and easy to use."
+   ],
+   "accurate": [
+    "altirra",
+    null,
+    "The most accurate Atari 8-bit emulator, Windows only."
+   ]
+  },
+  "atari5200": {
+   "easy": [
+    "atari800",
+    null,
+    "Cross-platform and easy to use."
+   ],
+   "accurate": [
+    "altirra",
+    null,
+    "The most accurate 5200 emulation, Windows only."
+   ]
+  },
+  "atarist": {
+   "easy": [
+    "hatari",
+    null,
+    "Accurate ST, STE, TT and Falcon emulation. Includes a free replacement TOS, or use your own."
+   ]
+  },
+  "c64": {
+   "easy": [
+    "vice",
+    null,
+    "The standard Commodore emulator: plays tapes, discs and cartridges. ROMs are included."
+   ]
+  },
+  "zxspectrum": {
+   "easy": [
+    "fuse",
+    null,
+    "Accurate Spectrum 16K to +3 emulation; loads tapes and snapshots straight away."
+   ]
+  },
+  "amstradcpc": {
+   "easy": [
+    "caprice32",
+    null,
+    "Plays CPC tapes and discs with little setup."
+   ]
+  },
+  "apple2": {
+   "easy": [
+    "applewin",
+    null,
+    "The standard Apple II emulator for Windows; plays disc images straight away."
+   ]
+  },
+  "atarijaguar": {
+   "easy": [
+    "bigpemu",
+    null,
+    "By far the best Jaguar emulator: plays the whole library, with no BIOS needed."
+   ]
+  },
+  "atarijaguarcd": {
+   "easy": [
+    "bigpemu",
+    null,
+    "Plays Jaguar CD games too."
+   ]
+  },
+  "scummvm": {
+   "easy": [
+    "scummvm",
+    null,
+    "Replaces the original game engines, so classic adventure games run on modern machines with your original data files."
    ]
   }
  },
