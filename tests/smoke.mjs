@@ -34,7 +34,7 @@ for (const [hash, needs] of pages) {
 const phone = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 phone.on("pageerror", (e) => problems.push(`phone ${current}: script error: ${e.message}`));
 phone.on("console", (m) => { if (m.type() === "error" && /Content Security Policy|Uncaught|TypeError|ReferenceError/.test(m.text())) problems.push(`phone ${current}: ${m.text().slice(0, 200)}`); });
-for (const [hash, needs] of pages.filter(([h]) => ["#/", "#/browse", "#/platforms", "#/platform/nintendo-switch", "#/game/Q29300592", "#/subscriptions", "#/lookup", "#/upcoming", "#/ports", "#/game/Q97656849", "#/emulators", "#/emulators/psx"].includes(h))) {
+for (const [hash, needs] of pages.filter(([h]) => ["#/", "#/browse", "#/platforms", "#/platform/nintendo-switch", "#/game/Q29300592", "#/subscriptions", "#/lookup", "#/upcoming", "#/ports", "#/game/Q97656849", "#/game/Q216995", "#/emulators", "#/emulators/psx", "#/emulators/saturn", "#/platform/nintendo-switch"].includes(h))) {
   current = hash;
   await phone.goto(base + hash, { waitUntil: "domcontentloaded" });
   try { await phone.waitForSelector(needs, { timeout: 15000, state: "attached" }); }
