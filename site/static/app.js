@@ -524,7 +524,7 @@
     const card = (e, opts = {}) => `<div class="tool${opts.best ? " best" : ""}${opts.accurate ? " accurate" : ""}" id="t-${esc(e.id)}">
       <div class="tool-head"><b>${esc(opts.pick && opts.pick[1] ? opts.pick[1] : e.name)}</b>${opts.label ? `<span class="tool-best">${esc(opts.label)}</span>` : ""}${licBadge(e)}</div>
       ${opts.pick && opts.pick[2] ? `<p class="tool-pick">${esc(opts.pick[2])}</p>` : ""}
-      ${e.release ? ((age) => `<p class="tool-rel${age > 730 ? " old" : ""}">Latest release ${esc(e.release[0])} · ${esc(new Date(e.release[1] + "T12:00:00Z").toLocaleDateString("en-GB", { month: "short", year: "numeric" }))}${age > 730 ? " · no new release for over 2 years" : ""}</p>`)((Date.now() - Date.parse(e.release[1])) / 864e5) : ""}
+      ${e.release ? ((age) => `<p class="tool-rel${age > 730 ? " old" : ""}">${((v) => /^(latest|continu?ous|nightly|preview|dev|release-[0-9a-f]{6,})$/i.test(v) || !v ? "Latest build" : "Latest release " + esc(v))(String(e.release[0]).replace(/^release_/, "").replace(/_/g, "."))} · ${esc(new Date(e.release[1] + "T12:00:00Z").toLocaleDateString("en-GB", { month: "short", year: "numeric" }))}${age > 730 ? " · no new release for over 2 years" : ""}</p>`)((Date.now() - Date.parse(e.release[1])) / 864e5) : ""}
       ${e.achievements ? `<span class="tool-ra" title="Has RetroAchievements built in">RetroAchievements</span>` : ""}
       ${e.os && e.os.length ? osChips(e) : ""}
       <p>${esc(e.about || "")}</p>
