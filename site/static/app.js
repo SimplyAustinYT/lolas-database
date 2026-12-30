@@ -1391,7 +1391,7 @@
       </section>
       ${(g.scores && g.scores.length) || g.ttb ? `<section class="grid2 scores-row">
         ${g.scores && g.scores.length ? `<div class="panel"><div class="label" style="margin-bottom:8px">${earlyReviews(g) ? "Early reviews so far" : "All critic scores"}</div><table class="list other-scores"><tbody>
-          ${g.scores.slice(0, 10).map((s) => `<tr><td>${esc(s[0])}${s[2] ? ` <span class="note">(${esc(s[2])})</span>` : ""}</td><td>${esc(s[1])}</td></tr>`).join("")}</tbody></table></div>` : ""}
+          ${g.scores.filter((s, i, all) => s[2] || !all.some((o, j) => j !== i && o[0] === s[0] && o[1] === s[1] && o[2])).filter((s, i, all) => all.findIndex((o) => o[0] === s[0] && o[1] === s[1] && (o[2] || "") === (s[2] || "")) === i).slice(0, 10).map((s) => `<tr><td>${esc(s[0])}${s[2] ? ` <span class="note">(${esc(s[2])})</span>` : ""}</td><td>${esc(s[1])}</td></tr>`).join("")}</tbody></table></div>` : ""}
         ${g.ttb ? ttbPanel(g.ttb, ((g.links || []).find((l) => /howlongtobeat/i.test(l[1])) || [])[1]) : ""}
       </section>` : ""}
       ${market ? `${market.game === PREVIEW.game && market.variant ? `<p class="panel preview-note">Test page: real prices, sale dates, Game Pass and PS Plus, read from the stores on ${esc(PREVIEW.checked)}.</p>` : ""}
