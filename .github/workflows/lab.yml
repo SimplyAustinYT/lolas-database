@@ -46,6 +46,8 @@ jobs:
           RA_API_KEY: ${{ secrets.RA_API_KEY }}
           MOBYGAMES_KEY: ${{ secrets.MOBYGAMES_KEY }}
           ITAD_KEY: ${{ secrets.ITAD_KEY }}
+          IGDB_CLIENT_ID: ${{ secrets.IGDB_CLIENT_ID }}
+          IGDB_CLIENT_SECRET: ${{ secrets.IGDB_CLIENT_SECRET }}
           SOURCES: ${{ inputs.sources }}
           LAB_SCALE: ${{ inputs.scale || '1' }}
         run: python lab/probe.py dl/lolas-db.jsonl.gz out $SOURCES
