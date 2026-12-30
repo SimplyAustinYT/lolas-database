@@ -1996,6 +1996,7 @@
           ${(d.cores || []).length ? `<p class="ph-line"><span>RetroArch cores</span>${d.cores.map(esc).join(", ")}</p>` : ""}
           ${!d.stores && !OFFICIAL_STORE[d.name] && !d.best && !others.length && !(d.cores || []).length ? `<p class="note">No store or emulator listed for this platform yet.</p>` : ""}
           ${d.emulators && d.emulators.length ? `<p class="note" style="margin:8px 0 0"><a href="#/emulators">All emulators and frontends →</a></p>` : ""}
+          ${/^Nintendo Switch/.test(d.name) ? `<p class="note" style="margin:8px 0 0">No emulators are listed for this machine. Nintendo is actively taking down Switch emulators and the pages that link to them, so LOLAS doesn't list or link any. The way to play its games is the console itself.</p>` : ""}
           ${(d.preserved || []).length ? `<div class="ph-pres"><h3 class="h3">Preservation projects</h3>${d.preserved.map(([nm, by, about, url]) => `<p class="ph-line"><span>${esc(nm)}</span><span>${esc(about)} By ${esc(by)}. <a href="${esc(url)}" target="_blank" rel="noopener noreferrer">About the project ↗</a></span></p>`).join("")}</div>` : ""}
         </section></div>`;
   }
