@@ -1,0 +1,16 @@
+name: Point the release tag at the current code
+# Run by hand: moves the db-latest tag (and so the release's source zip) to the newest commit on main.
+# The weekly database build does the same after each build.
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  retag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/db-latest" -f sha="$GITHUB_SHA" -F force=true -q .object.sha

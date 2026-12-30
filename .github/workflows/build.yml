@@ -214,7 +214,8 @@ jobs:
           for old in lolas-db.json.gz lolas-helper.jsonl.gz; do gh release delete-asset "$tag" "$old" -y 2>/dev/null || true; done
           gh release upload "$tag" $files --clobber
           # the release's tag follows the code this database was built from, so its source zip is today's code
-          git push -q -f origin "$GITHUB_SHA:refs/tags/$tag" || echo "::warning::could not move the $tag tag"
+          gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/$tag" -f sha="$GITHUB_SHA" -F force=true >/dev/null \
+            || echo "::warning::could not move the $tag tag"
           gh release edit "$tag" --notes "Built $(date -u +%F). Download lolas-db.jsonl.gz (the whole database, one file; see FORMAT.md). Reports: report.md, audit.md and the per-source reports. Sources and licences: CREDITS.md."
       - name: Flag a source that dropped (the database is already published; this opens the alert)
         if: ${{ steps.sources.outputs.dropped == '1' }}
