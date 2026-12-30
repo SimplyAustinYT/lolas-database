@@ -1,0 +1,536 @@
+{
+ "_about": "RetroArch cores that play each platform, from libretro's core info files (github.com/libretro/libretro-core-info): core names only. Experimental cores left out.",
+ "cores": {
+  "3do": [
+   "Opera"
+  ],
+  "3ds": [
+   "Azahar",
+   "Citra",
+   "Citra 2018",
+   "Trident"
+  ],
+  "amiga": [
+   "Amiberry",
+   "FS-UAE",
+   "PUAE",
+   "PUAE 2021",
+   "UAE4ARM"
+  ],
+  "amstradcpc": [
+   "Caprice32",
+   "CrocoDS",
+   "ep128emu"
+  ],
+  "apple2": [
+   "AppleWin",
+   "POM2"
+  ],
+  "arcade": [
+   "Brimir",
+   "CPS-1 / CPS-2",
+   "FinalBurn Neo",
+   "Flycast",
+   "Kronos",
+   "MAME",
+   "MAME 2000",
+   "MAME 2003",
+   "MAME 2003-Plus",
+   "MAME 2010",
+   "MAME 2015",
+   "MAME 2016",
+   "Neo-Geo",
+   "Odin",
+   "ParaLLEl DC",
+   "SAME CDi",
+   "Supermodel"
+  ],
+  "arcadia": [
+   "AmiArcadia"
+  ],
+  "arduboy": [
+   "Ardens",
+   "Arduous"
+  ],
+  "atari2600": [
+   "Stella",
+   "Stella 2014",
+   "Stella 2023",
+   "Tia"
+  ],
+  "atari5200": [
+   "a5200",
+   "Atari800"
+  ],
+  "atari7800": [
+   "ProSystem"
+  ],
+  "atari8bit": [
+   "Atari800"
+  ],
+  "atarijaguar": [
+   "Virtual Jaguar"
+  ],
+  "atarijaguarcd": [
+   "Virtual Jaguar"
+  ],
+  "atarilynx": [
+   "Beetle Lynx",
+   "Gearlynx",
+   "Handy",
+   "Holani"
+  ],
+  "atarist": [
+   "Hatari",
+   "Hatari 2014",
+   "hatariB"
+  ],
+  "bandai-playdia": [
+   "PlaydiaEmu"
+  ],
+  "bk": [
+   "M"
+  ],
+  "c64": [
+   "VICE x128",
+   "VICE x64, fast",
+   "VICE x64dtv",
+   "VICE x64sc, accurate",
+   "VICE xscpu64"
+  ],
+  "cassettevision": [
+   "PD777"
+  ],
+  "cd32": [
+   "Amiberry",
+   "FS-UAE",
+   "PUAE",
+   "PUAE 2021",
+   "UAE4ARM"
+  ],
+  "cdi": [
+   "CDi 2015",
+   "OpenCDI",
+   "SAME CDi",
+   "zcdi"
+  ],
+  "cdtv": [
+   "Amiberry",
+   "PUAE",
+   "PUAE 2021",
+   "UAE4ARM"
+  ],
+  "channelf": [
+   "FreeChaF"
+  ],
+  "coleco": [
+   "blueMSX",
+   "Gearcoleco",
+   "JollyCV"
+  ],
+  "dreamcast": [
+   "Flycast",
+   "ParaLLEl DC"
+  ],
+  "elektor-tv-games-computer": [
+   "AmiArcadia"
+  ],
+  "enterprise": [
+   "ep128emu"
+  ],
+  "fds": [
+   "FCEUmm",
+   "Mesen",
+   "MesenCE",
+   "Nestopia",
+   "RustyNES"
+  ],
+  "fmtowns": [
+   "Geartowns"
+  ],
+  "gameandwatch": [
+   "GW"
+  ],
+  "gamegear": [
+   "BlastEm",
+   "Gearsystem",
+   "Genesis Plus GX",
+   "PicoDrive",
+   "SMS Plus GX"
+  ],
+  "gb": [
+   "Boytacean",
+   "DoubleCherryGB",
+   "Gambatte",
+   "Gearboy",
+   "higan Accuracy",
+   "IroGB",
+   "Mesen-S",
+   "MesenCE",
+   "mGBA",
+   "nSide Balanced",
+   "ParaLLEl GX1",
+   "SameBoy",
+   "SkyEmu",
+   "SuperSnes9x",
+   "TGB Dual",
+   "VBA-M"
+  ],
+  "gba": [
+   "Beetle GBA",
+   "Boytacean",
+   "gpSP",
+   "MesenCE",
+   "mGBA",
+   "ParaLLEl GX1",
+   "SkyEmu",
+   "TempGBA",
+   "VBA Next",
+   "VBA-M"
+  ],
+  "gbc": [
+   "Boytacean",
+   "DoubleCherryGB",
+   "Gambatte",
+   "Gearboy",
+   "higan Accuracy",
+   "IroGB",
+   "Mesen-S",
+   "MesenCE",
+   "mGBA",
+   "nSide Balanced",
+   "ParaLLEl GX1",
+   "SameBoy",
+   "SuperSnes9x",
+   "TGB Dual",
+   "VBA-M"
+  ],
+  "gc": [
+   "Dolphin",
+   "Dolphin Launcher",
+   "Ishiiruka",
+   "ParaLLEl GX1"
+  ],
+  "gce-vectrex": [
+   "vecx"
+  ],
+  "gx4000": [
+   "Caprice32"
+  ],
+  "intellivision": [
+   "FreeIntv",
+   "FreeIntvTSOverlay"
+  ],
+  "j2me": [
+   "FreeJ2ME",
+   "FreeJ2ME-Plus",
+   "SquirrelJME"
+  ],
+  "mastersystem": [
+   "BlastEm",
+   "Gearsystem",
+   "Genesis Plus GX",
+   "PicoDrive",
+   "SMS Plus GX"
+  ],
+  "mattel-hyperscan": [
+   "HyperScanEmu"
+  ],
+  "megadrive": [
+   "BlastEm",
+   "ClownMDEmu",
+   "Genesis Plus GX",
+   "PicoDrive"
+  ],
+  "msx": [
+   "blueMSX",
+   "fMSX"
+  ],
+  "n64": [
+   "Mupen64Plus-Next",
+   "n64emu",
+   "ParaLLEl N64"
+  ],
+  "nds": [
+   "DeSmuME",
+   "DeSmuME 2015",
+   "melonDS",
+   "melonDS DS",
+   "NooDS",
+   "SkyEmu"
+  ],
+  "neogeo": [
+   "Geolith"
+  ],
+  "neogeocd": [
+   "NeoCD"
+  ],
+  "nes": [
+   "FCEUmm",
+   "Mesen",
+   "MesenCE",
+   "Nestopia",
+   "QuickNES",
+   "RustyNES"
+  ],
+  "ngp": [
+   "Beetle NeoPop",
+   "RACE"
+  ],
+  "ngpc": [
+   "Beetle NeoPop",
+   "RACE"
+  ],
+  "nintendo-64dd": [
+   "ParaLLEl N64"
+  ],
+  "nuon": [
+   "Nuance"
+  ],
+  "pc": [
+   "DOSBox-core",
+   "DOSBox-Pure",
+   "DOSBox-SVN",
+   "DOSBox-SVN CE",
+   "DOSBox-X"
+  ],
+  "pc88": [
+   "QUASI88"
+  ],
+  "pc98": [
+   "Neko Project II",
+   "Neko Project II Kai"
+  ],
+  "pcengine": [
+   "Beetle PCE",
+   "Beetle PCE FAST",
+   "Beetle SuperGrafx",
+   "Geargrafx",
+   "MesenCE"
+  ],
+  "pcenginecd": [
+   "Beetle PCE",
+   "Beetle PCE FAST",
+   "Beetle SuperGrafx",
+   "Geargrafx",
+   "MesenCE"
+  ],
+  "pcfx": [
+   "Beetle PC-FX"
+  ],
+  "pet": [
+   "VICE xpet"
+  ],
+  "pico": [
+   "BlastEm",
+   "Genesis Plus GX",
+   "PicoDrive"
+  ],
+  "pico8": [
+   "Retro8"
+  ],
+  "plus4": [
+   "VICE xplus4"
+  ],
+  "pokemini": [
+   "PokeMini"
+  ],
+  "ps2": [
+   "ARMSX2",
+   "LRPS2",
+   "PCEE2"
+  ],
+  "ps3": [
+   "ParaLLEl PS3",
+   "RPCS3"
+  ],
+  "psp": [
+   "ParaLLEl PSP",
+   "PPSSPP"
+  ],
+  "psvita": [
+   "Vita3K"
+  ],
+  "psx": [
+   "Beetle PSX",
+   "DuckStation",
+   "PCSX ReARMed",
+   "Riverhorse",
+   "SwanStation"
+  ],
+  "satellaview": [
+   "bsnes",
+   "bsnes 2014 Accuracy",
+   "bsnes 2014 Balanced",
+   "bsnes 2014 Performance",
+   "bsnes-hd beta",
+   "bsnes-jg",
+   "bsnes-mercury Accuracy",
+   "bsnes-mercury Balanced",
+   "bsnes-mercury Performance",
+   "ChimeraSNES",
+   "Mesen-S",
+   "MesenCE",
+   "Snes9x",
+   "Snes9x 2002",
+   "Snes9x 2005",
+   "Snes9x 2005 Plus",
+   "Snes9x 2010",
+   "SuperSnes9x"
+  ],
+  "saturn": [
+   "Beetle Saturn",
+   "Beetle Saturn Super",
+   "Brimir",
+   "Kronos",
+   "YabaSanshiro",
+   "Yabause"
+  ],
+  "scummvm": [
+   "ScummVM"
+  ],
+  "scv": [
+   "EmuSCV"
+  ],
+  "sega-sg-1000": [
+   "BlastEm",
+   "blueMSX",
+   "Gearsystem",
+   "Genesis Plus GX"
+  ],
+  "sega32x": [
+   "BlastEm",
+   "PicoDrive"
+  ],
+  "segacd": [
+   "BlastEm",
+   "ClownMDEmu",
+   "Genesis Plus GX",
+   "PicoDrive"
+  ],
+  "sharp-x1": [
+   "X Millennium"
+  ],
+  "snes": [
+   "Beetle bsnes",
+   "Beetle Supafaust",
+   "bsnes",
+   "bsnes 2014 Accuracy",
+   "bsnes 2014 Balanced",
+   "bsnes 2014 Performance",
+   "bsnes-hd beta",
+   "bsnes-jg",
+   "bsnes-mercury Accuracy",
+   "bsnes-mercury Balanced",
+   "bsnes-mercury Performance",
+   "ChimeraSNES",
+   "higan Accuracy",
+   "Mesen-S",
+   "MesenCE",
+   "nSide Balanced",
+   "Snes9x",
+   "Snes9x 2002",
+   "Snes9x 2005",
+   "Snes9x 2005 Plus",
+   "Snes9x 2010",
+   "SuperSnes9x"
+  ],
+  "sony-pocketstation": [
+   "Pokket"
+  ],
+  "spectravideo": [
+   "blueMSX"
+  ],
+  "supergrafx": [
+   "Beetle PCE",
+   "Beetle SuperGrafx",
+   "Geargrafx",
+   "MesenCE"
+  ],
+  "supervision": [
+   "Potator"
+  ],
+  "supracan": [
+   "Funacan",
+   "V-Bear"
+  ],
+  "thomson-mo5": [
+   "Theodore"
+  ],
+  "thomson-to7": [
+   "Theodore"
+  ],
+  "uzebox": [
+   "Uzem"
+  ],
+  "vc4000": [
+   "AmiArcadia"
+  ],
+  "vic20": [
+   "VICE xvic"
+  ],
+  "videopac": [
+   "O2EM"
+  ],
+  "videopacplus": [
+   "O2EM"
+  ],
+  "virtualboy": [
+   "Beetle VB"
+  ],
+  "wasm4": [
+   "WASM-4"
+  ],
+  "wii": [
+   "Dolphin",
+   "Dolphin Launcher",
+   "Ishiiruka",
+   "ParaLLEl GX1"
+  ],
+  "wiiu": [
+   "Cemu",
+   "ParaLLEl GX2"
+  ],
+  "wonderswan": [
+   "Beetle Wonderswan",
+   "MesenCE"
+  ],
+  "wonderswancolor": [
+   "Beetle Wonderswan",
+   "MesenCE"
+  ],
+  "x68000": [
+   "PX68k"
+  ],
+  "xbox": [
+   "hakuX-lr",
+   "xemu"
+  ],
+  "xbox360": [
+   "ParaLLEl Xbox360",
+   "Xenia Edge"
+  ],
+  "zmachine": [
+   "MojoZork"
+  ],
+  "zx81": [
+   "EightyOne"
+  ],
+  "zxspectrum": [
+   "ep128emu",
+   "Fuse"
+  ],
+  "thomson-to": [
+   "Theodore"
+  ],
+  "thomson-mo6": [
+   "Theodore"
+  ],
+  "thomson": [
+   "Theodore"
+  ],
+  "thomson-mo": [
+   "Theodore"
+  ]
+ }
+}

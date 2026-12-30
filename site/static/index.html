@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://shared.akamai.steamstatic.com https://i.ytimg.com https://images.igdb.com https://media.retroachievements.org; connect-src 'self' https://en.wikipedia.org https://www.wikidata.org; frame-src https://www.youtube-nocookie.com; media-src https://video.akamai.steamstatic.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>LOLAS Game Sniffer</title>
+<meta name="description" content="The open LOLAS game database: names, platforms, critic scores, ROM checksums, Steam player counts, prices and subscriptions for every game, for any frontend, emulator or tool.">
+<meta property="og:type" content="website"><meta property="og:site_name" content="LOLAS Game Sniffer">
+<meta property="og:title" content="LOLAS Game Sniffer: every game, every platform, one open database">
+<meta property="og:description" content="Names, platforms, scores, ROM checksums, player counts and prices, built every week from public sources.">
+<meta property="og:image" content="https://simplyaustin.club/lolas-database/logo.svg">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"LOLAS Game Sniffer","url":"https://simplyaustin.club/lolas-database/","description":"The open LOLAS game database for every frontend, emulator and tool."}</script>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@400;500;700;900&amp;display=swap">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap top-row">
+    <a class="brand" href="#/" aria-label="LOLAS Game Sniffer home">
+      <img src="logo.svg" alt="" width="34" height="34">
+      <span class="brand-mark"><span class="brand-name">LOLAS</span><span class="brand-tag">GAME SNIFFER</span></span><span class="brand-sub">database</span>
+    </a>
+    <nav class="nav" aria-label="Main">
+      <a href="#/" data-nav="home">HOME</a>
+      <div class="nav-group"><button type="button" class="nav-head" data-nav="browse" aria-haspopup="true" aria-expanded="false">GAMES</button>
+        <div class="nav-menu"><a href="#/browse">Browse every game</a><a href="#/upcoming">Coming soon</a><a href="#/ports">Fan-made PC ports</a><a href="#/">Steam charts and deals</a><a href="#/lookup" data-nav="lookup">Identify a ROM</a></div></div>
+      <a href="#/platforms" data-nav="platforms">PLATFORMS</a>
+      <a href="#/subscriptions" data-nav="subs">SUBSCRIPTIONS</a>
+      <div class="nav-group"><button type="button" class="nav-head" data-nav="tools" aria-haspopup="true" aria-expanded="false">EMULATORS</button>
+        <div class="nav-menu"><a href="#/emulators">Emulators</a><a href="#/emulators/frontends">Frontends</a><a href="#/emulators/collection">Collection tools</a></div></div>
+      <div class="nav-group"><button type="button" class="nav-head" data-nav="about" aria-haspopup="true" aria-expanded="false">ABOUT</button>
+        <div class="nav-menu"><a href="#/about">About the data</a><a href="#/about#use-the-data">Use the data in your frontend</a><a href="#/about#progress">Collection progress</a></div></div>
+    </nav>
+    <form class="search" role="search" id="search-form">
+      <label for="q" class="sr">Search games, or identify a ROM by checksum or disc serial</label>
+      <input id="q" type="search" autocomplete="off" placeholder="Search games or paste a checksum" aria-controls="suggest" aria-autocomplete="list">
+      <button type="submit" aria-label="Search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg></button>
+      <div class="suggest" id="suggest" role="listbox" hidden></div>
+    </form>
+  </div>
+</header>
+<main id="app" class="wrap" tabindex="-1"><p class="loading">Sniffing…</p></main>
+<footer class="foot">
+  <div class="wrap">
+    <p>LOLAS Game Sniffer · the LOLAS database, open data under GPL-3.0 · <span id="built"></span></p>
+    <p>Player numbers and their history are collected by LOLAS: viewing them here is free, but copying, scraping or republishing them in bulk is not allowed.</p>
+    <p>Game data from Wikidata, Wikipedia, Steam, OpenCritic and IGDB (Powered by IGDB). Pictures load straight from Steam and IGDB and are never copied; they belong to their publishers. Scores belong to their sources.</p>
+  </div>
+</footer>
+<script src="app.js"></script>
+</body>
+</html>

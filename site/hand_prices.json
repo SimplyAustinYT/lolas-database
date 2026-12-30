@@ -1,0 +1,133 @@
+{
+  "_about": "Subscription prices typed in by hand from the service's own page, for services that don't allow their sites to be read automatically. Re-check each one and update 'checked' when you do; the site shows the date, and warns once a price is over 90 days old.",
+  "nso": {
+    "checked": "2026-12-28",
+    "source": "Nintendo's own pages",
+    "urls": {
+      "GB": "https://www.nintendo.com/en-gb/Nintendo-Switch-Online/Membership-options/Membership-options-1374627.html",
+      "US": "https://www.nintendo.com/us/switch/online/"
+    },
+    "tiers": {
+      "online": {
+        "prices": {
+          "GB": {
+            "1": 3.49,
+            "3": 6.99,
+            "12": 17.99
+          },
+          "US": {
+            "12": 19.99
+          }
+        },
+        "family": {
+          "GB": 31.49,
+          "US": 34.99
+        }
+      },
+      "expansion": {
+        "prices": {
+          "GB": {
+            "12": 34.99
+          },
+          "US": {
+            "12": 49.99
+          }
+        },
+        "family": {
+          "GB": 59.99,
+          "US": 79.99
+        }
+      }
+    }
+  },
+  "gfn": {
+    "checked": "2026-12-28",
+    "source": "NVIDIA's own membership page (UK prices only)",
+    "urls": {
+      "GB": "https://www.nvidia.com/en-gb/geforce-now/memberships/"
+    },
+    "tiers": {
+      "performance": {
+        "prices": {
+          "GB": {
+            "1": 9.99,
+            "6": 49.99,
+            "12": 99.99
+          }
+        }
+      },
+      "ultimate": {
+        "prices": {
+          "GB": {
+            "1": 19.99,
+            "6": 99.99,
+            "12": 199.99
+          }
+        }
+      }
+    }
+  },
+  "meta": {
+    "checked": "2026-12-28",
+    "source": "Meta's own page (UK prices only)",
+    "urls": {
+      "GB": "https://www.meta.com/gb/meta-horizon-plus/"
+    },
+    "tiers": {
+      "plus": {
+        "prices": {
+          "GB": {
+            "1": 7.99,
+            "12": 59.99
+          }
+        }
+      }
+    }
+  },
+  "humble": {
+    "checked": "2026-12-28",
+    "source": "Humble's own page (UK price only)",
+    "urls": {
+      "GB": "https://www.humblebundle.com/membership"
+    },
+    "tiers": {
+      "choice": {
+        "prices": {
+          "GB": {
+            "1": 11.49
+          }
+        }
+      }
+    }
+  },
+  "netflix": {
+    "checked": "2026-12-28",
+    "source": "Netflix's own plans and pricing page (UK prices only)",
+    "urls": {
+      "GB": "https://help.netflix.com/en/node/24926"
+    },
+    "tiers": {
+      "ads": {
+        "prices": {
+          "GB": {
+            "1": 7.99
+          }
+        }
+      },
+      "standard": {
+        "prices": {
+          "GB": {
+            "1": 13.99
+          }
+        }
+      },
+      "premium": {
+        "prices": {
+          "GB": {
+            "1": 20.99
+          }
+        }
+      }
+    }
+  }
+}

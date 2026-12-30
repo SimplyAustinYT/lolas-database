@@ -1,0 +1,566 @@
+{
+ "_about": "Hardware facts for each platform (processor, memory, graphics, sound, display, media, most controllers), keyed by our platform ids. From the LaunchBox Games Database's platform entries, which take them from Wikipedia. Facts only.",
+ "source": [
+  [
+   "Wikipedia",
+   "https://en.wikipedia.org/"
+  ],
+  [
+   "LaunchBox Games Database",
+   "https://gamesdb.launchbox-app.com/"
+  ]
+ ],
+ "specs": {
+  "3do": {
+   "cpu": "32-bit RISC ARM60 @ 12.5 MHz",
+   "memory": "2 MB main RAM and 1 MB video RAM",
+   "graphics": "3DO \"CLIO\" @ 25 MHz, 3DO \"MADAM\" @ 25 MHz",
+   "sound": "16-bit Stereo, Dolby Surround",
+   "display": "320x240 and 640x480",
+   "media": "CD-ROM",
+   "controllers": "1 (up to 8 if daisy-chained)"
+  },
+  "3ds": {
+   "cpu": "ARM11MPcore @ 268 MHz, ARM946E-S @ 134 MHz",
+   "memory": "128 MB FCRAM, 6 MB VRAM",
+   "graphics": "DMP PICA200 @ 268 MHz",
+   "sound": "CEVA TeakLite @ 134 MHz",
+   "display": "Top 400x240 per eye, Bottom (touch) 320x240",
+   "media": "3DS & DS Game Cards, SD/SDHC, Digital",
+   "controllers": "1"
+  },
+  "amiga": {
+   "cpu": "Motorola 680x0 (68000-68060)",
+   "memory": "512kb",
+   "graphics": "OCS / ECS / AGA chipset",
+   "sound": "4-channel",
+   "display": "320 x 200 / 640 x 400 / NTSC or 320 x 256 / 640 x 512 PAL",
+   "media": "3.5\" disk",
+   "controllers": "2"
+  },
+  "amstradcpc": {
+   "cpu": "Zilog Z80A",
+   "memory": "64 or 128 KB, expandable to 576 KB",
+   "graphics": "CRTC Motorola 6845",
+   "sound": "AY-3-8912",
+   "display": "160x200, 320x200, 640x200",
+   "media": "Cassette tape, 3 inch Hitachi/Panasonic Floppy Disk"
+  },
+  "apple2": {
+   "cpu": "MOS Technology 6502",
+   "memory": "4 KB up to 64 KB",
+   "graphics": "NTSC Video Out",
+   "sound": "1-bit internal beeper speaker (upgradable with a Mockingbird or similar Apple II compatible sound card)",
+   "display": "Lo-res (40x48), Hi-res (280 x 192)",
+   "media": "Audio Cassette, 5.25\" Floppy",
+   "controllers": "1"
+  },
+  "archimedes": {
+   "cpu": "Type ARM2, Model VL2333-QC",
+   "memory": "4 MB",
+   "graphics": "VIDC1a",
+   "sound": "8 channel stereo",
+   "display": "Up to 1152x896",
+   "media": "Floppy disc, Hard disc 20 MB",
+   "controllers": "2"
+  },
+  "atari2600": {
+   "cpu": "8-bit MOS Technology 6507 @ 1.19 MHz",
+   "memory": "128 bytes",
+   "graphics": "Television Interface Adaptor (TIA)",
+   "sound": "Mono 2-Channel (handled by the TIA)",
+   "display": "160 x 192",
+   "media": "ROM Cartridge",
+   "controllers": "2"
+  },
+  "atari5200": {
+   "cpu": "8-bit MOS Technology 6502C @ 1.79 MHz",
+   "memory": "16 KB",
+   "graphics": "Atari Alphanumeric Television Interface Controller (ANTIC) and Atari Graphic Television Interface Adaptor (GTIA)",
+   "sound": "Atari Pot Keyboard Integrated Circuit (POKEY), 4 channels",
+   "display": "320x192",
+   "media": "ROM Cartridge",
+   "controllers": "2 or 4 (depending on model)"
+  },
+  "atari7800": {
+   "cpu": "8-bit Atari SALLY 6502 (\"6502C\") @ 1.79 MHz",
+   "memory": "4 KB",
+   "graphics": "MARIA custom graphics controller @ 7.16 MHz",
+   "sound": "Television Interface Adaptor (TIA), 2 channels",
+   "display": "320x192",
+   "media": "ROM Cartridge",
+   "controllers": "2"
+  },
+  "atari8bit": {
+   "cpu": "MOS Technology 6502B, @ 1.79 MHz (NTSC), @ 1.77 MHz (PAL)",
+   "memory": "8K base, 48K max",
+   "graphics": "384 pixels per TV line, 256 colors, 8x sprites, raster interrupts. Composite video output. TV video output.",
+   "sound": "4x oscillators with noise mixing, or 2x AM digital",
+   "display": "24 x 40 text. 320 x 192 monochrome. 160 x 96 with 128 colors.",
+   "media": "Cartridge, Diskette, Cassette",
+   "controllers": "4"
+  },
+  "atarijaguar": {
+   "cpu": "Motorola 68000 @ 13.29 MHz",
+   "memory": "2 MB DRAM",
+   "graphics": "Atari custom \"Tom\" chip @ 26.59 MHz, GPU 32-bit RISC, 4KB RAM",
+   "sound": "Atari custom \"Jerry\" chip @ 26.59 MHz, 16-bit stereo",
+   "display": "320x224p, 360x224p, 640x224p, 720x224p, 320x448i, 360x448i, 640x448i, 720x448i",
+   "media": "ROM cartridge",
+   "controllers": "2"
+  },
+  "atarijaguarcd": {
+   "cpu": "\"Tom\" (26.6 MHz), \"Jerry\" (26.6 MHz) and a Motorola 68000 (13.3 MHz)",
+   "memory": "2 MB of fast page mode DRAM",
+   "graphics": "Rendering Speed 850 pixels/second",
+   "sound": "CD-quality sound (16-bit stereo)",
+   "display": "800 x 576 (max)",
+   "media": "Custom CD-ROM (2x speed)",
+   "controllers": "2"
+  },
+  "atarist": {
+   "cpu": "Motorola 68000",
+   "memory": "512 KB or 1 MB",
+   "graphics": "Custom",
+   "sound": "YM2149F PSG",
+   "display": "320x200, 640x200, 640x400",
+   "media": "Cartridge, Floppy disc",
+   "controllers": "1"
+  },
+  "bbcmicro": {
+   "cpu": "MOS Technology 6502A/6512A",
+   "memory": "16 KB, 32 KB, 64 KB, 128 KB",
+   "graphics": "Motorola 6845 and Mullard SAA5050 Teletext",
+   "sound": "Texas Instruments SN76489, 4 channels, mono",
+   "display": "8 modes: 5 graphics, 2 text only and 1 Teletext",
+   "media": "Cassette tape, Floppy disc, Winchester HD",
+   "controllers": "2"
+  },
+  "c64": {
+   "cpu": "MOS Technology 6510",
+   "memory": "64 KB RAM and 20 KB ROM",
+   "graphics": "MOS Technology VIC-ll",
+   "sound": "MOS Technology 6581/8580 SID",
+   "display": "320x200",
+   "media": "Cartridge, Tape, Floppy optional",
+   "controllers": "2"
+  },
+  "cd32": {
+   "cpu": "Motorola 68EC020, 14.32 MHz(NTSC), 14.16MHz(PAL)",
+   "memory": "2 MB Amiga Chip RAM",
+   "graphics": "24-bit colour palette",
+   "sound": "4 x 8-bit PCM Channels",
+   "display": "320 x 200 (NTSC), 320 x 256 (PAL)",
+   "media": "CD-ROM",
+   "controllers": "2"
+  },
+  "cdi": {
+   "cpu": "Philips SCC68070",
+   "memory": "1 MB main RAM",
+   "graphics": "SCC66470, later MCD 212",
+   "sound": "MCD 221 16-bit stereo",
+   "display": "384x280 (min), 768x560 (max)",
+   "media": "CD-ROM",
+   "controllers": "2"
+  },
+  "cdtv": {
+   "cpu": "Motorola 68000, 7.16 MHz",
+   "memory": "1 MB Amiga Chip RAM",
+   "graphics": "12-bit Color Palette",
+   "sound": "4 x 8-bit PCM Channels",
+   "display": "320 x 200, 320 x 256",
+   "media": "CD-ROM, Floppy",
+   "controllers": "1"
+  },
+  "channelf": {
+   "cpu": "Fairchild F8 (2-chip cpu)",
+   "memory": "64 bytes main RAM, 2 KB video RAM",
+   "sound": "120, 500, 1000 Hz beeps modulatable",
+   "display": "128x64",
+   "media": "ROM cartridge",
+   "controllers": "2"
+  },
+  "coleco": {
+   "cpu": "8-bit NEC uPD780C @ 3.58 MHz",
+   "memory": "1 KB main RAM, 16 KB Video RAM",
+   "graphics": "TI TMS9918A @ 10.74 MHz",
+   "sound": "TI SN76489A, 3 tone and 1 noise channels",
+   "display": "256x192",
+   "media": "Cartridge",
+   "controllers": "2"
+  },
+  "dreamcast": {
+   "cpu": "Hitachi SH-4 @ 200 MHz",
+   "memory": "16 MB main RAM, 8 MB video RAM",
+   "graphics": "PowerVR2 CLX2 @ 100 MHz",
+   "sound": "ARM7DI (Yamaha AICA) @ 45 MHz",
+   "display": "Up to 640x480",
+   "media": "1.2 GB GD-ROM",
+   "controllers": "4"
+  },
+  "fds": {
+   "cpu": "Famicom CPU",
+   "memory": "32 KB RAM, 8 KB VRAM",
+   "graphics": "Famicom GPU",
+   "sound": "PSG 5 channel mono",
+   "display": "256x240",
+   "media": "Mitsumi Quick Disk",
+   "controllers": "2"
+  },
+  "fmtowns": {
+   "cpu": "AMD 386SX, 16 MHz",
+   "memory": "2 MB RAM, 640 KB VRAM",
+   "graphics": "Fujitsu Custom Graphics Chip",
+   "sound": "Yamaha YM2612, Ricoh RF5c68",
+   "display": "256 x 240 - 720 x 480",
+   "media": "CD-ROM, 3.5\" Floppy",
+   "controllers": "2"
+  },
+  "gamegear": {
+   "cpu": "Zilog Z80 @ 3.58 MHz",
+   "memory": "8 KB RAM, 16 KB video RAM",
+   "graphics": "Yamaha YM2602 @ 10.74 MHz",
+   "sound": "TI SN76489",
+   "display": "160x144",
+   "media": "Cartridge",
+   "controllers": "1"
+  },
+  "gb": {
+   "cpu": "Sharp LR35902 @ 4.19 MHz",
+   "memory": "8 KB SRAM and 8 KB video RAM",
+   "sound": "4 channel mono",
+   "display": "160x144",
+   "media": "Cartridge",
+   "controllers": "1"
+  },
+  "gba": {
+   "cpu": "ARM7TDMI @16.78 MHz and Sharp LR35902 @ 4.19 MHz",
+   "memory": "32 KB + 96 KB VRAM (CPU), 256 KB DRAM (ex CPU)",
+   "graphics": "Custom 2D core",
+   "sound": "Dual 8-bit DAC plus all Gameboy legacy channels",
+   "display": "240x160",
+   "media": "ROM cartridge",
+   "controllers": "1"
+  },
+  "gbc": {
+   "cpu": "Sharp LR35902 @ 8.38 MHz",
+   "memory": "32 KB plus 16 KB VRAM",
+   "sound": "4 channel mono",
+   "display": "160x144",
+   "media": "Cartridge",
+   "controllers": "1"
+  },
+  "gc": {
+   "cpu": "IBM PowerPC 750CXe \"Gekko\" @ 485 MHz",
+   "memory": "24 MB RAM, 3 MB VRAM, 16 MB Audio RAM",
+   "graphics": "ATI Rage 5 \"Flipper\" @ 162 MHz",
+   "sound": "Macronix DSP @ 81 MHz",
+   "display": "240p, 480i, 480p",
+   "media": "miniDVD-ROM",
+   "controllers": "4"
+  },
+  "gce-vectrex": {
+   "cpu": "Motorola 68A09 @ 1.5 MHz",
+   "memory": "1 KB RAM",
+   "graphics": "Vector Display",
+   "sound": "General Instrument AY-3-8912",
+   "display": "9\" Monitor",
+   "media": "ROM Cartridge",
+   "controllers": "2"
+  },
+  "gx4000": {
+   "cpu": "8/16-bit Zilog Z80A @ 4MHz",
+   "memory": "64 kb RAM, 16 kb VRAM, 32 kb ROM",
+   "graphics": "ASIC",
+   "sound": "AY-3-8912 chip, 3 channel stereo",
+   "display": "160x200 pixels with 16 colors, 320x200 pixels with 4 colors, or 640x200 pixels with 2 colors",
+   "media": "ROM Cartridge",
+   "controllers": "2"
+  },
+  "intellivision": {
+   "cpu": "16-bit GI CP1610 @ 894.886 KHz",
+   "memory": "944 Bytes main RAM, 512 Bytes video RAM",
+   "graphics": "GI AY-3-8900 @ 3.58 MHz",
+   "sound": "GI AY-3-8910, 4 channels (3 sound, 1 noise)",
+   "display": "159x96, (159x192 on TV with scanline doubling)",
+   "media": "Cartridge",
+   "controllers": "2"
+  },
+  "mastersystem": {
+   "cpu": "8-bit NEC uPD780C @ 3.58 MHz",
+   "memory": "8 KB RAM, 16 KB video RAM",
+   "graphics": "Yamaha YM2602 @ 10.74 MHz",
+   "sound": "TI SN76489 PSG 4 channels",
+   "display": "256x224 (NTSC) or 256x240 (PAL)",
+   "media": "ROM cartridge, Sega My Card",
+   "controllers": "2"
+  },
+  "megadrive": {
+   "cpu": "Motorola 68000, Zilog Z80 co-processor",
+   "memory": "64 KB main RAM and 64 KB video RAM",
+   "graphics": "Yahama YM7101 VDP",
+   "sound": "Yamaha YM2612, Texas Instruments SN76489A",
+   "display": "256x224, 256x448, 320x224, 320x448",
+   "media": "ROM cartridge",
+   "controllers": "8"
+  },
+  "msx": {
+   "cpu": "Zilog Z80A",
+   "memory": "64 KB minimum, 128 KB common, 512 KB some",
+   "graphics": "Yamaha V9958",
+   "sound": "Yamaha YM2149",
+   "display": "256×212",
+   "media": "Cassette tape, Cartridge, Floppy disk"
+  },
+  "n64": {
+   "cpu": "64-bit NEC VR4300",
+   "memory": "4 MB RDRAM expandable to 8 MB",
+   "graphics": "64-bit SGI RCP",
+   "sound": "64-bit SGI RCP",
+   "display": "Up to 480i (576i PAL region), also widescreen",
+   "media": "ROM Cartridge, Magnetic disc R/W (with 64DD)",
+   "controllers": "4"
+  },
+  "nds": {
+   "cpu": "ARM946E-S @ 67 MHz, ARM7TDMI @ 33 MHz",
+   "memory": "4 MB RAM, 656 KB VRAM",
+   "graphics": "ARM946E-S",
+   "sound": "ARM7TDMI",
+   "display": "256x192 (native) and 240x160 (GBA mode)",
+   "media": "DS game card, GBA cartridge",
+   "controllers": "8"
+  },
+  "neogeo": {
+   "cpu": "Motorola 68000 @ 12 MHz, Zilog Z80 @ 4 MHz",
+   "memory": "64 KB main + 2 KB sound and 68 KB video RAM",
+   "graphics": "SNK chipset (LSPC2-A2, PRO-B0, PRO-A0)",
+   "sound": "Yamaha YM2610 15 sound channels",
+   "display": "320x224",
+   "media": "Cartridge",
+   "controllers": "2"
+  },
+  "neogeocd": {
+   "cpu": "Motorola 68000 @ 12 MHz, Zilog Z80 @ 4 MHz",
+   "memory": "2 MB RAM, 4,5 MB VRAM",
+   "graphics": "SNK NEO-GRC @ 6 MHz",
+   "sound": "Yamaha YM2610 15 sound channels",
+   "display": "304 x 224",
+   "media": "CD-ROM",
+   "controllers": "2"
+  },
+  "nes": {
+   "cpu": "8-bit Ricoh 2A03 @ 1.79 MHz (NTSC) or 8-bit Ricoh 2A07 @ 1.66 MHz (PAL)",
+   "memory": "2 KB RAM, 2 KB video RAM",
+   "graphics": "Ricoh 2C02 @ 5.4 MHz (NTSC) or RP2C07 (PAL) PPU",
+   "sound": "PSG 5 channel mono",
+   "display": "NTSC: 256x224p / PAL: 256x240p",
+   "media": "Cartridge",
+   "controllers": "2"
+  },
+  "pcengine": {
+   "cpu": "8-bit Hudson HuC6280 @ 7.16 MHz",
+   "memory": "8 KB RAM, 64 KB video RAM",
+   "graphics": "16-bit Hudson HuC6260 @ 10 MHz, 16-bit Hudson HuC6270 @ 10 MHz",
+   "sound": "6 PSG audio channels",
+   "display": "256x224p, 352x224p, 512x224p, 256x240p, 352x240p, 512x240p, 256x448i, 352x448i, 512x448i, 256x480i, 352x480i, 512x480i",
+   "media": "HuCards (aka Turbo Chips)",
+   "controllers": "1 (up to 5 with TurboTap)"
+  },
+  "pcenginecd": {
+   "cpu": "Uses the TurboGrafx-16 CPU",
+   "memory": "64 KB (system), 64 KB (sound), plus TurboGrafx-16 Video RAM",
+   "graphics": "Uses the TurboGrafx-16 GPU",
+   "sound": "Oki MSM5205 @ 1.53 MHz",
+   "display": "256x224p, 352x224p, 512x224p, 256x240p, 352x240p, 512x240p, 256x448i, 352x448i, 512x448i, 256x480i, 352x480i, 512x480i",
+   "media": "CD-ROM",
+   "controllers": "5"
+  },
+  "pcfx": {
+   "cpu": "32-Bit NEC V810",
+   "memory": "2 MB main RAM, 1 MB shared RAM, 32 KB back-up RAM",
+   "graphics": "Digitized Y'UV",
+   "sound": "16-Bit Stereo CD-DA",
+   "display": "256x240p, 341x240p, 256x480i, 341x480i",
+   "media": "CD-ROM",
+   "controllers": "2"
+  },
+  "ps2": {
+   "cpu": "MIPS IV 5900 \"Emotion Engine\" @ 295 MHz",
+   "memory": "32 MG RDRAM and 4 MB video DRAM",
+   "graphics": "Sony \"Graphics Synthesizer\" @ 147 MHz",
+   "sound": "Dolby Digital 5.1 SS, Dolby Pro Logic, DTS",
+   "display": "256x224 up to 1280x1024",
+   "media": "CD-ROM, DVD-ROM",
+   "controllers": "2 (up to 8 with 2 Multitaps)"
+  },
+  "ps3": {
+   "cpu": "IBM PowerPC \"Cell/BE\" @ 3.2 GHz",
+   "memory": "256 MB system and 256 MB video",
+   "graphics": "Nvidia G70 \"RSX\" @ 550 MHz",
+   "sound": "Analog stereo TOSLINK LPCM 2ch 44.1 kHz, 48 kHz, 88 kHz, 176.4 kHz, Dolby Digital 5.1, DTS 5.1 AAC",
+   "display": "480p, 720p, 1080i, 1080p",
+   "media": "Blu-Ray",
+   "controllers": "7"
+  },
+  "ps4": {
+   "cpu": "AMD Jaguar APU @ 1.6 GHz (PS4) / AMD Jaguar APU @ 2.13 GHz (PS4 Pro)",
+   "memory": "8 GB GDDR5 (unified), 256 MB DDR3 RAM (for background tasks)",
+   "graphics": "AMD GCN 1 \"Liverpool\" @ 800 MHz (PS4) / AMD GCN 4 \"Neo\" @ 911 MHz (PS4 Pro)",
+   "sound": "AMD TrueAudio",
+   "display": "HDMI up to 4K",
+   "media": "Blu-Ray",
+   "controllers": "4"
+  },
+  "ps5": {
+   "cpu": "AMD Zen 2 APU @ 3.5 GHz",
+   "memory": "16 GB GDDR6 SDRAM + 512 MB DDR4 RAM (for background tasks)",
+   "graphics": "AMD RDNA 2 \"Oberon\" @ 2.23 GHz",
+   "sound": "Custom Tempest Engine 3D Audio, Dolby Atmos & DTS:X (Blu-ray video & UHD Blu-ray video), 7.1 surround sound",
+   "display": "Video output formats: HDMI: 720p, 1080i, 1080p, 4K UHD, 8K UHD",
+   "media": "Ultra HD Blu-ray, Blu-ray, DVD, Digital distribution",
+   "controllers": "4"
+  },
+  "psp": {
+   "cpu": "MIPS32 4K \"Allegrex\" @ 333 MHz",
+   "memory": "32 MB RAM (PSP-1000), 64 MB RAM (PSP-2000), 2 MB VRAM",
+   "graphics": "MIPS32 4K \"Allegrex\" @ 133 MHz",
+   "sound": "Embedded VME sound core",
+   "display": "480x272",
+   "media": "UMD disc",
+   "controllers": "1"
+  },
+  "psx": {
+   "cpu": "LSI MIPS I R3000A @ 33.86 MHz",
+   "memory": "2 MB RAM, 1 MB video RAM",
+   "graphics": "32-bit Sony GPU @ 53 MHz",
+   "sound": "16-bit Sony SPU, 24 channel ADPCM",
+   "display": "256x224 to 640x480",
+   "media": "CD-ROM",
+   "controllers": "8"
+  },
+  "saturn": {
+   "cpu": "2x Hitachi SH-2 @ 28.64 MHz",
+   "memory": "2 MB RAM, 1,5 MB VRAM",
+   "graphics": "Hitachi VDP1 @ 28.64 MHz, Yamaha VDP2 @ 28.64 MHz",
+   "sound": "Yamaha FH1 DSP, Motorola 68EC000 SPU, Yamaha YM292 (SCSP)",
+   "display": "320x224, 640x224, 720x576",
+   "media": "CD-ROM",
+   "controllers": "12"
+  },
+  "sega-sg-1000": {
+   "cpu": "NEC 780C",
+   "memory": "2 KB RAM, 16 KB video RAM",
+   "graphics": "Texas Instruments TMS9928A VDC",
+   "sound": "Texas Instruments SN76489, 4 channel mono",
+   "display": "256x192",
+   "media": "Cartridge",
+   "controllers": "2"
+  },
+  "sega32x": {
+   "cpu": "Two Hitachi SH2 32-bit RISC processors with a clock speed of 23 MHz",
+   "memory": "256 Kilobytes of random-access memory (RAM)",
+   "graphics": "32,768 colors and rendering 50,000 polygons per second",
+   "sound": "Pulse-width modulation sound source",
+   "display": "Input/output is supplied to a television set via a provided A/V cable that supplies composite video and stereo audio, or through an RF modulator",
+   "media": "Cartridges",
+   "controllers": "2"
+  },
+  "segacd": {
+   "cpu": "MC68000 @ 12.5 MHz",
+   "memory": "856 KB",
+   "graphics": "Sega 315-5548",
+   "sound": "Ricoh RF5C164",
+   "display": "320 x 224",
+   "media": "CD-ROM, CD+G",
+   "controllers": "2"
+  },
+  "snes": {
+   "cpu": "Ricoh 5A22",
+   "memory": "Main 128 KB DRAM, Video 64 KB SRAM",
+   "graphics": "16 bit PPU",
+   "sound": "Sony SPC700 and Sony DSP",
+   "display": "512x478 max",
+   "media": "ROM cartridge",
+   "controllers": "2"
+  },
+  "supergrafx": {
+   "cpu": "8-bit Hudson HuC6280 @ 7.16 MHz",
+   "memory": "8 KB RAM, 64 KB video RAM",
+   "graphics": "16-bit Hudson HuC6260 @ 10 MHz, 16-bit Hudson HuC6270 @ 10 MHz",
+   "sound": "6 PSG audio channels",
+   "display": "256x224p, 352x224p, 512x224p, 256x240p, 352x240p, 512x240p, 256x448i, 352x448i, 512x448i, 256x480i, 352x480i, 512x480i",
+   "media": "HuCards (aka Turbo Chips)",
+   "controllers": "1 (up to 5 with TurboTap)"
+  },
+  "switch": {
+   "cpu": "Nvidia Tegra X1 T210 SoC: ARM Cortex-A57 + ARM Cortex-A53 (Unused) @ 1.02 GHz",
+   "memory": "4 GB LPDDR4",
+   "graphics": "Nvidia Tegra X1 T210 SoC: Maxwell GM20B @ 307.2 - 384 MHz while undocked, 307.2 - 768 MHz while docked",
+   "sound": "Linear PCM 5.1ch (via HDMI), Stereo speakers, Headphone jack",
+   "display": "6.2-inch, 1280 × 720 LCD @ 237 ppi Up to 1080p via HDMI while docked",
+   "media": "Nintendo Game Card",
+   "controllers": "8"
+  },
+  "virtualboy": {
+   "cpu": "NEC V810 32-bit RISC",
+   "memory": "1 MB DRAM and 512 KB P-SRAM",
+   "graphics": "Reflection Technologies Inc Scanning LED array",
+   "sound": "Digital stereo",
+   "display": "384x224",
+   "media": "Cartridge",
+   "controllers": "1"
+  },
+  "wii": {
+   "cpu": "IBM PowerPC 750CL \"Broadway\" @ 729 MHz",
+   "memory": "64 MB RAM, 24 MB VRAM",
+   "graphics": "ATI R500 \"Hollywood\" @ 243 MHz",
+   "sound": "Macronix DSP @ 81 MHz + Controllers with built-in speakers",
+   "display": "480i, 480p",
+   "media": "DVD-ROM, Download",
+   "controllers": "4"
+  },
+  "wiiu": {
+   "cpu": "IBM PowerPC 750CL \"Espresso\" @ 1.24 GHz",
+   "memory": "2 GB DDR3",
+   "graphics": "AMD TeraScale 2 \"Latte\" @ 550 MHz",
+   "sound": "5.1 Linear PCM, Analog stereo",
+   "display": "480p, 720p, 1080i, 1080p",
+   "media": "Wii U Optical Disc (25 GB), Wii Optical Disc (4.7 GB/8.54 GB)",
+   "controllers": "8"
+  },
+  "x68000": {
+   "cpu": "Motorola 68000 (10MHz) - XVI 16MHz – X68030 25MHz",
+   "memory": "1 MB (up to 12 MB)",
+   "graphics": "Hardware scrolling, priority control, super-impose",
+   "sound": "Yamaha 2151",
+   "display": "256 x 240 / 256 x 256 / 512 x 240 / 512 x 256 / 512 x 512 / 640 x 480 / 768 x 512 / 1024 x 1024",
+   "media": "Floppy disk"
+  },
+  "xbox": {
+   "cpu": "Intel Pentium III KC @ 733 MHz",
+   "memory": "64 MB DDR SDRAM",
+   "graphics": "Nvidia NV2A \"XGPU\" @ 233 MHz",
+   "sound": "Nvidia SoundStorm \"MCPX\"",
+   "display": "NTSC: 480i, 480p, 720p, 1080i / PAL: 576i, 576p, 720p, 1080i",
+   "media": "DVD-ROM",
+   "controllers": "4"
+  },
+  "xbox360": {
+   "cpu": "IBM PowerPC \"Xenon\" @ 3.2 GHz",
+   "memory": "512 MB RAM, 10 MB VRAM",
+   "graphics": "ATI R520 \"Xenos\" @ 500 MHz",
+   "sound": "Over 256 audio channels and 320 independent decompression channels using 32-bit processing for audio, with support for 48 kHz 16-bit sound.",
+   "display": "NTSC: 480i, 480p, 720p, 1080i, 1080p / PAL: 576i, 576p, 720p, 1080i, 1080p",
+   "media": "Dual-Layer DVD-ROM",
+   "controllers": "4"
+  },
+  "zxspectrum": {
+   "cpu": "Zilog Z80A (or a NEC D780C-1 clone)",
+   "memory": "16, 48, or 128 KB",
+   "sound": "1-channel beeper speaker (16 and 32K models) 3-channel AY-3-8912 (128K Model)",
+   "display": "256x192 graphics and 32x24 text",
+   "media": "Cassette tape (some latter models had external floppy support)",
+   "controllers": "1"
+  }
+ }
+}

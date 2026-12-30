@@ -1,0 +1,24 @@
+name: Wikidata coverage test
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  coverage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - name: Load the private engine
+        env:
+          HISTORY_TOKEN: ${{ secrets.HISTORY_TOKEN }}
+        run: bash players/engine.sh
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.12" }
+      - run: python coverage/wikidata_coverage.py
+      - run: cat coverage/report.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v5
+        with:
+          name: coverage
+          path: |
+            coverage/report.md
+            coverage/matches.json

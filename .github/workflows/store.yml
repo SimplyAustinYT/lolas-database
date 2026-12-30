@@ -1,0 +1,59 @@
+name: Steam store pass
+# Reads Steam store facts (picture, review summary, Metacritic on Steam, developer, year) for every tracked game,
+# as fast as Steam's limit allows (about 200 store pages every 5 minutes), in back-to-back 25-minute stints that
+# each save. Runs about five and a half hours, then starts a fresh copy of itself, so it never stops. When Steam
+# asks it to slow down it waits and carries on. To stop it: Actions > Steam store pass > "..." > Disable workflow.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: write
+concurrency:
+  group: steam-store-pass
+  cancel-in-progress: false
+jobs:
+  store:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v5
+      - name: Load the private engine
+        env:
+          HISTORY_TOKEN: ${{ secrets.HISTORY_TOKEN }}
+        run: bash players/engine.sh
+      - name: Connect the private player history
+        env:
+          HISTORY_TOKEN: ${{ secrets.HISTORY_TOKEN }}
+        run: bash players/connect_history.sh
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.12" }
+      - run: python -m pip install -q pytest && python -m pytest -q --tb=line -p no:cacheprovider tests/test_steam_store.py
+      - name: Store stints for about five and a half hours
+        run: |
+          end=$(( $(date +%s) + 330 * 60 ))
+          while [ $(( $(date +%s) + 1600 )) -lt $end ]; do
+            bash players/store_stint.sh || echo "::warning::a store stint did not save"
+            # new code on main: hand over now so fixes go live straight away
+            head=$(git ls-remote origin refs/heads/main | cut -f1)
+            if [ -n "$head" ] && [ "$head" != "$GITHUB_SHA" ]; then echo "main has new code; restarting on it"; break; fi
+            # new private engine code: hand over too
+            eng=$(git ls-remote history refs/heads/engine 2>/dev/null | cut -f1)
+            if [ -n "$eng" ] && [ -n "${ENGINE_SHA_FULL:-}" ] && [ "$eng" != "$ENGINE_SHA_FULL" ]; then echo "the engine has new code; restarting on it"; break; fi
+          done
+      - name: Start the next store pass
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # the chain must never break: try the hand-over several times, then make sure the other chain
+          # (player keeper / Steam store pass) is alive too, so each one restarts the other if it ever stops
+          # a run that failed straight away (no engine, no network) waits before starting the next one, so a fault
+          # can never turn into a storm of runs: at least 10 minutes between starts
+          began=$(gh run view "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY" --json createdAt -q .createdAt 2>/dev/null || true)
+          if [ -n "$began" ]; then took=$(( $(date +%s) - $(date -d "$began" +%s) )); [ $took -lt 600 ] && { echo "this run lasted only $took s: waiting before the next"; sleep $(( 600 - took )); }; fi
+          for i in 1 2 3 4 5 6; do
+            gh workflow run store.yml --ref main -R "$GITHUB_REPOSITORY" && break
+            echo "::warning::could not start the next store pass (try $i)"; sleep $(( i * 20 ))
+          done
+          running=$(gh run list -R "$GITHUB_REPOSITORY" --workflow keeper.yml -L 5 --json status -q '.[]|select(.status!="completed")|.status' || echo "?")
+          if [ -z "$running" ]; then echo "keeper.yml is not running: starting it"; gh workflow run keeper.yml --ref main -R "$GITHUB_REPOSITORY" || true; fi

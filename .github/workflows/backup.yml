@@ -1,0 +1,110 @@
+name: Off-GitHub backup
+# Daily: the private history, locked with the public key in backup/recipient.txt, copied to the private repo's
+# releases and to Cloudflare R2. See backup/README.md. Kept: every day for 14 days, and the first backup of each
+# month for 13 months (about 27 copies, well inside R2's free 10 GB). The keeper (players/due.sh) starts it too.
+on:
+  schedule:
+    - cron: "17 2 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: backup
+  cancel-in-progress: false
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - name: Connect the private history
+        timeout-minutes: 5
+        env:
+          HISTORY_TOKEN: ${{ secrets.HISTORY_TOKEN }}
+        run: bash players/connect_history.sh && git fetch -q history '+refs/heads/*:refs/remotes/history/*'
+      - name: Pack and lock
+        env:
+          GH_TOKEN: ${{ secrets.HISTORY_TOKEN }}
+        run: |
+          sudo apt-get install -y -qq age >/dev/null
+          mkdir -p pack/releases
+          # every branch, stored as ordinary branches, so "git clone lolas-history.bundle" restores it as it was
+          git init -q --bare hist.git
+          git -C hist.git fetch -q "$(git remote get-url history)" '+refs/heads/*:refs/heads/*'
+          git -C hist.git symbolic-ref HEAD refs/heads/data     # a plain clone opens the history branch
+          git -C hist.git bundle create "$PWD/pack/lolas-history.bundle" --all
+          git -C hist.git bundle verify -q "$PWD/pack/lolas-history.bundle"
+          git clone -q pack/lolas-history.bundle restore-check && test -n "$(git -C restore-check ls-tree -r --name-only HEAD | head -1)"
+          for tag in $(gh release list -R SimplyAustinYT/lolas-history -L 200 --json tagName -q '.[].tagName' | grep '^history-' || true); do
+            gh release download "$tag" -R SimplyAustinYT/lolas-history -D pack/releases --clobber
+          done
+          date -u +%FT%TZ > pack/made
+          name="lolas-history-backup-$(date -u +%Y-%m-%d).tar.gz.age"
+          tar -czf - pack | age -r "$(cat backup/recipient.txt)" > "$name"
+          sha256sum "$name" | tee "$name.sha256"
+          echo "NAME=$name" >> "$GITHUB_ENV"
+          { echo "## Backup"; echo "$name: $(du -h "$name" | cut -f1), $(git -C hist.git rev-list --count --all) saves, $(ls pack/releases | wc -l) archive files"; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Copy 1 - private repo releases
+        env:
+          GH_TOKEN: ${{ secrets.HISTORY_TOKEN }}
+          GH_REPO: SimplyAustinYT/lolas-history
+        run: |
+          month="backup-$(date -u +%Y-%m)"
+          # backup-latest: today's copy, replacing yesterday's (upload first, then remove the older files,
+          # so there is never a moment with no copy at all)
+          tag=backup-latest
+          gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --title "Locked backup (latest)" --notes "Locked with age; see backup/README.md in lolas-database."
+          gh release upload "$tag" "$NAME" "$NAME.sha256" --clobber
+          for old in $(gh release view "$tag" --json assets -q '.assets[].name'); do
+            case "$old" in "$NAME"|"$NAME.sha256") ;; *) gh release delete-asset "$tag" "$old" -y ;; esac
+          done
+          # the month's release keeps the first good backup of that month, and is never overwritten
+          if ! gh release view "$month" >/dev/null 2>&1; then
+            gh release create "$month" --title "Locked backup ($month)" --notes "First backup of $month. Locked with age; see backup/README.md in lolas-database."
+            gh release upload "$month" "$NAME" "$NAME.sha256"
+            echo "MONTHLY=1" >> "$GITHUB_ENV"
+          elif [ -z "$(gh release view "$month" --json assets -q '.assets[].name')" ]; then
+            gh release upload "$month" "$NAME" "$NAME.sha256"; echo "MONTHLY=1" >> "$GITHUB_ENV"
+          fi
+      - name: Copy 2 - Cloudflare R2
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then echo "::warning::no Cloudflare token: R2 copy skipped"; exit 0; fi
+          npx -y wrangler@4.177.0 r2 bucket create lolas-backups >/dev/null 2>&1 || true
+          # cost guard: R2 deletes daily copies after 14 days and monthly ones after 13 months by itself, so the
+          # bucket holds about 27 copies (the free tier is 10 GB); the 400-day rule also covers files from before
+          npx -y wrangler@4.177.0 r2 bucket lifecycle add lolas-backups expire-old-backups --expire-days 400 -y >/dev/null 2>&1 || true
+          npx -y wrangler@4.177.0 r2 bucket lifecycle add lolas-backups expire-daily daily/ --expire-days 14 -y >/dev/null 2>&1 || true
+          size=$(stat -c %s "$NAME")
+          if [ "$size" -gt 2000000000 ]; then echo "::error::backup is over 2 GB: not sent to R2 (cost guard)"; exit 0; fi
+          if npx -y wrangler@4.177.0 r2 object put "lolas-backups/daily/$NAME" --file "$NAME" --remote; then
+            npx -y wrangler@4.177.0 r2 object put "lolas-backups/daily/$NAME.sha256" --file "$NAME.sha256" --remote
+            if [ "${MONTHLY:-0}" = 1 ]; then
+              npx -y wrangler@4.177.0 r2 object put "lolas-backups/monthly/$NAME" --file "$NAME" --remote
+              npx -y wrangler@4.177.0 r2 object put "lolas-backups/monthly/$NAME.sha256" --file "$NAME.sha256" --remote
+            fi
+            echo "R2 copy saved (daily${MONTHLY:+ and monthly})" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::warning::R2 copy not saved (is R2 switched on in the Cloudflare account?)"
+          fi
+      - name: Check the stored copies can be read back
+        env:
+          GH_TOKEN: ${{ secrets.HISTORY_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          want=$(cut -d' ' -f1 "$NAME.sha256")
+          mkdir -p check && gh release download backup-latest -R SimplyAustinYT/lolas-history -p "$NAME" -D check --clobber
+          [ "$(sha256sum "check/$NAME" | cut -d' ' -f1)" = "$want" ] || { echo "::error::the GitHub copy does not match"; exit 1; }
+          head -c 40 "check/$NAME" | grep -q "age-encryption.org" || { echo "::error::the GitHub copy is not a locked age file"; exit 1; }
+          echo "GitHub copy read back: fingerprint matches" >> "$GITHUB_STEP_SUMMARY"
+          if [ -n "$CLOUDFLARE_API_TOKEN" ]; then
+            if npx -y wrangler@4.177.0 r2 object get "lolas-backups/daily/$NAME" --file "check/r2-$NAME" --remote >/dev/null 2>&1; then
+              [ "$(sha256sum "check/r2-$NAME" | cut -d' ' -f1)" = "$want" ] && echo "R2 copy read back: fingerprint matches" >> "$GITHUB_STEP_SUMMARY" \
+                || { echo "::error::the R2 copy does not match"; exit 1; }
+            else
+              echo "::warning::could not read the R2 copy back"
+            fi
+          fi

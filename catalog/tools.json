@@ -1,0 +1,2252 @@
+{
+ "_about": "Emulators, frontends and tools listed on the LOLAS Game Sniffer. Facts only (name, official site, source, licence, systems, operating systems). 'systems' use our platform ids (platform_list in the database). A field left out means we haven't confirmed it. Switch emulators are left out on purpose.",
+ "emulators": [
+  {
+   "id": "retroarch",
+   "name": "RetroArch",
+   "url": "https://www.retroarch.com/",
+   "source": "https://github.com/libretro/RetroArch",
+   "licence": "GPL-3.0",
+   "os": [
+    "Windows",
+    "macOS",
+    "Linux",
+    "Android",
+    "iOS"
+   ],
+   "systems": [
+    "nes",
+    "snes",
+    "n64",
+    "gb",
+    "gbc",
+    "gba",
+    "nds",
+    "megadrive",
+    "mastersystem",
+    "gamegear",
+    "segacd",
+    "sega32x",
+    "saturn",
+    "dreamcast",
+    "psx",
+    "psp",
+    "pcengine",
+    "pcenginecd",
+    "atari2600",
+    "atari7800",
+    "atarilynx",
+    "ngp",
+    "ngpc",
+    "wonderswan",
+    "wonderswancolor",
+    "virtualboy",
+    "arcade",
+    "neogeo",
+    "msx",
+    "c64",
+    "amiga",
+    "pc",
+    "scummvm",
+    "cd32",
+    "cdtv",
+    "supergrafx",
+    "pcfx"
+   ],
+   "about": "One app that runs many emulators (called cores) with the same menus, controls, save states and shaders."
+  },
+  {
+   "id": "mame",
+   "name": "MAME",
+   "url": "https://www.mamedev.org/",
+   "source": "https://github.com/mamedev/mame",
+   "licence": "GPL-2.0-or-later",
+   "os": [
+    "Windows",
+    "macOS",
+    "Linux"
+   ],
+   "systems": [
+    "arcade",
+    "neogeo",
+    "apple2",
+    "apple2gs",
+    "bbcmicro",
+    "electron",
+    "trs80",
+    "coco",
+    "dragon32",
+    "ti99",
+    "cdi",
+    "intellivision",
+    "gce-vectrex",
+    "videopac",
+    "channelf",
+    "astrocade",
+    "arcadia",
+    "scv",
+    "pv1000",
+    "adam",
+    "fm7",
+    "fmtowns",
+    "x68000",
+    "sharp-x1",
+    "pc88",
+    "pc98",
+    "oric",
+    "samcoupe",
+    "gameandwatch",
+    "tutor",
+    "megaduck",
+    "supervision",
+    "gamecom",
+    "vsmile",
+    "socrates",
+    "crvision",
+    "sord-m5",
+    "spectravideo",
+    "jupiter-ace",
+    "microbee",
+    "camplynx",
+    "cgenie",
+    "exidy-sorcerer",
+    "enterprise",
+    "gmaster",
+    "microvision",
+    "advision",
+    "atari2600",
+    "atari7800",
+    "atari5200",
+    "atari8bit",
+    "atarilynx",
+    "nes",
+    "snes",
+    "megadrive",
+    "mastersystem",
+    "gamegear",
+    "sega-sg-1000",
+    "coleco",
+    "msx",
+    "zxspectrum",
+    "zx81",
+    "amstradcpc",
+    "gx4000",
+    "c64",
+    "vic20",
+    "pet",
+    "plus4",
+    "c128",
+    "commodore-16",
+    "vc4000",
+    "pokemini",
+    "pcengine",
+    "supergrafx",
+    "ngp",
+    "ngpc",
+    "wonderswan",
+    "wonderswancolor",
+    "virtualboy",
+    "gb",
+    "gbc",
+    "gba",
+    "atom",
+    "mattel-aquarius",
+    "sinclair-ql",
+    "tatung-einstein",
+    "memotech-mtx512",
+    "timex-sinclair-2068",
+    "pc80",
+    "nec-pc-6000-series",
+    "mz2500",
+    "sc3000",
+    "neogeocd",
+    "segacd",
+    "sega32x",
+    "pico",
+    "sv8000",
+    "rca-studio-2",
+    "apf-imagination-machine",
+    "multivision",
+    "videopacplus",
+    "thomson-to",
+    "thomson-mo6",
+    "thomson",
+    "thomson-mo",
+    "thomson-mo5",
+    "thomson-to7",
+    "commodore-16-and-plus-4"
+   ],
+   "about": "The reference arcade emulator, aiming to document how each machine really works. LaunchBox's Arcade platform is built on its game lists."
+  },
+  {
+   "id": "fbneo",
+   "name": "FinalBurn Neo",
+   "url": "https://neo-source.com/",
+   "source": "https://github.com/finalburnneo/FBNeo",
+   "licence": "Non-commercial",
+   "os": [
+    "Windows",
+    "Linux"
+   ],
+   "systems": [
+    "arcade",
+    "neogeo",
+    "megadrive",
+    "pcengine",
+    "coleco",
+    "mastersystem",
+    "gamegear",
+    "msx"
+   ],
+   "about": "Fast arcade emulator, strong on Capcom, SNK and Neo Geo games, with netplay through RetroArch."
+  },
+  {
+   "id": "supermodel",
+   "name": "Supermodel",
+   "url": "https://www.supermodel3.com/",
+   "source": "https://github.com/trzy/Supermodel",
+   "licence": "GPL-3.0",
+   "os": [
+    "Windows",
+    "Linux",
+    "macOS"
+   ],
+   "systems": [
+    "arcade"
+   ],
+   "about": "Emulates Sega's Model 3 arcade board (Daytona USA 2, Scud Race, Virtua Fighter 3)."
+  },
+  {
+   "id": "flycast",
+   "name": "Flycast",
+   "url": "https://github.com/flyinghead/flycast",
+   "source": "https://github.com/flyinghead/flycast",
+   "licence": "GPL-2.0",
+   "os": [
+    "Windows",
+    "macOS",
+    "Linux",
+    "Android",
+    "iOS"
+   ],
+   "systems": [
+    "dreamcast",
+    "arcade"
+   ],
+   "about": "Dreamcast emulator that also runs Naomi, Naomi 2 and Atomiswave arcade games."
+  },
+  {
+   "id": "dolphin",
+   "name": "Dolphin",
+   "url": "https://dolphin-emu.org/",
+   "source": "https://github.com/dolphin-emu/dolphin",
+   "licence": "GPL-2.0-or-later",
+   "os": [
+    "Windows",
+    "macOS",
+    "Linux",
+    "Android"
+   ],
+   "systems": [
+    "gc",
+    "wii"
+   ],
+   "about": "GameCube and Wii emulator with high-resolution rendering and netplay."
+  },
+  {
+   "id": "cemu",
+   "name": "Cemu",
+   "url": "https://cemu.info/",
+   "source": "https://github.com/cemu-project/Cemu",
+   "licence": "MPL-2.0",
+   "os": [
+    "Windows",
+    "Linux",
+    "macOS"
+   ],
+   "systems": [
+    "wiiu"
+   ],
+   "about": "Wii U emulator."
+  },
+  {
+   "id": "melonds",
+   "name": "melonDS",
+   "url": "https://melonds.kuribo64.net/",
+   "source": "https://github.com/melonDS-emu/melonDS",
+   "licence": "GPL-3.0",
+   "os": [
+    "Windows",
+    "macOS",
+    "Linux"
+   ],
+   "systems": [
+    "nds"
+   ],
+   "about": "Accurate Nintendo DS emulator, including local wireless play."
+  },
+  {
+   "id": "azahar",
+   "name": "Azahar",
+   "url": "https://azahar-emu.org/",
+   "source": "https://github.com/azahar-emu/azahar",
+   "licence": "GPL-2.0",
+   "os": [
+    "Windows",
+    "macOS",
+    "Linux",
+    "Android"
+   ],
+   "systems": [
+    "3ds"
+   ],
+   "about": "Nintendo 3DS emulator carrying on the work of Citra.",
+   "compat": "Azahar"
+  },
+  {
+   "id": "mgba",
+   "name": "mGBA",
+   "url": "https://mgba.io/",
+   "source": "https://github.com/mgba-emu/mgba",
+   "licence": "MPL-2.0",
+   "os": [
+    "Windows",
+    "macOS",
+    "Linux"
+   ],
+   "systems": [
+    "gba",
+    "gb",
+    "gbc"
+   ],
+   "about": "Game Boy Advance emulator that also plays Game Boy and Game Boy Color games."
+  },
+  {
+   "id": "sameboy",
+   "name": "SameBoy",
+   "url": "https://sameboy.github.io/",
+   "source": "https://github.com/LIJI32/SameBoy",
+   "licence": "MIT",
+   "os": [
+    "Windows",
+    "macOS",
+    "Linux"
+   ],
+   "systems": [
+    "gb",
+    "gbc"
+   ],
+   "about": "Very accurate Game Boy and Game Boy Color emulator."
+  },
+  {
+   "id": "mesen",
+   "name": "Mesen",
+   "url": "https://www.mesen.ca/",
+   "source": "https://github.com/SourMesen/Mesen2",
+   "licence": "GPL-3.0",
+   "os": [
+    "Windows",
+    "Linux",
+    "macOS"
+   ],
+   "systems": [
+    "nes",
+    "snes",
+    "gb",
+    "gbc",
+    "gba",
+    "pcengine",
+    "mastersystem",
+    "gamegear",
+    "wonderswan",
+    "wonderswancolor"
+   ],
+   "about": "Accurate multi-system emulator with strong debugging tools."
+  },
+  {
+   "id": "bsnes",
+   "name": "bsnes",
+   "url": "https://github.com/bsnes-emu/bsnes",
+   "source": "https://github.com/bsnes-emu/bsnes",
+   "licence": "GPL-3.0",
+   "os": [
+    "Windows",
+    "macOS",
+    "Linux"
+   ],
+   "systems": [
+    "snes"
+   ],
+   "about": "Super Nintendo emulator built for accuracy."
+  },
+  {
+   "id": "ares",
+   "name": "ares",
+   "url": "https://ares-emu.net/",
+   "source": "https://github.com/ares-emulator/ares",
+   "licence": "ISC",
+   "os": [
+    "Windows",
+    "macOS",
+    "Linux"
+   ],
+   "systems": [
+    "nes",
+    "snes",
+    "n64",
+    "gb",
+    "gbc",
+    "gba",
+    "megadrive",
+    "mastersystem",
+    "gamegear",
+    "segacd",
+    "sega32x",
+    "pcengine",
+    "pcenginecd",
+    "supergrafx",
+    "psx",
+    "ngp",
+    "ngpc",
+    "wonderswan",
+    "wonderswancolor",
+    "msx",
+    "coleco",
+    "atari2600"
+   ],
+   "about": "Accuracy-focused multi-system emulator that grew out of bsnes/higan."
+  },
+  {
+   "id": "blastem",
+   "name": "BlastEm",
+   "url": "https://www.retrodev.com/blastem/",
+   "licence": "GPL-3.0",
+   "os": [
+    "Windows",
+    "macOS",
+    "Linux"
+   ],
+   "systems": [
+    "megadrive"
+   ],
+   "about": "Accurate Mega Drive / Genesis emulator."
+  },
+  {
+   "id": "mednafen",
+   "name": "Mednafen",
+   "url": "https://mednafen.github.io/",
+   "licence": "GPL-2.0-or-later",
+   "os": [
+    "Windows",
+    "Linux",
+    "macOS"
+   ],
+   "systems": [
+    "psx",
+    "saturn",
+    "pcengine",
+    "pcenginecd",
+    "supergrafx",
+    "pcfx",
+    "ngp",
+    "ngpc",
+    "wonderswan",
+    "wonderswancolor",
+    "virtualboy",
+    "atarilynx",
+    "nes",
+    "snes",
+    "megadrive",
+    "mastersystem",
+    "gamegear",
+    "gb",
+    "gbc",
+    "gba"
+   ],
+   "about": "Multi-system emulator known for accurate PlayStation, Saturn and PC Engine emulation. On its own it has no menus: it's run from the command line, or by dropping a game onto it. For menus, use a frontend such as Mednaffe, or play its emulators inside RetroArch as the \"Beetle\" cores (Beetle Saturn, Beetle PSX, Beetle PCE)."
+  },
+  {
+   "id": "duckstation",
+   "name": "DuckStation",
+   "url": "https://www.duckstation.org/",
+   "source": "https://github.com/stenzek/duckstation",
+   "licence": "CC BY-NC-ND 4.0 (source available)",
+   "os": [
+    "Windows",
+    "Linux",
+    "macOS",
+    "Android"
+   ],
+   "systems": [
+    "psx"
+   ],
+   "about": "Fast PlayStation emulator with upscaling and widescreen options."
+  },
+  {
+   "id": "pcsx2",
+   "name": "PCSX2",
+   "url": "https://pcsx2.net/",
+   "source": "https://github.com/PCSX2/pcsx2",
+   "licence": "GPL-3.0",
+   "os": [
+    "Windows",
+    "Linux",
+    "macOS"
+   ],
+   "systems": [
+    "ps2"
+   ],
+   "compat": "PCSX2",
+   "about": "PlayStation 2 emulator."
+  },
+  {
+   "id": "rpcs3",
+   "name": "RPCS3",
+   "url": "https://rpcs3.net/",
+   "source": "https://github.com/RPCS3/rpcs3",
+   "licence": "GPL-2.0",
+   "os": [
+    "Windows",
+    "Linux",
+    "macOS"
+   ],
+   "systems": [
+    "ps3"
+   ],
+   "compat": "RPCS3",
+   "about": "PlayStation 3 emulator."
+  },
+  {
+   "id": "shadps4",
+   "name": "shadPS4",
+   "url": "https://shadps4.net/",
+   "source": "https://github.com/shadps4-emu/shadPS4",
+   "licence": "GPL-2.0",
+   "os": [
+    "Windows",
+    "Linux",
+    "macOS"
+   ],
+   "systems": [
+    "ps4"
+   ],
+   "compat": "shadPS4",
+   "about": "PlayStation 4 emulator in active development."
+  },
+  {
+   "id": "ppsspp",
+   "name": "PPSSPP",
+   "url": "https://www.ppsspp.org/",
+   "source": "https://github.com/hrydgard/ppsspp",
+   "licence": "GPL-2.0-or-later",
+   "os": [
+    "Windows",
+    "macOS",
+    "Linux",
+    "Android",
+    "iOS"
+   ],
+   "systems": [
+    "psp"
+   ],
+   "about": "PSP emulator for almost every device."
+  },
+  {
+   "id": "vita3k",
+   "name": "Vita3K",
+   "url": "https://vita3k.org/",
+   "source": "https://github.com/Vita3K/Vita3K",
+   "licence": "GPL-2.0",
+   "os": [
+    "Windows",
+    "Linux",
+    "macOS",
+    "Android"
+   ],
+   "systems": [
+    "psvita"
+   ],
+   "compat": "Vita3K",
+   "about": "PlayStation Vita emulator."
+  },
+  {
+   "id": "xemu",
+   "name": "xemu",
+   "url": "https://xemu.app/",
+   "source": "https://github.com/xemu-project/xemu",
+   "licence": "GPL-2.0",
+   "os": [
+    "Windows",
+    "macOS",
+    "Linux"
+   ],
+   "systems": [
+    "xbox",
+    "arcade"
+   ],
+   "about": "Original Xbox emulator; also runs Sega's Xbox-based Chihiro arcade board (OutRun 2, The House of the Dead III).",
+   "compat": "xemu"
+  },
+  {
+   "id": "xenia",
+   "name": "Xenia",
+   "url": "https://xenia.jp/",
+   "source": "https://github.com/xenia-project/xenia",
+   "licence": "BSD-3-Clause",
+   "os": [
+    "Windows",
+    "Linux"
+   ],
+   "systems": [
+    "xbox360"
+   ],
+   "compat": "xenia",
+   "about": "Xbox 360 emulator."
+  },
+  {
+   "id": "stella",
+   "name": "Stella",
+   "url": "https://stella-emu.github.io/",
+   "source": "https://github.com/stella-emu/stella",
+   "licence": "GPL-2.0",
+   "os": [
+    "Windows",
+    "macOS",
+    "Linux"
+   ],
+   "systems": [
+    "atari2600"
+   ],
+   "about": "Atari 2600 emulator."
+  },
+  {
+   "id": "atari800",
+   "name": "Atari800",
+   "url": "https://atari800.github.io/",
+   "source": "https://github.com/atari800/atari800",
+   "licence": "GPL-2.0",
+   "os": [
+    "Windows",
+    "macOS",
+    "Linux"
+   ],
+   "systems": [
+    "atari8bit",
+    "atari5200"
+   ],
+   "about": "Atari 8-bit computer and 5200 emulator."
+  },
+  {
+   "id": "hatari",
+   "name": "Hatari",
+   "url": "https://www.hatari-emu.org/",
+   "licence": "GPL-2.0",
+   "os": [
+    "Windows",
+    "macOS",
+    "Linux"
+   ],
+   "systems": [
+    "atarist"
+   ],
+   "about": "Atari ST, STE, TT and Falcon emulator."
+  },
+  {
+   "id": "winuae",
+   "name": "WinUAE",
+   "url": "https://www.winuae.net/",
+   "source": "https://github.com/tonioni/WinUAE",
+   "licence": "GPL-2.0",
+   "os": [
+    "Windows"
+   ],
+   "systems": [
+    "amiga",
+    "cd32",
+    "cdtv",
+    "amigaos"
+   ],
+   "about": "The most complete Amiga emulator."
+  },
+  {
+   "id": "vice",
+   "name": "VICE",
+   "url": "https://vice-emu.sourceforge.io/",
+   "licence": "GPL-2.0",
+   "os": [
+    "Windows",
+    "macOS",
+    "Linux"
+   ],
+   "systems": [
+    "c64",
+    "c128",
+    "vic20",
+    "plus4",
+    "pet",
+    "commodore-16-and-plus-4",
+    "commodore-16"
+   ],
+   "about": "Emulates the Commodore 8-bit computers."
+  },
+  {
+   "id": "fuse",
+   "name": "Fuse",
+   "url": "https://fuse-emulator.sourceforge.net/",
+   "licence": "GPL-2.0",
+   "os": [
+    "Windows",
+    "macOS",
+    "Linux"
+   ],
+   "systems": [
+    "zxspectrum"
+   ],
+   "about": "ZX Spectrum emulator."
+  },
+  {
+   "id": "openmsx",
+   "name": "openMSX",
+   "url": "https://openmsx.org/",
+   "source": "https://github.com/openMSX/openMSX",
+   "licence": "GPL-2.0",
+   "os": [
+    "Windows",
+    "macOS",
+    "Linux"
+   ],
+   "systems": [
+    "msx"
+   ],
+   "about": "MSX, MSX2 and MSX turbo R emulator."
+  },
+  {
+   "id": "caprice32",
+   "name": "Caprice32",
+   "source": "https://github.com/ColinPitrat/caprice32",
+   "licence": "GPL-2.0",
+   "os": [
+    "Windows",
+    "Linux",
+    "macOS"
+   ],
+   "systems": [
+    "amstradcpc"
+   ],
+   "about": "Amstrad CPC emulator."
+  },
+  {
+   "id": "dosbox-staging",
+   "name": "DOSBox Staging",
+   "url": "https://www.dosbox-staging.org/",
+   "source": "https://github.com/dosbox-staging/dosbox-staging",
+   "licence": "GPL-2.0-or-later",
+   "os": [
+    "Windows",
+    "macOS",
+    "Linux"
+   ],
+   "systems": [
+    "pc"
+   ],
+   "about": "Modern DOSBox for playing MS-DOS games."
+  },
+  {
+   "id": "86box",
+   "name": "86Box",
+   "url": "https://86box.net/",
+   "source": "https://github.com/86Box/86Box",
+   "licence": "GPL-2.0",
+   "os": [
+    "Windows",
+    "Linux",
+    "macOS"
+   ],
+   "systems": [
+    "pc",
+    "windows3x"
+   ],
+   "about": "Emulates real IBM PC hardware, for DOS and early Windows."
+  },
+  {
+   "id": "scummvm",
+   "name": "ScummVM",
+   "url": "https://www.scummvm.org/",
+   "source": "https://github.com/scummvm/scummvm",
+   "licence": "GPL-3.0-or-later",
+   "os": [
+    "Windows",
+    "macOS",
+    "Linux",
+    "Android",
+    "iOS"
+   ],
+   "systems": [
+    "scummvm"
+   ],
+   "about": "Plays classic point-and-click adventures by replacing their engines."
+  },
+  {
+   "id": "arculator",
+   "name": "Arculator",
+   "url": "https://b-em.bbcmicro.com/arculator/",
+   "source": "https://github.com/sarah-walker-pcem/arculator",
+   "licence": "GPL-2.0",
+   "os": [
+    "Windows",
+    "Linux"
+   ],
+   "systems": [
+    "archimedes"
+   ],
+   "about": "Acorn Archimedes emulator."
+  },
+  {
+   "id": "archimedesbox",
+   "name": "Archimedes' Box",
+   "url": "https://archimedesbox.com/",
+   "source": "https://github.com/SimplyAustinYT/ArchimedesBox",
+   "os": [
+    "Windows"
+   ],
+   "systems": [
+    "archimedes"
+   ],
+   "about": "Simply Austin's one-click Acorn Archimedes player, built on Arculator."
+  },
+  {
+   "id": "fceux",
+   "name": "FCEUX",
+   "url": "https://fceux.com/",
+   "source": "https://github.com/TASEmulators/fceux",
+   "licence": "GPL-2.0",
+   "os": [
+    "Windows",
+    "Linux",
+    "macOS"
+   ],
+   "systems": [
+    "nes",
+    "fds"
+   ],
+   "about": "Long-running NES and Famicom Disk System emulator with strong debugging and recording tools."
+  },
+  {
+   "id": "punes",
+   "name": "puNES",
+   "url": "https://github.com/punesemu/puNES",
+   "source": "https://github.com/punesemu/puNES",
+   "licence": "GPL-2.0",
+   "os": [
+    "Windows",
+    "Linux"
+   ],
+   "systems": [
+    "nes",
+    "fds"
+   ],
+   "about": "Accurate NES and Famicom emulator with a wide range of cartridge boards."
+  },
+  {
+   "id": "nestopia",
+   "name": "Nestopia UE",
+   "url": "https://github.com/0ldsk00l/nestopia",
+   "source": "https://github.com/0ldsk00l/nestopia",
+   "licence": "GPL-2.0",
+   "os": [
+    "Windows",
+    "Linux",
+    "macOS"
+   ],
+   "systems": [
+    "nes",
+    "fds"
+   ],
+   "about": "Accurate, lightweight NES and Famicom Disk System emulator."
+  },
+  {
+   "id": "snes9x",
+   "name": "Snes9x",
+   "url": "https://www.snes9x.com/",
+   "source": "https://github.com/snes9xgit/snes9x",
+   "licence": "Non-commercial",
+   "os": [
+    "Windows",
+    "Linux",
+    "macOS",
+    "Android",
+    "iOS"
+   ],
+   "systems": [
+    "snes",
+    "satellaview"
+   ],
+   "about": "Fast, widely ported Super Nintendo emulator."
+  },
+  {
+   "id": "gopher64",
+   "name": "Gopher64",
+   "url": "https://github.com/gopher64/gopher64",
+   "source": "https://github.com/gopher64/gopher64",
+   "licence": "GPL-3.0",
+   "os": [
+    "Windows",
+    "Linux",
+    "macOS"
+   ],
+   "systems": [
+    "n64"
+   ],
+   "about": "Modern Nintendo 64 emulator focused on accuracy and easy setup, with netplay."
+  },
+  {
+   "id": "rmg",
+   "name": "Rosalie's Mupen GUI",
+   "url": "https://github.com/Rosalie241/RMG",
+   "source": "https://github.com/Rosalie241/RMG",
+   "licence": "GPL-3.0",
+   "os": [
+    "Windows",
+    "Linux"
+   ],
+   "systems": [
+    "n64",
+    "nintendo-64dd"
+   ],
+   "about": "Nintendo 64 emulator built on Mupen64Plus, with a friendly interface."
+  },
+  {
+   "id": "project64",
+   "name": "Project64",
+   "url": "https://www.pj64-emu.com/",
+   "source": "https://github.com/project64/project64",
+   "licence": "GPL-2.0",
+   "os": [
+    "Windows"
+   ],
+   "systems": [
+    "n64"
+   ],
+   "about": "Well-known Windows Nintendo 64 emulator."
+  },
+  {
+   "id": "nanoboyadvance",
+   "name": "NanoBoyAdvance",
+   "url": "https://github.com/nba-emu/NanoBoyAdvance",
+   "source": "https://github.com/nba-emu/NanoBoyAdvance",
+   "licence": "GPL-3.0",
+   "os": [
+    "Windows",
+    "Linux",
+    "macOS"
+   ],
+   "systems": [
+    "gba"
+   ],
+   "about": "Cycle-accurate Game Boy Advance emulator."
+  },
+  {
+   "id": "skyemu",
+   "name": "SkyEmu",
+   "url": "https://github.com/skylersaleh/SkyEmu",
+   "source": "https://github.com/skylersaleh/SkyEmu",
+   "licence": "MIT",
+   "os": [
+    "Windows",
+    "Linux",
+    "macOS",
+    "Android",
+    "iOS"
+   ],
+   "systems": [
+    "gb",
+    "gbc",
+    "gba",
+    "nds"
+   ],
+   "about": "Game Boy, Game Boy Color, Game Boy Advance and DS emulator that also runs in a web browser."
+  },
+  {
+   "id": "desmume",
+   "name": "DeSmuME",
+   "url": "https://desmume.org/",
+   "source": "https://github.com/TASEmulators/desmume",
+   "licence": "GPL-2.0",
+   "os": [
+    "Windows",
+    "Linux",
+    "macOS"
+   ],
+   "systems": [
+    "nds"
+   ],
+   "about": "Established Nintendo DS emulator."
+  },
+  {
+   "id": "noods",
+   "name": "NooDS",
+   "url": "https://github.com/Hydr8gon/NooDS",
+   "source": "https://github.com/Hydr8gon/NooDS",
+   "licence": "GPL-3.0",
+   "os": [
+    "Windows",
+    "Linux",
+    "macOS",
+    "Android"
+   ],
+   "systems": [
+    "nds",
+    "gba"
+   ],
+   "about": "Fast Nintendo DS and Game Boy Advance emulator."
+  },
+  {
+   "id": "gearboy",
+   "name": "Gearboy",
+   "url": "https://github.com/drhelius/Gearboy",
+   "source": "https://github.com/drhelius/Gearboy",
+   "licence": "GPL-3.0",
+   "os": [
+    "Windows",
+    "Linux",
+    "macOS"
+   ],
+   "systems": [
+    "gb",
+    "gbc"
+   ],
+   "about": "Game Boy and Game Boy Color emulator with debugging tools."
+  },
+  {
+   "id": "gearsystem",
+   "name": "Gearsystem",
+   "url": "https://github.com/drhelius/Gearsystem",
+   "source": "https://github.com/drhelius/Gearsystem",
+   "licence": "GPL-3.0",
+   "os": [
+    "Windows",
+    "Linux",
+    "macOS"
+   ],
+   "systems": [
+    "mastersystem",
+    "gamegear",
+    "sega-sg-1000"
+   ],
+   "about": "Sega Master System, Game Gear and SG-1000 emulator with debugging tools."
+  },
+  {
+   "id": "geargrafx",
+   "name": "Geargrafx",
+   "url": "https://github.com/drhelius/Geargrafx",
+   "source": "https://github.com/drhelius/Geargrafx",
+   "licence": "GPL-3.0",
+   "os": [
+    "Windows",
+    "Linux",
+    "macOS"
+   ],
+   "systems": [
+    "pcengine",
+    "pcenginecd",
+    "supergrafx"
+   ],
+   "about": "PC Engine, TurboGrafx-16, CD and SuperGrafx emulator."
+  },
+  {
+   "id": "gearcoleco",
+   "name": "Gearcoleco",
+   "url": "https://github.com/drhelius/Gearcoleco",
+   "source": "https://github.com/drhelius/Gearcoleco",
+   "licence": "GPL-3.0",
+   "os": [
+    "Windows",
+    "Linux",
+    "macOS"
+   ],
+   "systems": [
+    "coleco"
+   ],
+   "about": "ColecoVision emulator."
+  },
+  {
+   "id": "picodrive",
+   "name": "PicoDrive",
+   "url": "https://github.com/notaz/picodrive",
+   "source": "https://github.com/notaz/picodrive",
+   "licence": "Non-commercial",
+   "os": [
+    "Windows",
+    "Linux",
+    "Android"
+   ],
+   "systems": [
+    "megadrive",
+    "segacd",
+    "sega32x",
+    "sega-cd-32x",
+    "mastersystem",
+    "gamegear",
+    "pico"
+   ],
+   "about": "Fast Sega emulator for Mega Drive, Mega-CD, 32X, Master System and Pico."
+  },
+  {
+   "id": "xenia-canary",
+   "name": "Xenia Canary",
+   "url": "https://xenia.jp/",
+   "source": "https://github.com/xenia-canary/xenia-canary",
+   "licence": "BSD-3-Clause",
+   "os": [
+    "Windows",
+    "Linux"
+   ],
+   "systems": [
+    "xbox360"
+   ],
+   "about": "The more actively developed branch of the Xenia Xbox 360 emulator."
+  },
+  {
+   "id": "kronos",
+   "name": "Kronos",
+   "url": "https://fcare.github.io/",
+   "source": "https://github.com/FCare/Kronos",
+   "os": [
+    "Windows",
+    "Linux"
+   ],
+   "systems": [
+    "saturn",
+    "arcade"
+   ],
+   "about": "Sega Saturn and ST-V arcade emulator using modern graphics hardware."
+  },
+  {
+   "id": "fs-uae",
+   "name": "FS-UAE",
+   "url": "https://fs-uae.net/",
+   "source": "https://github.com/FrodeSolheim/fs-uae",
+   "licence": "GPL-2.0",
+   "os": [
+    "Windows",
+    "Linux",
+    "macOS"
+   ],
+   "systems": [
+    "amiga",
+    "cd32",
+    "cdtv",
+    "amigaos"
+   ],
+   "about": "Cross-platform Amiga emulator built on UAE."
+  },
+  {
+   "id": "amiberry",
+   "name": "Amiberry",
+   "url": "https://amiberry.com/",
+   "source": "https://github.com/BlitterStudio/amiberry",
+   "licence": "GPL-3.0",
+   "os": [
+    "Linux",
+    "macOS",
+    "Android"
+   ],
+   "systems": [
+    "amiga",
+    "cd32",
+    "cdtv",
+    "amigaos"
+   ],
+   "about": "Amiga emulator optimised for Linux and ARM devices, with WHDLoad support."
+  },
+  {
+   "id": "zesarux",
+   "name": "ZEsarUX",
+   "url": "https://github.com/chernandezba/zesarux",
+   "source": "https://github.com/chernandezba/zesarux",
+   "os": [
+    "Windows",
+    "Linux",
+    "macOS"
+   ],
+   "systems": [
+    "zxspectrum",
+    "zx81",
+    "samcoupe",
+    "jupiter-ace",
+    "amstradcpc"
+   ],
+   "about": "Emulator for Sinclair machines and other Z80 computers, with many extras."
+  },
+  {
+   "id": "dosbox-x",
+   "name": "DOSBox-X",
+   "url": "https://dosbox-x.com/",
+   "source": "https://github.com/joncampbell123/dosbox-x",
+   "licence": "GPL-2.0",
+   "os": [
+    "Windows",
+    "Linux",
+    "macOS"
+   ],
+   "systems": [
+    "pc",
+    "windows3x",
+    "pc98"
+   ],
+   "about": "DOSBox fork aiming to emulate DOS-era PCs completely, including Windows 3.x/9x and NEC PC-98."
+  },
+  {
+   "id": "applewin",
+   "name": "AppleWin",
+   "url": "https://github.com/AppleWin/AppleWin",
+   "source": "https://github.com/AppleWin/AppleWin",
+   "licence": "GPL-2.0",
+   "os": [
+    "Windows"
+   ],
+   "systems": [
+    "apple2"
+   ],
+   "about": "Apple II emulator for Windows."
+  },
+  {
+   "id": "gsplus",
+   "name": "GSplus",
+   "url": "https://github.com/digarok/gsplus",
+   "source": "https://github.com/digarok/gsplus",
+   "licence": "GPL-3.0",
+   "os": [
+    "Windows",
+    "Linux",
+    "macOS"
+   ],
+   "systems": [
+    "apple2gs"
+   ],
+   "about": "Apple IIGS emulator based on KEGS."
+  },
+  {
+   "id": "clemens",
+   "name": "Clemens IIGS",
+   "url": "https://github.com/samkusin/clemens_iigs",
+   "source": "https://github.com/samkusin/clemens_iigs",
+   "licence": "MIT",
+   "os": [
+    "Windows",
+    "Linux",
+    "macOS"
+   ],
+   "systems": [
+    "apple2gs"
+   ],
+   "about": "Apple IIGS emulator with debugging tools."
+  },
+  {
+   "id": "b2",
+   "name": "b2",
+   "url": "https://github.com/tom-seddon/b2",
+   "source": "https://github.com/tom-seddon/b2",
+   "os": [
+    "Windows",
+    "Linux",
+    "macOS"
+   ],
+   "systems": [
+    "bbcmicro"
+   ],
+   "about": "BBC Micro emulator with accurate timing and a debugger."
+  },
+  {
+   "id": "beebem",
+   "name": "BeebEm",
+   "url": "https://www.mkw.me.uk/beebem/",
+   "source": "https://github.com/stardot/beebem-windows",
+   "os": [
+    "Windows"
+   ],
+   "systems": [
+    "bbcmicro"
+   ],
+   "about": "BBC Micro and Master 128 emulator for Windows."
+  },
+  {
+   "id": "np2kai",
+   "name": "Neko Project II kai",
+   "url": "https://github.com/AZO234/NP2kai",
+   "source": "https://github.com/AZO234/NP2kai",
+   "licence": "MIT",
+   "os": [
+    "Windows",
+    "Linux",
+    "macOS"
+   ],
+   "systems": [
+    "pc98"
+   ],
+   "about": "NEC PC-9801 emulator."
+  },
+  {
+   "id": "classic99",
+   "name": "Classic99",
+   "url": "https://harmlesslion.com/software/classic99",
+   "source": "https://github.com/tursilion/classic99",
+   "os": [
+    "Windows"
+   ],
+   "systems": [
+    "ti99"
+   ],
+   "about": "TI-99/4A emulator for Windows."
+  },
+  {
+   "id": "tsugaru",
+   "name": "Tsugaru",
+   "url": "https://github.com/captainys/TOWNSEMU",
+   "source": "https://github.com/captainys/TOWNSEMU",
+   "licence": "BSD-3-Clause",
+   "os": [
+    "Windows",
+    "Linux",
+    "macOS"
+   ],
+   "systems": [
+    "fmtowns"
+   ],
+   "about": "Fujitsu FM Towns emulator."
+  },
+  {
+   "id": "eka2l1",
+   "name": "EKA2L1",
+   "url": "https://github.com/EKA2L1/EKA2L1",
+   "source": "https://github.com/EKA2L1/EKA2L1",
+   "licence": "GPL-3.0",
+   "os": [
+    "Windows",
+    "Linux",
+    "macOS",
+    "Android"
+   ],
+   "systems": [
+    "ngage",
+    "symbian"
+   ],
+   "about": "Symbian OS and Nokia N-Gage emulator."
+  },
+  {
+   "id": "freej2me",
+   "name": "FreeJ2ME",
+   "url": "https://github.com/hex007/freej2me",
+   "source": "https://github.com/hex007/freej2me",
+   "licence": "GPL-3.0",
+   "os": [
+    "Windows",
+    "Linux",
+    "macOS"
+   ],
+   "systems": [
+    "j2me"
+   ],
+   "about": "Emulator for Java mobile (J2ME) phone games."
+  },
+  {
+   "id": "oricutron",
+   "name": "Oricutron",
+   "url": "https://github.com/pete-gordon/oricutron",
+   "source": "https://github.com/pete-gordon/oricutron",
+   "licence": "GPL-2.0",
+   "os": [
+    "Windows",
+    "Linux",
+    "macOS"
+   ],
+   "systems": [
+    "oric",
+    "tangerine-oric-1"
+   ],
+   "about": "Oric-1, Atmos and Telestrat emulator."
+  },
+  {
+   "id": "frotz",
+   "name": "Frotz",
+   "url": "https://gitlab.com/DavidGriffith/frotz",
+   "source": "https://gitlab.com/DavidGriffith/frotz",
+   "licence": "GPL-2.0",
+   "os": [
+    "Windows",
+    "Linux",
+    "macOS"
+   ],
+   "systems": [
+    "zmachine"
+   ],
+   "about": "Interpreter for Infocom and other Z-machine text adventures."
+  },
+  {
+   "id": "gargoyle",
+   "name": "Gargoyle",
+   "url": "https://ccxvii.net/gargoyle/",
+   "source": "https://github.com/garglk/garglk",
+   "licence": "GPL (with other open licences)",
+   "os": [
+    "Windows",
+    "Linux",
+    "macOS"
+   ],
+   "systems": [
+    "zmachine",
+    "glulx"
+   ],
+   "about": "Interactive fiction player for Z-machine, Glulx and other story formats."
+  },
+  {
+   "id": "felix",
+   "name": "Felix",
+   "url": "https://github.com/laoo/Felix",
+   "source": "https://github.com/laoo/Felix",
+   "licence": "MIT",
+   "os": [
+    "Windows"
+   ],
+   "systems": [
+    "atarilynx"
+   ],
+   "about": "Atari Lynx emulator with a debugger."
+  },
+  {
+   "id": "proton",
+   "name": "Proton",
+   "url": "https://github.com/ValveSoftware/Proton",
+   "source": "https://github.com/ValveSoftware/Proton",
+   "licence": "Mixed open licences",
+   "os": [
+    "Linux"
+   ],
+   "systems": [
+    "windows"
+   ],
+   "about": "Valve's compatibility layer that runs Windows games on Linux and Steam Deck through Steam."
+  },
+  {
+   "id": "vcc",
+   "name": "VCC",
+   "url": "https://github.com/VCCE/VCC",
+   "source": "https://github.com/VCCE/VCC",
+   "licence": "GPL-3.0",
+   "os": [
+    "Windows"
+   ],
+   "systems": [
+    "coco"
+   ],
+   "about": "TRS-80 Color Computer emulator for Windows."
+  },
+  {
+   "id": "xroar",
+   "name": "XRoar",
+   "url": "https://www.6809.org.uk/xroar/",
+   "licence": "GPL-3.0",
+   "os": [
+    "Windows",
+    "Linux",
+    "macOS"
+   ],
+   "systems": [
+    "dragon32",
+    "coco"
+   ],
+   "about": "Dragon 32/64 and TRS-80 Color Computer emulator."
+  },
+  {
+   "id": "altirra",
+   "name": "Altirra",
+   "url": "https://www.virtualdub.org/altirra.html",
+   "licence": "GPL-2.0",
+   "os": [
+    "Windows"
+   ],
+   "systems": [
+    "atari8bit",
+    "atari5200"
+   ],
+   "about": "Highly accurate Atari 8-bit computer and 5200 emulator."
+  },
+  {
+   "id": "bigpemu",
+   "name": "BigPEmu",
+   "url": "https://www.richwhitehouse.com/jaguar/",
+   "licence": "Freeware",
+   "os": [
+    "Windows",
+    "Linux",
+    "Android"
+   ],
+   "systems": [
+    "atarijaguar",
+    "atarijaguarcd"
+   ],
+   "about": "The leading Atari Jaguar and Jaguar CD emulator."
+  },
+  {
+   "id": "redream",
+   "name": "Redream",
+   "url": "https://redream.io/",
+   "licence": "Free, with a paid Premium tier",
+   "os": [
+    "Windows",
+    "Linux",
+    "macOS",
+    "Android"
+   ],
+   "systems": [
+    "dreamcast"
+   ],
+   "about": "Easy-to-use Sega Dreamcast emulator."
+  },
+  {
+   "id": "emulicious",
+   "name": "Emulicious",
+   "url": "https://emulicious.net/",
+   "licence": "Freeware",
+   "os": [
+    "Windows",
+    "Linux",
+    "macOS"
+   ],
+   "systems": [
+    "gb",
+    "gbc",
+    "mastersystem",
+    "gamegear",
+    "sega-sg-1000",
+    "coleco",
+    "msx"
+   ],
+   "about": "Multi-system emulator for Game Boy, Sega 8-bit, ColecoVision and MSX, with strong debugging."
+  },
+  {
+   "id": "joyce",
+   "name": "JOYCE",
+   "url": "https://www.seasip.info/Unix/Joyce/",
+   "licence": "GPL-2.0",
+   "os": [
+    "Windows",
+    "Linux"
+   ],
+   "systems": [
+    "pcw"
+   ],
+   "about": "Amstrad PCW emulator."
+  },
+  {
+   "id": "odin",
+   "name": "Odin",
+   "source": "https://github.com/Tovarichtch/Odin",
+   "licence": "GPL-3.0",
+   "os": [
+    "Windows",
+    "Linux",
+    "macOS"
+   ],
+   "systems": [
+    "arcade"
+   ],
+   "about": "Low-level emulator of Sega's Hikaru arcade board (Planet Harriers, Air Trix, Star Wars Racer Arcade), also a RetroArch core."
+  },
+  {
+   "id": "xbased",
+   "name": "xbased",
+   "url": "https://xbased-emu.com/",
+   "source": "https://github.com/crazyriddler/xbased",
+   "licence": "GPL-3.0",
+   "os": [
+    "Windows",
+    "Linux"
+   ],
+   "systems": [
+    "xbox"
+   ],
+   "about": "Newer original Xbox emulator with its own rewritten Xbox system, so it needs no BIOS or hard drive files."
+  },
+  {
+   "id": "pcsx2x6",
+   "name": "PCSX2x6",
+   "url": "https://ps2homebrew-arcade.github.io/pcsx2x6/",
+   "source": "https://github.com/PS2Homebrew-arcade/pcsx2x6",
+   "licence": "GPL-3.0",
+   "systems": [
+    "arcade"
+   ],
+   "about": "PCSX2 fork for Namco's PS2-based System 246 and 256 arcade boards (Tekken 5, Time Crisis 3, Wangan Midnight)."
+  },
+  {
+   "id": "pcsx2-python2",
+   "name": "PCSX2 (Konami Python 2 fork)",
+   "source": "https://github.com/987123879113/pcsx2",
+   "systems": [
+    "arcade"
+   ],
+   "about": "PCSX2 fork for Konami's PS2-based Python 2 arcade board, used by Bemani music games. Python 1 isn't supported."
+  },
+  {
+   "id": "teknoparrot",
+   "name": "TeknoParrot",
+   "url": "https://teknoparrot.com/",
+   "licence": "Freeware, with a paid subscription",
+   "os": [
+    "Windows"
+   ],
+   "systems": [
+    "arcade"
+   ],
+   "about": "Plays arcade games from PC-based cabinets: Sega Lindbergh, RingEdge, RingWide, Nu and ALLS, Taito Type X, Namco System ES and Konami's PC boards (Initial D, Mario Kart Arcade GP DX, House of the Dead 4, Tekken 7). Free to download and use. A paid subscription (from $5.99 a month) adds early access to games still being worked on and online multiplayer, and some games are for subscribers only. Windows only: 10 or 11 (64-bit) recommended, as many newer games need DirectX 12. Closed source."
+  },
+  {
+   "id": "demul",
+   "name": "Demul",
+   "licence": "Freeware",
+   "os": [
+    "Windows"
+   ],
+   "systems": [
+    "dreamcast",
+    "arcade"
+   ],
+   "about": "Dreamcast and Sega arcade emulator: Naomi, Naomi 2, Atomiswave and Hikaru. Its 2026 test builds are the first to play Planet Harriers well. Closed source."
+  },
+  {
+   "id": "cxbx-reloaded",
+   "name": "Cxbx-Reloaded",
+   "url": "https://cxbx-reloaded.co.uk/",
+   "source": "https://github.com/Cxbx-Reloaded/Cxbx-Reloaded",
+   "licence": "GPL-2.0",
+   "os": [
+    "Windows"
+   ],
+   "systems": [
+    "xbox"
+   ],
+   "about": "Original Xbox emulator that replaces the Xbox's system with its own code, so it needs no BIOS. Runs on Windows, and on Linux through Wine."
+  },
+  {
+   "id": "ymir",
+   "name": "Ymir",
+   "source": "https://github.com/ymir-emu/Ymir",
+   "os": [
+    "Windows",
+    "Linux"
+   ],
+   "systems": [
+    "saturn"
+   ],
+   "about": "New Sega Saturn emulator focused on accuracy and compatibility, with a modern interface. Improving fast, but not yet as accurate as Mednafen. Also a RetroArch core."
+  }
+ ],
+ "frontends": [
+  {
+   "id": "launchbox",
+   "name": "LaunchBox and Big Box",
+   "url": "https://www.launchbox-app.com/",
+   "licence": "Free, with a paid Premium tier",
+   "os": [
+    "Windows",
+    "Android"
+   ],
+   "kind": "frontend",
+   "lolas": "Platform names match ours; the LOLAS theme reads this database directly.",
+   "about": "Game library and frontend; Big Box is its full-screen TV mode."
+  },
+  {
+   "id": "esde",
+   "name": "ES-DE",
+   "url": "https://es-de.org/",
+   "source": "https://gitlab.com/es-de/emulationstation-de",
+   "licence": "MIT",
+   "os": [
+    "Windows",
+    "macOS",
+    "Linux",
+    "Android"
+   ],
+   "kind": "frontend",
+   "lolas": "Its system short names (nes, snes, megadrive…) are in our platform lookup.",
+   "about": "EmulationStation Desktop Edition, a controller-friendly frontend."
+  },
+  {
+   "id": "batocera",
+   "name": "Batocera",
+   "url": "https://batocera.org/",
+   "source": "https://github.com/batocera-linux/batocera.linux",
+   "licence": "Open source",
+   "os": [
+    "Linux (boots on PCs, handhelds, Raspberry Pi)"
+   ],
+   "kind": "frontend",
+   "lolas": "Its system names are in our platform lookup.",
+   "about": "A ready-to-boot retro gaming operating system."
+  },
+  {
+   "id": "retrobat",
+   "name": "RetroBat",
+   "url": "https://www.retrobat.org/",
+   "source": "https://github.com/RetroBat-Official/retrobat",
+   "licence": "Open source",
+   "os": [
+    "Windows"
+   ],
+   "kind": "frontend",
+   "lolas": "Uses EmulationStation system names, which are in our platform lookup.",
+   "about": "Batocera-style emulation setup for Windows."
+  },
+  {
+   "id": "retropie",
+   "name": "RetroPie",
+   "url": "https://retropie.org.uk/",
+   "source": "https://github.com/RetroPie/RetroPie-Setup",
+   "licence": "GPL-3.0",
+   "os": [
+    "Linux (Raspberry Pi and PC)"
+   ],
+   "kind": "frontend",
+   "lolas": "Its system names are in our platform lookup.",
+   "about": "Turns a Raspberry Pi into a retro gaming machine."
+  },
+  {
+   "id": "playnite",
+   "name": "Playnite",
+   "url": "https://playnite.link/",
+   "source": "https://github.com/JosefNemec/Playnite",
+   "licence": "MIT",
+   "os": [
+    "Windows"
+   ],
+   "kind": "frontend",
+   "lolas": "Its platform ids are in our platform list.",
+   "about": "Open-source library manager for all your games, PC stores and emulators together."
+  },
+  {
+   "id": "pegasus",
+   "name": "Pegasus",
+   "url": "https://pegasus-frontend.org/",
+   "source": "https://github.com/mmatyas/pegasus-frontend",
+   "licence": "GPL-3.0",
+   "os": [
+    "Windows",
+    "macOS",
+    "Linux",
+    "Android"
+   ],
+   "kind": "frontend",
+   "about": "Customisable cross-platform game frontend."
+  },
+  {
+   "id": "attractmode",
+   "name": "Attract-Mode",
+   "url": "https://attractmode.org/",
+   "source": "https://github.com/mickelson/attract",
+   "licence": "GPL-3.0",
+   "os": [
+    "Windows",
+    "macOS",
+    "Linux"
+   ],
+   "kind": "frontend",
+   "about": "Frontend popular on arcade cabinets."
+  },
+  {
+   "id": "hyperspin",
+   "name": "HyperSpin",
+   "url": "https://hyperspin-fe.com/",
+   "os": [
+    "Windows"
+   ],
+   "kind": "frontend",
+   "lolas": "Its system naming style is used for our platform names after LaunchBox's.",
+   "about": "Long-running arcade-cabinet frontend with animated wheels."
+  },
+  {
+   "id": "daijisho",
+   "name": "Daijishō",
+   "url": "https://github.com/TapiocaFox/Daijishou",
+   "os": [
+    "Android"
+   ],
+   "kind": "frontend",
+   "about": "Frontend for Android phones and handhelds."
+  },
+  {
+   "id": "skyscraper",
+   "name": "Skyscraper",
+   "url": "https://gemba.github.io/skyscraper/",
+   "source": "https://github.com/Gemba/skyscraper",
+   "licence": "GPL-3.0",
+   "os": [
+    "Linux",
+    "macOS",
+    "Windows"
+   ],
+   "kind": "tool",
+   "lolas": "Its platform list and scraper ids are joined to ours.",
+   "about": "Scraper that gathers game data and artwork for EmulationStation-style frontends."
+  },
+  {
+   "id": "romm",
+   "name": "RomM",
+   "url": "https://romm.app/",
+   "source": "https://github.com/rommapp/romm",
+   "licence": "AGPL-3.0",
+   "os": [
+    "Self-hosted (Docker)"
+   ],
+   "kind": "tool",
+   "about": "Self-hosted ROM library manager you browse from any device."
+  },
+  {
+   "id": "igir",
+   "name": "Igir",
+   "url": "https://igir.io/",
+   "source": "https://github.com/emmercm/igir",
+   "licence": "GPL-3.0",
+   "os": [
+    "Windows",
+    "macOS",
+    "Linux"
+   ],
+   "kind": "tool",
+   "about": "ROM collection manager that sorts and checks files against No-Intro and Redump lists."
+  },
+  {
+   "id": "mednaffe",
+   "name": "Mednaffe",
+   "source": "https://github.com/AmatCoder/mednaffe",
+   "licence": "GPL-3.0",
+   "os": [
+    "Windows",
+    "Linux"
+   ],
+   "kind": "frontend",
+   "about": "A simple menu-driven front end for Mednafen, which has no menus of its own."
+  }
+ ],
+ "best": {
+  "_about": "The usual pick for each platform: the emulator most guides and communities recommend first today. A starting point, not a ranking.",
+  "nes": "mesen",
+  "snes": "snes9x",
+  "n64": "gopher64",
+  "gb": "sameboy",
+  "gbc": "sameboy",
+  "gba": "mgba",
+  "nds": "melonds",
+  "3ds": "azahar",
+  "gc": "dolphin",
+  "wii": "dolphin",
+  "wiiu": "cemu",
+  "virtualboy": "retroarch",
+  "megadrive": "retroarch",
+  "mastersystem": "retroarch",
+  "gamegear": "retroarch",
+  "segacd": "retroarch",
+  "sega32x": "retroarch",
+  "saturn": "retroarch",
+  "dreamcast": "flycast",
+  "psx": "duckstation",
+  "ps2": "pcsx2",
+  "ps3": "rpcs3",
+  "ps4": "shadps4",
+  "psp": "ppsspp",
+  "psvita": "vita3k",
+  "xbox": "xemu",
+  "xbox360": "xenia",
+  "arcade": "fbneo",
+  "neogeo": "fbneo",
+  "pcengine": "retroarch",
+  "pcenginecd": "retroarch",
+  "supergrafx": "retroarch",
+  "pcfx": "retroarch",
+  "ngp": "retroarch",
+  "ngpc": "retroarch",
+  "wonderswan": "retroarch",
+  "wonderswancolor": "retroarch",
+  "atarilynx": "retroarch",
+  "atari2600": "stella",
+  "atari8bit": "atari800",
+  "atari5200": "atari800",
+  "atarist": "hatari",
+  "amiga": "retroarch",
+  "cd32": "retroarch",
+  "cdtv": "retroarch",
+  "c64": "vice",
+  "c128": "vice",
+  "vic20": "vice",
+  "plus4": "vice",
+  "pet": "vice",
+  "zxspectrum": "fuse",
+  "msx": "retroarch",
+  "amstradcpc": "caprice32",
+  "pc": "dosbox-staging",
+  "windows3x": "86box",
+  "scummvm": "scummvm",
+  "archimedes": "archimedesbox",
+  "apple2": "applewin",
+  "apple2gs": "gsplus",
+  "bbcmicro": "b2",
+  "pc98": "np2kai",
+  "fmtowns": "tsugaru",
+  "ngage": "eka2l1",
+  "symbian": "eka2l1",
+  "j2me": "freej2me",
+  "oric": "oricutron",
+  "zmachine": "gargoyle",
+  "atarijaguar": "bigpemu",
+  "atarijaguarcd": "bigpemu",
+  "dragon32": "xroar",
+  "coco": "xroar",
+  "fds": "fceux",
+  "electron": "mame",
+  "trs80": "mame",
+  "ti99": "classic99",
+  "x68000": "mame",
+  "cdi": "mame",
+  "intellivision": "mame",
+  "gce-vectrex": "mame",
+  "videopac": "mame",
+  "pcw": "joyce",
+  "sharp-x1": "mame",
+  "pc88": "mame",
+  "fm7": "mame",
+  "sega-sg-1000": "gearsystem",
+  "coleco": "gearcoleco",
+  "neogeocd": "mame",
+  "channelf": "mame",
+  "gameandwatch": "mame",
+  "pico": "picodrive"
+ },
+ "picks": {
+  "_about": "For each platform: the pick for most people (easy setup, features, runs well), the most accurate where it's a different one, and one for looks where there's a known trade-off. easy/accurate are [emulator id, RetroArch core or null, one-line note]; looks is [emulator id, trade-off, RetroArch core or null]. Platforms not listed use 'best' for everything.",
+  "amiga": {
+   "easy": [
+    "retroarch",
+    "PUAE",
+    "Loads most games straight away, including WHDLoad games; you need Kickstart ROMs."
+   ],
+   "accurate": [
+    "winuae",
+    null,
+    "The reference for exact Amiga hardware, with every model and expansion. More to set up."
+   ]
+  },
+  "cd32": {
+   "easy": [
+    "retroarch",
+    "PUAE",
+    "Plays CD32 discs once the CD32 Kickstart is in RetroArch's system folder."
+   ],
+   "accurate": [
+    "winuae",
+    null,
+    "The most exact CD32 emulation."
+   ]
+  },
+  "cdtv": {
+   "easy": [
+    "retroarch",
+    "PUAE",
+    "Plays CDTV discs with the CDTV Kickstart in RetroArch's system folder."
+   ],
+   "accurate": [
+    "winuae",
+    null,
+    "The most exact CDTV emulation."
+   ]
+  },
+  "n64": {
+   "easy": [
+    "gopher64",
+    null,
+    "Plays most games well out of the box on a PC with a Vulkan graphics card. Rosalie's Mupen GUI suits older PCs."
+   ],
+   "accurate": [
+    "ares",
+    null,
+    "Low-level, accuracy-first N64 emulation. Needs a stronger PC."
+   ]
+  },
+  "saturn": {
+   "easy": [
+    "retroarch",
+    "Beetle Saturn",
+    "Mednafen's Saturn emulator inside RetroArch, with menus. Needs a Saturn BIOS and a fairly strong CPU."
+   ],
+   "accurate": [
+    "mednafen",
+    null,
+    "The most accurate Saturn emulator. Command line only on its own."
+   ],
+   "looks": [
+    "kronos",
+    "Higher resolution and sharper 3D, but fewer games work properly and it needs a strong PC.",
+    null
+   ]
+  },
+  "megadrive": {
+   "easy": [
+    "retroarch",
+    "Genesis Plus GX",
+    "Plays nearly every Mega Drive game, and Master System, Game Gear and Mega CD too, from one core."
+   ],
+   "accurate": [
+    "blastem",
+    null,
+    "Accuracy-first Mega Drive emulator, now at version 1.0."
+   ]
+  },
+  "mastersystem": {
+   "easy": [
+    "retroarch",
+    "Genesis Plus GX",
+    "Plays the whole library with no setup."
+   ],
+   "accurate": [
+    "mesen",
+    null,
+    "Very accurate, with debugging tools."
+   ]
+  },
+  "gamegear": {
+   "easy": [
+    "retroarch",
+    "Genesis Plus GX",
+    "Plays the whole library with no setup."
+   ],
+   "accurate": [
+    "mesen",
+    null,
+    "Very accurate, with debugging tools."
+   ]
+  },
+  "segacd": {
+   "easy": [
+    "retroarch",
+    "Genesis Plus GX",
+    "Plays Mega CD games with a Mega CD BIOS in RetroArch's system folder."
+   ],
+   "accurate": [
+    "ares",
+    null,
+    "Accuracy-first Mega CD emulation."
+   ]
+  },
+  "sega32x": {
+   "easy": [
+    "retroarch",
+    "PicoDrive",
+    "The most widely used 32X emulator; plays the library well."
+   ],
+   "accurate": [
+    "ares",
+    null,
+    "More exact 32X emulation; needs a stronger PC."
+   ]
+  },
+  "snes": {
+   "easy": [
+    "snes9x",
+    null,
+    "Fast, easy and plays almost everything, including ROM hacks."
+   ],
+   "accurate": [
+    "bsnes",
+    null,
+    "Plays every commercial game exactly as the console did."
+   ],
+   "looks": [
+    "retroarch",
+    "Widescreen and high-resolution Mode 7 in many games.",
+    "bsnes-hd beta"
+   ]
+  },
+  "arcade": {
+   "easy": [
+    "fbneo",
+    null,
+    "Best for the classics (Capcom, Neo Geo, Konami, Cave): simple sets and very low input lag."
+   ],
+   "accurate": [
+    "mame",
+    null,
+    "Covers almost every arcade board ever made, and aims to match the hardware exactly."
+   ]
+  },
+  "pc": {
+   "easy": [
+    "dosbox-staging",
+    null,
+    "Sensible defaults: most DOS games run in minutes."
+   ],
+   "accurate": [
+    "dosbox-x",
+    null,
+    "Recreates more of the real PC hardware, and runs Windows 3.1 and 95."
+   ]
+  },
+  "msx": {
+   "easy": [
+    "retroarch",
+    "blueMSX",
+    "Plays MSX, MSX2 and most cartridges and discs with little setup."
+   ],
+   "accurate": [
+    "openmsx",
+    null,
+    "The most accurate MSX emulator, with every model and add-on."
+   ]
+  },
+  "pcengine": {
+   "easy": [
+    "retroarch",
+    "Beetle PCE FAST",
+    "Mednafen's emulator inside RetroArch, so it has menus, save states and shaders."
+   ],
+   "accurate": [
+    "mednafen",
+    null,
+    "The same emulator on its own: most accurate, but command line only."
+   ]
+  },
+  "pcenginecd": {
+   "easy": [
+    "retroarch",
+    "Beetle PCE FAST",
+    "Mednafen's emulator inside RetroArch, so it has menus, save states and shaders."
+   ],
+   "accurate": [
+    "mednafen",
+    null,
+    "The same emulator on its own: most accurate, but command line only."
+   ]
+  },
+  "supergrafx": {
+   "easy": [
+    "retroarch",
+    "Beetle SuperGrafx",
+    "Mednafen's emulator inside RetroArch, so it has menus, save states and shaders."
+   ],
+   "accurate": [
+    "mednafen",
+    null,
+    "The same emulator on its own: most accurate, but command line only."
+   ]
+  },
+  "pcfx": {
+   "easy": [
+    "retroarch",
+    "Beetle PC-FX",
+    "Mednafen's emulator inside RetroArch, so it has menus, save states and shaders."
+   ],
+   "accurate": [
+    "mednafen",
+    null,
+    "The same emulator on its own: most accurate, but command line only."
+   ]
+  },
+  "ngp": {
+   "easy": [
+    "retroarch",
+    "Beetle NeoPop",
+    "Mednafen's emulator inside RetroArch, so it has menus, save states and shaders."
+   ],
+   "accurate": [
+    "mednafen",
+    null,
+    "The same emulator on its own: most accurate, but command line only."
+   ]
+  },
+  "ngpc": {
+   "easy": [
+    "retroarch",
+    "Beetle NeoPop",
+    "Mednafen's emulator inside RetroArch, so it has menus, save states and shaders."
+   ],
+   "accurate": [
+    "mednafen",
+    null,
+    "The same emulator on its own: most accurate, but command line only."
+   ]
+  },
+  "wonderswan": {
+   "easy": [
+    "retroarch",
+    "Beetle Wonderswan",
+    "Mednafen's emulator inside RetroArch, so it has menus, save states and shaders."
+   ],
+   "accurate": [
+    "mednafen",
+    null,
+    "The same emulator on its own: most accurate, but command line only."
+   ]
+  },
+  "wonderswancolor": {
+   "easy": [
+    "retroarch",
+    "Beetle Wonderswan",
+    "Mednafen's emulator inside RetroArch, so it has menus, save states and shaders."
+   ],
+   "accurate": [
+    "mednafen",
+    null,
+    "The same emulator on its own: most accurate, but command line only."
+   ]
+  },
+  "atarilynx": {
+   "easy": [
+    "retroarch",
+    "Beetle Lynx",
+    "Mednafen's emulator inside RetroArch, so it has menus, save states and shaders."
+   ],
+   "accurate": [
+    "mednafen",
+    null,
+    "The same emulator on its own: most accurate, but command line only."
+   ]
+  },
+  "virtualboy": {
+   "easy": [
+    "retroarch",
+    "Beetle VB",
+    "Mednafen's emulator inside RetroArch, so it has menus, save states and shaders."
+   ],
+   "accurate": [
+    "mednafen",
+    null,
+    "The same emulator on its own: most accurate, but command line only."
+   ]
+  }
+ },
+ "preservation": {
+  "_about": "Preservation projects that set up a platform's games to play, linked to their documentation (never to downloads).",
+  "pc": [
+   [
+    "eXoDOS",
+    "Retro eXo",
+    "Aims to make every MS-DOS and PC Booter game playable, each set up to run in DOSBox. Over 7,600 games.",
+    "https://wiki.retro-exo.com/index.php/EXODOS"
+   ]
+  ],
+  "windows3x": [
+   [
+    "eXoWin3x",
+    "Retro eXo",
+    "Windows 3.x games, each set up to run in DOSBox. Over 1,100 games.",
+    "https://wiki.retro-exo.com/index.php/EXOWin3x"
+   ]
+  ],
+  "scummvm": [
+   [
+    "eXoScummVM",
+    "Retro eXo",
+    "Point-and-click and adventure games set up to run in ScummVM.",
+    "https://wiki.retro-exo.com/index.php/Main_Page"
+   ]
+  ]
+ }
+}

@@ -1,0 +1,222 @@
+name: Build database
+on:
+  schedule:
+    - cron: "23 4 * * 1"     # every Monday
+  workflow_dispatch:
+    inputs:
+      reuse_run:
+        description: "Run ID whose Wikidata files to reuse (leave empty for a fresh pull)"
+        required: false
+        default: ""
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: build-database
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v5
+      - name: Load the private engine
+        env:
+          HISTORY_TOKEN: ${{ secrets.HISTORY_TOKEN }}
+        run: bash players/engine.sh
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.12" }
+      - run: python -m pip install -q pytest pyyaml && python -m pytest -q --tb=line -p no:cacheprovider tests
+
+      - name: Reuse Wikidata files from an earlier run
+        if: ${{ inputs.reuse_run != '' }}
+        uses: actions/download-artifact@v5
+        with:
+          name: wikidata-raw
+          path: build/out
+          run-id: ${{ inputs.reuse_run }}
+          github-token: ${{ github.token }}
+      - name: Collect Wikidata
+        id: wikidata
+        if: ${{ inputs.reuse_run == '' }}
+        continue-on-error: true
+        timeout-minutes: 150
+        run: python build/wikidata.py build/out
+      - name: If Wikidata could not be reached, use the newest saved Wikidata download
+        if: ${{ inputs.reuse_run == '' && steps.wikidata.outcome == 'failure' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "::warning::Wikidata stayed busy: building with the newest saved Wikidata download instead"
+          for run in $(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/build.yml/runs?status=success&per_page=10" -q '.workflow_runs[].id'); do
+            art=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/artifacts" -q '.artifacts[]|select(.name=="wikidata-raw" and (.expired|not))|.id' | head -1)
+            if [ -n "$art" ]; then
+              gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$art/zip" > wd.zip && unzip -oq wd.zip -d build/out && rm wd.zip
+              echo "using Wikidata from build $run"; exit 0
+            fi
+          done
+          echo "::error::no saved Wikidata download either"; exit 1
+      - name: Keep the raw Wikidata files for reuse
+        uses: actions/upload-artifact@v5
+        with:
+          name: wikidata-raw
+          path: |
+            build/out/games.jsonl
+            build/out/entities.json
+          retention-days: 14
+
+      # Optional sources: a failure here never stops the build; the database is built without that source.
+      - name: Wikipedia review boxes
+        continue-on-error: true
+        timeout-minutes: 90
+        run: python build/wikipedia.py build/out
+      - name: IGDB critic averages (uses the project's IGDB_CLIENT_ID / IGDB_CLIENT_SECRET secrets)
+        continue-on-error: true
+        env:
+          IGDB_CLIENT_ID: ${{ secrets.IGDB_CLIENT_ID }}
+          IGDB_CLIENT_SECRET: ${{ secrets.IGDB_CLIENT_SECRET }}
+        run: python build/igdb.py build/out
+      - name: Keep IGDB platform lists for the LaunchBox diagnostics
+        continue-on-error: true
+        uses: actions/upload-artifact@v5
+        with:
+          name: igdb-facts
+          path: build/out/igdb_facts.json
+          retention-days: 14
+          if-no-files-found: ignore
+      - name: Steam store scores (collected hourly in the private player history)
+        continue-on-error: true
+        env:
+          HISTORY_TOKEN: ${{ secrets.HISTORY_TOKEN }}
+        run: |
+          mkdir -p dl
+          bash players/connect_history.sh && git show history/data:data/steam_store.csv > dl/steam_store.csv || true
+          python build/steam_scores.py dl/steam_store.csv build/out
+      - name: Download LaunchBox metadata
+        id: lbdl
+        continue-on-error: true
+        run: |
+          mkdir -p dl && curl -fsSL --retry 3 -A "LOLAS-database (github.com/SimplyAustinYT/lolas-database)" \
+            -o dl/Metadata.zip https://gamesdb.launchbox-app.com/Metadata.zip
+          unzip -oq dl/Metadata.zip Metadata.xml -d dl && ls -la dl
+      - name: Platform map
+        run: |
+          if [ -f dl/Metadata.xml ]; then python build/launchbox.py platforms dl/Metadata.xml build/out/lb_platforms.txt || true; fi
+          python build/platforms.py build/out build/out/lb_platforms.txt
+      - name: LaunchBox link
+        if: ${{ steps.lbdl.outcome == 'success' }}
+        continue-on-error: true
+        run: python build/launchbox.py match dl/Metadata.xml build/out
+      - name: Platform sources (LaunchBox platform names, frontend lists, IGDB platforms)
+        continue-on-error: true
+        env:
+          IGDB_CLIENT_ID: ${{ secrets.IGDB_CLIENT_ID }}
+          IGDB_CLIENT_SECRET: ${{ secrets.IGDB_CLIENT_SECRET }}
+        run: |
+          if [ -f dl/Metadata.xml ]; then python tools/platforms/collect.py build/px --metadata dl/Metadata.xml
+          else python tools/platforms/collect.py build/px; fi
+      - name: Remove LaunchBox files
+        if: always()
+        run: rm -rf dl/Metadata.zip dl/Metadata.xml
+      - name: No-Intro / Redump / TOSEC names, serials and checksums (libretro-database)
+        continue-on-error: true
+        run: |
+          git clone -q --depth 1 --filter=blob:none --sparse https://github.com/libretro/libretro-database dl/libretro
+          git -C dl/libretro sparse-checkout set metadat/no-intro metadat/redump metadat/tosec metadat/serial metadat/homebrew metadat/maxusers metadat/esrb
+          python build/libretro.py dl/libretro build/out
+      - name: Emulator compatibility
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python build/gh_issues.py xenia-project/game-compatibility dl/xenia.jsonl || true
+          python build/gh_issues.py shadps4-compatibility/shadps4-game-compatibility dl/shadps4.jsonl || python build/gh_issues.py shadps4-emu/shadps4-game-compatibility dl/shadps4.jsonl || true
+          python build/gh_issues.py Vita3K/compatibility dl/vita3k.jsonl || true
+          curl -fsSL --retry 3 -A "LOLAS-database" -o dl/rpcs3.json "https://rpcs3.net/compatibility?api=v1&export" || true
+          curl -fsSL --retry 3 -o dl/pcsx2.yaml https://raw.githubusercontent.com/PCSX2/pcsx2/master/bin/resources/GameIndex.yaml || true
+          curl -fsSL --retry 3 -o dl/azahar.json https://raw.githubusercontent.com/azahar-emu/compatibility-list/master/compatibility_list.json || true
+          curl -fsSL --retry 3 -A "LOLAS-database" -o dl/xemu.json https://xemu.app/compat.json || true
+          python build/compat.py build/out dl/rpcs3.json dl/pcsx2.yaml dl/xenia.jsonl dl/shadps4.jsonl dl/vita3k.jsonl dl/azahar.json dl/xemu.json
+
+      - name: How many wikis cover each game (one Wikidata query; works even when the big download fell back)
+        continue-on-error: true
+        timeout-minutes: 15
+        run: python build/wikis.py build/out
+      - name: Today's prices and performance (from the hourly market collector, private history)
+        continue-on-error: true
+        env:
+          HISTORY_TOKEN: ${{ secrets.HISTORY_TOKEN }}
+        run: |
+          mkdir -p dl/market-data
+          (git remote get-url history >/dev/null 2>&1 || bash players/connect_history.sh) && \
+            git archive history/data data/market/current | tar -x -C dl/market-data || true
+          python build/market_facts.py build/out/games.jsonl dl/market-data/data build/out
+      - name: Assemble and check
+        run: python build/assemble.py build/out
+      - name: Number of players and ESRB ratings (libretro-database, through linked checksums)
+        continue-on-error: true
+        run: test -d dl/libretro/metadat && python build/libretro_facts.py dl/libretro build/out/lolas-db.jsonl.gz
+      - name: Data sweep
+        run: python build/audit.py build/out
+      - name: Console-cartridge arcade cabinets from MAME (PlayChoice-10, Super System, Mega-Tech, Mega Play...)
+        continue-on-error: true
+        run: |
+          git clone -q --depth 1 --filter=blob:none --sparse https://github.com/mamedev/mame dl/mame
+          git -C dl/mame sparse-checkout set src/mame
+          python tools/platforms/mame_cabinets.py dl/mame/src/mame build/px/mame_cabinets.json
+          python build/mame_sets.py scan dl/mame/src/mame build/px/mame_sets.json || true
+          rm -rf dl/mame
+      - name: Platform list (one platform per machine, LaunchBox names, systems as filters; see FORMAT.md)
+        continue-on-error: true
+        run: |
+          python tools/platforms/collect.py build/px --keep --db build/out/lolas-db.jsonl.gz
+          python tools/platforms/draft.py build/px build/px/draft
+          python tools/platforms/sales.py build/px/draft/xref.json build/px/platform_sales.json || echo "::warning::platform sales not read this week"
+          python tools/platforms/attach.py build/out/lolas-db.jsonl.gz build/px/draft/xref.json build/px/mame_cabinets.json build/px/platform_sales.json
+          cp build/px/draft/decisions.md build/out/platforms_decisions.md
+          { echo "## Platform list"; head -3 build/px/draft/decisions.md | tail -1; } >> "$GITHUB_STEP_SUMMARY"
+      - name: MAME set names for arcade games (sf2.zip -> Street Fighter II)
+        continue-on-error: true
+        run: test -f build/px/mame_sets.json && python build/mame_sets.py attach build/out/lolas-db.jsonl.gz build/px/mame_sets.json
+      - name: RetroAchievements sets (needs the RA_API_KEY secret; skipped without it)
+        continue-on-error: true
+        env:
+          RA_API_KEY: ${{ secrets.RA_API_KEY }}
+        run: python build/retroachievements.py build/out/lolas-db.jsonl.gz
+      - name: Recompilations and native PC ports (awesome-decomp-games list)
+        continue-on-error: true
+        run: python build/recomp.py build/out/lolas-db.jsonl.gz
+      - name: Compare sources with last week
+        id: sources
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p dl/prev && gh release download db-latest -p lolas-db.jsonl.gz -D dl/prev --clobber || true
+          python tools/source_check.py build/out/lolas-db.jsonl.gz dl/prev/lolas-db.jsonl.gz build/out/sources_report.md
+      - name: Summary
+        if: always()
+        run: |
+          for f in report sources_report platforms_report wikipedia_report igdb_report lbdb_report dumps_report compat_report audit; do
+            [ -f build/out/$f.md ] && tee -a "$GITHUB_STEP_SUMMARY" < build/out/$f.md && echo >> "$GITHUB_STEP_SUMMARY"
+          done
+          ls -la build/out
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="db-latest"
+          gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --title "LOLAS database (latest)" \
+            --notes "Latest weekly build."
+          files="build/out/lolas-db.jsonl.gz build/out/report.md build/out/audit.md"
+          [ -f build/out/platforms_decisions.md ] && files="$files build/out/platforms_decisions.md"
+          for f in sources_report platforms_report wikipedia_report igdb_report lbdb_report dumps_report compat_report; do [ -f build/out/$f.md ] && files="$files build/out/$f.md"; done
+          for old in lolas-db.json.gz lolas-helper.jsonl.gz; do gh release delete-asset "$tag" "$old" -y 2>/dev/null || true; done
+          gh release upload "$tag" $files --clobber
+          gh release edit "$tag" --notes "Built $(date -u +%F). Download lolas-db.jsonl.gz (the whole database, one file; see FORMAT.md). Reports: report.md, audit.md and the per-source reports. Sources and licences: CREDITS.md."
+      - name: Flag a source that dropped (the database is already published; this opens the alert)
+        if: ${{ steps.sources.outputs.dropped == '1' }}
+        run: |
+          echo "::error::A data source fell by more than 30% since last week - see sources_report.md"
+          sed -n '/## Dropped sources/,$p' build/out/sources_report.md
+          exit 1

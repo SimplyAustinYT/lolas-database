@@ -1,0 +1,113 @@
+name: Website
+# The unlisted LOLAS database website on GitHub Pages: rebuilt after each database build and
+# every few hours so the player graphs stay fresh. noindex + robots.txt keep it out of search engines.
+on:
+  workflow_run:
+    workflows: ["Build database"]
+    types: [completed]
+  push:                       # a change to the site itself goes live straight away
+    branches: [main]
+    paths: ["site/**", "catalog/**", ".github/workflows/site.yml", "tests/smoke.mjs", "tests/test_site.py"]
+  schedule:
+    - cron: "41 */6 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read               # to show when each automatic job last ran, on the About page
+  pages: write
+  id-token: write
+concurrency:
+  group: website
+  cancel-in-progress: true
+jobs:
+  build:
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url || steps.deploy2.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Load the private engine
+        env:
+          HISTORY_TOKEN: ${{ secrets.HISTORY_TOKEN }}
+        run: bash players/engine.sh
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.12" }
+      - run: python -m pip install -q pytest && python -m pytest -q --tb=line -p no:cacheprovider tests/test_site.py
+      - name: Get the database and the player data
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HISTORY_TOKEN: ${{ secrets.HISTORY_TOKEN }}
+        run: |
+          mkdir -p dl
+          gh release download db-latest -p lolas-db.jsonl.gz -D dl
+          bash players/connect_history.sh && git worktree add -q dl/store history/data || echo "::warning::player history not reachable; site built without it"
+      - name: Build the site
+        env:
+          HISTORY_API: ${{ vars.HISTORY_API || 'https://lolas-history.austin-ef3.workers.dev' }}   # the history gatekeeper (Cloudflare Worker)
+          SITE_PUBLIC: ${{ vars.SITE_PUBLIC }}   # "1" at launch: search engines may index the site (unlisted until then)
+        run: python site/build_site.py dl/lolas-db.jsonl.gz dl/store/data _site
+      - name: Record when each automatic job last ran (the About page's status panel)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import json, subprocess
+          jobs = [("keeper.yml", "Player counts (every hour)", 7), ("store.yml", "Steam store facts", 7), ("market.yml", "Prices", 3),
+                  ("media.yml", "Trailers, news and pre-release extras", 30), ("backup.yml", "Locked backup", 30),
+                  ("build.yml", "Game database (weekly)", 8 * 24), ("history-api.yml", "Player history for game pages", 3)]
+          out = []
+          for wf, label, hours in jobs:
+              def runs(*extra):
+                  r = subprocess.run(["gh", "run", "list", "-R", "${{ github.repository }}", "--workflow", wf, "-L", "1",
+                                      "--json", "createdAt,updatedAt,conclusion,status", *extra], capture_output=True, text=True)
+                  try: return (json.loads(r.stdout or "[]") or [None])[0]
+                  except ValueError: return None
+              ok, last = runs("--status", "success"), runs()
+              out.append([label, (ok or {}).get("updatedAt"), (last or {}).get("status"), (last or {}).get("conclusion"), hours])
+          # the newest hourly player sample (the keeper's runs last five hours, so its last finished run says little)
+          latest = None
+          import glob, os, re
+          files = sorted(glob.glob("dl/store/data/raw/*/[0-9][0-9][0-9][0-9].csv"))   # one file per hourly sample
+          if files:
+              day, hhmm = files[-1].split("/")[-2], os.path.basename(files[-1])[:4]
+              if re.fullmatch(r"\d{4}-\d{2}-\d{2}", day): latest = f"{day}T{hhmm[:2]}:{hhmm[2:]}Z"
+          print("newest player sample:", latest)
+          json.dump({"jobs": out, "latest_sample": latest}, open("_site/data/status.json", "w"))
+          print(json.dumps(out, indent=1))
+          PY
+      - uses: actions/setup-node@v5
+        with: { node-version: "22" }
+      - name: Publish the page code without its comments
+        # visitors get the same code minus the notes written for us (comments only: nothing renamed or reordered),
+        # and the checks below run on exactly what is published
+        run: |
+          set -e
+          npx -y terser@5.51.4 _site/app.js --comments false --ecma 2022 -o _site/app.stripped.js
+          node --check _site/app.stripped.js
+          mv _site/app.stripped.js _site/app.js
+          if grep -q "fame every platform" _site/app.js; then echo "::error::comments were not removed"; exit 1; fi
+          python3 -c "import re,io;p='_site/app.css';s=open(p,encoding='utf-8').read();open(p,'w',encoding='utf-8').write(re.sub(r'/\*.*?\*/','',s,flags=re.S))"
+          ls -l _site/app.js _site/app.css
+      - name: Check every main page in a real browser before it goes live
+        timeout-minutes: 10
+        run: |
+          npm i --no-save --silent playwright@1.66.1 && npx playwright install --with-deps chromium >/dev/null
+          (cd _site && python -m http.server 8000 --bind 127.0.0.1 >/dev/null 2>&1 &)
+          sleep 2
+          node tests/smoke.mjs http://127.0.0.1:8000/
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: _site }
+      # GitHub's deploy sometimes can't find the package it was just given ("artifact not found"): wait, then try again
+      - id: deploy
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+      - name: Wait before trying the deploy again
+        if: steps.deploy.outcome == 'failure'
+        run: sleep 90
+      - id: deploy2
+        if: steps.deploy.outcome == 'failure'
+        uses: actions/deploy-pages@v4

@@ -1,0 +1,32 @@
+name: Shrink player history
+# Monthly, after the archive job (1st-7th): checks every archived month's backup, then replaces the private
+# history branch's long chain of saves with one save holding the identical files, so the repo stays small.
+on:
+  schedule:
+    - cron: "17 5 8 * *"     # the 8th of each month
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "1 = check only and change nothing, 0 = shrink for real"
+        required: false
+        default: "1"
+permissions:
+  contents: read
+concurrency:
+  group: history-squash
+  cancel-in-progress: false
+jobs:
+  squash:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - name: Connect the private player history
+        env:
+          HISTORY_TOKEN: ${{ secrets.HISTORY_TOKEN }}
+        run: bash players/connect_history.sh
+      - name: Check the backups, then shrink
+        env:
+          GH_TOKEN: ${{ secrets.HISTORY_TOKEN }}
+          DRY_RUN: ${{ github.event_name == 'schedule' && '0' || inputs.dry_run }}
+        run: bash players/squash.sh

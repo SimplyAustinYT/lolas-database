@@ -1,0 +1,26 @@
+{
+  "about": "Which other machines play a platform's games, from the makers' own backwards compatibility. games: all (every game), most (nearly every game), some (a list the maker picked). Checked December 2026.",
+  "plays_on": {
+    "gb": [["gbc", "all", ""], ["gba", "all", "not the Game Boy Micro"], ["snes", "all", "with the Super Game Boy adaptor"], ["gc", "all", "with the Game Boy Player"]],
+    "gbc": [["gba", "all", "colour games; not the Game Boy Micro"], ["gc", "all", "with the Game Boy Player"]],
+    "gba": [["nds", "all", "the original DS and DS Lite, which have a Game Boy Advance slot"], ["gc", "all", "with the Game Boy Player"]],
+    "nds": [["3ds", "all", "every 3DS and 2DS"]],
+    "gc": [["wii", "all", "the first Wii models, which have GameCube controller and memory card ports"]],
+    "wii": [["wiiu", "all", "Wii discs and downloaded Wii games, in the Wii U's Wii mode"]],
+    "switch": [["nintendo-switch-2", "most", "Switch 2 plays nearly all Switch games, some as Switch 2 Editions"]],
+    "psx": [["ps2", "most", ""], ["ps3", "most", "every PS3 model"]],
+    "ps2": [["ps3", "most", "only the first PS3 models (with the PS2 chips); later ones play the PS2 Classics sold digitally"]],
+    "ps4": [["ps5", "most", "PS5 plays nearly all PS4 games"]],
+    "psp": [["psvita", "some", "PSP games bought from the PlayStation Store; not UMD discs"]],
+    "xbox": [["xbox360", "some", "a list of original Xbox games Microsoft picked"], ["x1", "some", "a list Microsoft picked"], ["microsoft-xbox-series-x-s", "some", "a list Microsoft picked"]],
+    "xbox360": [["x1", "some", "the backward compatible games Microsoft lists"], ["microsoft-xbox-series-x-s", "some", "the backward compatible games Microsoft lists"]],
+    "x1": [["microsoft-xbox-series-x-s", "most", "nearly every Xbox One game, apart from Kinect games"]],
+    "sega-sg-1000": [["mastersystem", "all", "the Japanese Mark III and Master System play SG-1000 cartridges"]],
+    "mastersystem": [["megadrive", "most", "with the Power Base Converter (Mega Adaptor)"], ["gamegear", "most", "with the Master Gear Converter"]],
+    "atari2600": [["atari7800", "most", ""]],
+    "ngp": [["ngpc", "all", ""]],
+    "wonderswan": [["wonderswancolor", "all", ""]],
+    "pcengine": [["supergrafx", "all", ""], ["pcenginecd", "all", "the CD unit's base console and the Duo play HuCards"]],
+    "c64": [["c128", "most", "in its C64 mode"]]
+  }
+}
