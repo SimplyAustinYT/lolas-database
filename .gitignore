@@ -32,6 +32,7 @@ history-api/build.py
 lab/
 market/collect.py
 market/media.py
+market/emu_releases.py
 matching/matcher.py
 players/archive.py
 players/build_list.py

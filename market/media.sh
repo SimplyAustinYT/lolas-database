@@ -6,6 +6,7 @@ rm -rf mk; git worktree prune
 git fetch -q history data || { echo "cannot reach the private history"; exit 1; }
 git worktree add -q mk history/data && git -C mk checkout -q -B data
 python market/media.py dl/lolas-db.jsonl.gz mk/data; code=$?
+python market/emu_releases.py catalog/tools.json mk/data/media/emulators.json || echo "emulator releases not read this time"
 cd mk
 git config user.name "lolas-database bot"; git config user.email "actions@users.noreply.github.com"
 git add -A data/media

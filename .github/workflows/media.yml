@@ -35,4 +35,5 @@ jobs:
         env:
           IGDB_CLIENT_ID: ${{ secrets.IGDB_CLIENT_ID }}
           IGDB_CLIENT_SECRET: ${{ secrets.IGDB_CLIENT_SECRET }}
+          GH_TOKEN: ${{ github.token }}
         run: bash market/media.sh
