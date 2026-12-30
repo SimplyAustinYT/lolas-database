@@ -2276,21 +2276,23 @@
         </tbody></table>
         <p style="margin:0">Games carry their IGDB, Steam, MobyGames, Giant Bomb, GameFAQs, HowLongToBeat and other ids, and the file's header maps LaunchBox game ids to games. Each platform carries its ScreenScraper, TheGamesDB and libretro ids and the names EmulationStation, Batocera, RetroPie and Playnite give it, so the data can be joined to almost any library. The <a href="#/lookup">ROM lookup</a> page shows the checksum and serial files at work.</p>
       </div>
-      <div class="panel" id="credits"><h2>Sources and credits</h2><table class="list"><tbody>
-        <tr><td>Wikidata</td><td>names, platforms, dates, people, series, links (CC0)</td></tr>
-        <tr><td>Wikipedia</td><td>Metacritic and GameRankings scores from review boxes (CC BY-SA)</td></tr>
-        <tr><td>Steam</td><td>player counts every hour, review summaries, pictures, and developers, publishers and genres where Wikidata has none</td></tr>
-        <tr><td>OpenCritic</td><td>Top Critic Average and Critics Recommend, via Wikidata</td></tr>
-        <tr><td>IGDB</td><td>critic averages, picture IDs, and release years, platforms, developers, publishers and genres where Wikidata and Steam have none (Powered by IGDB)</td></tr>
-        <tr><td>LaunchBox Games Database</td><td>ID links only</td></tr>
-        <tr><td>libretro-database</td><td>No-Intro and Redump names (MIT)</td></tr>
-        <tr><td>RPCS3, PCSX2, Xenia, shadPS4, Vita3K, Azahar, xemu</td><td>emulator compatibility ratings</td></tr>
-        <tr><td>awesome-decomp-games</td><td>recompilations and native PC ports (CC0)</td></tr>
-        <tr><td><a href="https://gamesdb.launchbox-app.com/" target="_blank" rel="noopener noreferrer">LaunchBox Games Database</a></td><td>platform hardware facts (taken from Wikipedia)</td></tr>
-        <tr><td><a href="https://decompbuddy.com" target="_blank" rel="noopener noreferrer">Decomp Buddy</a></td><td>more recompilations and PC ports, and which were taken down by a legal notice</td></tr>
-        <tr><td>RetroAchievements</td><td>which games have achievement sets</td></tr>
-        <tr><td><a href="https://returnyoutubedislike.com" target="_blank" rel="noopener noreferrer">Return YouTube Dislike</a></td><td>how people react to trailers, for the hype meter</td></tr>
-      </tbody></table><p class="note" style="margin:12px 0 0">Full credits and licences are in CREDITS.md in the database's repository.</p></div></div></div></div>`;
+      <div class="panel" id="credits"><h2>Sources and credits</h2><p class="note" style="margin:0 0 8px">Thank you to everyone behind these projects. Each is used within its own licence and terms.</p><table class="list"><tbody>
+        <tr><td><a href="https://www.wikidata.org/" target="_blank" rel="noopener noreferrer">Wikidata</a></td><td>game details (CC0)</td></tr>
+        <tr><td><a href="https://en.wikipedia.org/" target="_blank" rel="noopener noreferrer">Wikipedia</a></td><td>review scores and console facts (CC BY-SA)</td></tr>
+        <tr><td><a href="https://store.steampowered.com/" target="_blank" rel="noopener noreferrer">Steam</a></td><td>player counts, reviews, prices, store details and pictures. Data provided by Steam; not affiliated with Valve</td></tr>
+        <tr><td><a href="https://www.igdb.com/" target="_blank" rel="noopener noreferrer">IGDB</a></td><td>critic scores, pictures, play times and game details. Powered by IGDB</td></tr>
+        <tr><td><a href="https://opencritic.com/" target="_blank" rel="noopener noreferrer">OpenCritic</a></td><td>critic scores</td></tr>
+        <tr><td><a href="https://steamspy.com/" target="_blank" rel="noopener noreferrer">SteamSpy</a></td><td>owner and play time estimates</td></tr>
+        <tr><td><a href="https://www.cheapshark.com/" target="_blank" rel="noopener noreferrer">CheapShark</a>, <a href="https://gg.deals/" target="_blank" rel="noopener noreferrer">GG.deals</a></td><td>prices and deals</td></tr>
+        <tr><td><a href="https://www.youtube.com/" target="_blank" rel="noopener noreferrer">YouTube</a></td><td>trailers</td></tr>
+        <tr><td><a href="https://returnyoutubedislike.com" target="_blank" rel="noopener noreferrer">Return YouTube Dislike</a></td><td>trailer reactions</td></tr>
+        <tr><td><a href="https://gamesdb.launchbox-app.com/" target="_blank" rel="noopener noreferrer">LaunchBox Games Database</a></td><td>LaunchBox links and console facts</td></tr>
+        <tr><td><a href="https://github.com/libretro/libretro-database" target="_blank" rel="noopener noreferrer">libretro-database</a> with No-Intro, Redump, TOSEC and GameTDB</td><td>ROM and disc lookup (MIT)</td></tr>
+        <tr><td><a href="https://www.mamedev.org/" target="_blank" rel="noopener noreferrer">MAME</a></td><td>arcade game lookup (GPL)</td></tr>
+        <tr><td><a href="https://retroachievements.org/" target="_blank" rel="noopener noreferrer">RetroAchievements</a></td><td>achievements</td></tr>
+        <tr><td><a href="https://github.com/SubmitGame/awesome-decomp-games" target="_blank" rel="noopener noreferrer">awesome-decomp-games</a>, <a href="https://decompbuddy.com" target="_blank" rel="noopener noreferrer">Decomp Buddy</a></td><td>fan-made PC ports</td></tr>
+        <tr><td>RPCS3, PCSX2, Xenia, shadPS4, Vita3K, Azahar and xemu</td><td>emulator compatibility</td></tr>
+      </tbody></table><p class="note" style="margin:12px 0 0">Full credits and licences: <a href="https://github.com/SimplyAustinYT/lolas-database/blob/main/CREDITS.md" target="_blank" rel="noopener noreferrer">CREDITS.md</a>.</p></div></div></div></div>`;
   }
 
   let homeData = null;
