@@ -51,7 +51,8 @@
     "cd32",
     "cdtv",
     "supergrafx",
-    "pcfx"
+    "pcfx",
+    "neogeocd"
    ],
    "about": "One app that runs many emulators (called cores) with the same menus, controls, save states and shaders."
   },
