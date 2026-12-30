@@ -161,6 +161,8 @@
   }).observe(document.querySelector("title"), { childList: true });
   async function route() {
     // "#/about#use-the-data": page, then a section. Split before decoding, so a searched "C#" (sent as %23) stays whole
+    // short links people will guess: #/credits and #/sources are sections of the About page
+    if (/^#\/?(credits|sources)\/?$/i.test(location.hash)) { location.replace("#/about#credits"); return; }
     const [rawH, rawAnchor] = location.hash.replace(/^#\/?/, "").split("#");
     const h = decodeURIComponent(rawH || ""), anchor = rawAnchor ? decodeURIComponent(rawAnchor).replace(/[^\w-]/g, "") : "";
     const [page, ...rest] = h.split("/");
@@ -2274,7 +2276,7 @@
         </tbody></table>
         <p style="margin:0">Games carry their IGDB, Steam, MobyGames, Giant Bomb, GameFAQs, HowLongToBeat and other ids, and the file's header maps LaunchBox game ids to games. Each platform carries its ScreenScraper, TheGamesDB and libretro ids and the names EmulationStation, Batocera, RetroPie and Playnite give it, so the data can be joined to almost any library. The <a href="#/lookup">ROM lookup</a> page shows the checksum and serial files at work.</p>
       </div>
-      <div class="panel"><h2>Sources</h2><table class="list"><tbody>
+      <div class="panel" id="credits"><h2>Sources and credits</h2><table class="list"><tbody>
         <tr><td>Wikidata</td><td>names, platforms, dates, people, series, links (CC0)</td></tr>
         <tr><td>Wikipedia</td><td>Metacritic and GameRankings scores from review boxes (CC BY-SA)</td></tr>
         <tr><td>Steam</td><td>player counts every hour, review summaries, pictures, and developers, publishers and genres where Wikidata has none</td></tr>

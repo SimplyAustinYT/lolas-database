@@ -9,7 +9,7 @@ const pages = [
   ["#/platforms", ".pf-card"], ["#/platform/nintendo-switch", ".list-rows .row"], ["#/platform/windows", ".list-rows .row"],
   ["#/genre/action", ".list-rows .row"], ["#/game/Q29300592", ".game h1"], ["#/game/Q216995", ".ra-panel"], ["#/game/Q473852/on/windows", ".game h1"],
   ["#/subscriptions", ".svc"], ["#/subscriptions/gamepass", ".tier"], ["#/subscriptions/nso", ".tier"],
-  ["#/emulators", ".emu-tile"], ["#/emulators/psx", ".emu-band"], ["#/emulators/saturn", ".emu-looks"], ["#/platform/nintendo-switch", ".ph-specs"], ["#/emulators/frontends", "main a"], ["#/lookup", "main form"], ["#/about", "main h1"],
+  ["#/emulators", ".emu-tile"], ["#/emulators/psx", ".emu-band"], ["#/emulators/saturn", ".emu-looks"], ["#/platform/nintendo-switch", ".ph-specs"], ["#/emulators/frontends", "main a"], ["#/lookup", "main form"], ["#/about", "main h1"], ["#/credits", "#credits"],
   ["#/search/mario", "main a[href*='#/game/']"],
   ["#/upcoming", ".hype-key"], ["#/upcoming/ps", ".soon-hero"], ["#/ports", ".port-line"], ["#/ports/down", ".soon-hero"], ["#/game/Q97656849", ".cd"],
 ];
