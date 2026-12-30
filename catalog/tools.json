@@ -54,7 +54,8 @@
     "pcfx",
     "neogeocd"
    ],
-   "about": "One app that runs many emulators (called cores) with the same menus, controls, save states and shaders."
+   "about": "One app that runs many emulators (called cores) with the same menus, controls, save states and shaders.",
+   "achievements": true
   },
   {
    "id": "mame",
@@ -252,7 +253,8 @@
     "gc",
     "wii"
    ],
-   "about": "GameCube and Wii emulator with high-resolution rendering and netplay."
+   "about": "GameCube and Wii emulator with high-resolution rendering and netplay.",
+   "achievements": true
   },
   {
    "id": "cemu",
@@ -481,7 +483,8 @@
    "systems": [
     "psx"
    ],
-   "about": "Fast PlayStation emulator with upscaling and widescreen options."
+   "about": "Fast PlayStation emulator with upscaling and widescreen options.",
+   "achievements": true
   },
   {
    "id": "pcsx2",
@@ -498,7 +501,8 @@
     "ps2"
    ],
    "compat": "PCSX2",
-   "about": "PlayStation 2 emulator."
+   "about": "PlayStation 2 emulator.",
+   "achievements": true
   },
   {
    "id": "rpcs3",
@@ -550,7 +554,8 @@
    "systems": [
     "psp"
    ],
-   "about": "PSP emulator for almost every device."
+   "about": "PSP emulator for almost every device.",
+   "achievements": true
   },
   {
    "id": "vita3k",

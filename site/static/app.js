@@ -524,6 +524,7 @@
     const card = (e, opts = {}) => `<div class="tool${opts.best ? " best" : ""}${opts.accurate ? " accurate" : ""}" id="t-${esc(e.id)}">
       <div class="tool-head"><b>${esc(opts.pick && opts.pick[1] ? opts.pick[1] : e.name)}</b>${opts.label ? `<span class="tool-best">${esc(opts.label)}</span>` : ""}${licBadge(e)}</div>
       ${opts.pick && opts.pick[2] ? `<p class="tool-pick">${esc(opts.pick[2])}</p>` : ""}
+      ${e.achievements ? `<span class="tool-ra" title="Has RetroAchievements built in">RetroAchievements</span>` : ""}
       ${e.os && e.os.length ? osChips(e) : ""}
       <p>${esc(e.about || "")}</p>
       ${!opts.noSystems && e.systems && e.systems.length ? `<div class="chips">${e.systems.slice(0, 8).map(([sp, nm]) => `<a class="chip" href="#/emulators/${esc(sp)}" style="--c:${brandColour({ name: nm })}">${esc(shortName(nm))}</a>`).join("")}${e.systems.length > 8 ? `<span class="chip more">+${e.systems.length - 8} more</span>` : ""}</div>` : ""}
@@ -1070,7 +1071,7 @@
         <div><b>${n(r.ach)}</b><span>achievements</span></div><div><b>${n(r.pts)}</b><span>points</span></div>${r.lb ? `<div><b>${n(r.lb)}</b><span>leaderboard${r.lb > 1 ? "s" : ""}</span></div>` : ""}</div></div>
       ${avg ? `<p class="ra-line">About <b>${n(avg)} points</b> per achievement: ${feel}. Harder achievements are worth more points.</p>` : ""}
       ${upd ? `<p class="ra-line">Set last updated ${esc(upd)}.</p>` : ""}
-      <p class="note" style="margin:8px 0 0">Earn them by playing in an emulator with RetroAchievements built in, such as RetroArch, DuckStation, PCSX2, PPSSPP or Dolphin, signed in with a free RetroAchievements account.</p></div>`;
+      <p class="note" style="margin:8px 0 0">Earn them by playing in an emulator with RetroAchievements built in, such as RetroArch, DuckStation, PCSX2, PPSSPP or Dolphin (marked on the <a href="#/emulators">emulator pages</a>), signed in with a free RetroAchievements account.</p></div>`;
   }
   function newsPanel(...a) { return guard("newsPanel", _newsPanel, a); }
   function _newsPanel(g) {
