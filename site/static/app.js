@@ -2271,9 +2271,9 @@
       <div class="panel"><h2>Sources</h2><table class="list"><tbody>
         <tr><td>Wikidata</td><td>names, platforms, dates, people, series, links (CC0)</td></tr>
         <tr><td>Wikipedia</td><td>Metacritic and GameRankings scores from review boxes (CC BY-SA)</td></tr>
-        <tr><td>Steam</td><td>player counts every hour, review summaries, pictures</td></tr>
+        <tr><td>Steam</td><td>player counts every hour, review summaries, pictures, and developers, publishers and genres where Wikidata has none</td></tr>
         <tr><td>OpenCritic</td><td>Top Critic Average and Critics Recommend, via Wikidata</td></tr>
-        <tr><td>IGDB</td><td>critic averages and picture IDs (Powered by IGDB)</td></tr>
+        <tr><td>IGDB</td><td>critic averages, picture IDs, and release years, platforms, developers, publishers and genres where Wikidata and Steam have none (Powered by IGDB)</td></tr>
         <tr><td>LaunchBox Games Database</td><td>ID links only</td></tr>
         <tr><td>libretro-database</td><td>No-Intro and Redump names (MIT)</td></tr>
         <tr><td>RPCS3, PCSX2, Xenia, shadPS4, Vita3K, Azahar, xemu</td><td>emulator compatibility ratings</td></tr>
