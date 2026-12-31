@@ -83,3 +83,4 @@ tools/platforms/mame_cabinets.py
 tools/platforms/sales.py
 tools/source_check.py
 tools/wikidata_ids_survey.py
+art/files/

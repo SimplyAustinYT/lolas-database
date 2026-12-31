@@ -1,0 +1,15 @@
+# Platform art for lolasdatabase.com (Cloudflare Worker with static assets, free plan).
+# The pictures are the site owner's own platform banners, logos, console photos and backgrounds, in
+# web sizes. They are not in this repository: .github/workflows/art.yml fetches them from a private
+# store and deploys them here. Only reachable at art.lolasdatabase.com, and only for the site's pages.
+name = "lolas-art"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+workers_dev = false
+preview_urls = false
+routes = [{ pattern = "art.lolasdatabase.com", custom_domain = true }]
+
+[assets]
+directory = "./files"
+binding = "ASSETS"
+run_worker_first = true

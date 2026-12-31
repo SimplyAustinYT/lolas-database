@@ -1,0 +1,32 @@
+name: Platform art
+# Deploys the site's platform art (banners, logos, console photos, backgrounds) to art.lolasdatabase.com.
+# The pictures are not in this repository: they come from a private branch of lolas-history.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: art
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - name: Fetch the pictures
+        env:
+          HISTORY_TOKEN: ${{ secrets.HISTORY_TOKEN }}
+        run: |
+          git clone -q --depth 1 --branch art "https://x-access-token:${HISTORY_TOKEN}@github.com/SimplyAustinYT/lolas-history.git" dl
+          mkdir -p art/files && cp -r dl/banner dl/logo dl/device dl/fanart art/files/
+          # only web pictures in the expected folders
+          find art/files -type f ! -regex '.*/\(banner\|logo\|device\|fanart\)/[a-z0-9-]*\.webp' -print -delete
+          find art/files -type f | wc -l
+      - uses: actions/setup-node@v5
+        with: { node-version: "22" }
+      - name: Deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: cd art && npx -y wrangler@4.177.0 deploy
