@@ -46,7 +46,7 @@
   const BOXART = "https://thumbnails.libretro.com/";
   const boxImg = (ref) => !ref ? null : ref.startsWith("r:") ? BOXART + ref.slice(2).split("/").map(enc).join("/")
     : ref.startsWith("a:") && /^[a-z0-9-]+\.mzstatic\.com\//.test(ref.slice(2)) ? "https://" + ref.slice(2) : null;
-  const isBox = (u) => /^https:\/\/(thumbnails\.libretro\.com|[a-z0-9-]+\.mzstatic\.com)\/|\/t_cover_/.test(u || "");
+  const isBox = (u) => /\/Named_Boxarts\/|^https:\/\/[a-z0-9-]+\.mzstatic\.com\/|\/t_cover_/.test(u || "");
   // An art box: tries each picture in turn, then shows the game's name on a styled panel.
   function art(urls, name, cls) {
     const list = urls.filter(Boolean);
