@@ -165,10 +165,12 @@ dl.kv dd{margin:0}
 .charts .tabs{flex-wrap:wrap}
 .up{color:#A1CD44;font-weight:700;margin-left:6px}.down{color:#E36A55;font-weight:700;margin-left:6px}
 /* filters */
-.filters{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;background:var(--panel);border-radius:4px;padding:12px 16px}
-.filters label{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--dim)}
-.filters select{max-width:230px;background:#316282;color:#fff;border:0;border-radius:3px;padding:8px 10px;font:500 13px 'Red Hat Display',sans-serif;min-height:36px}
-.filters .count{margin-left:auto}
+.filters{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));align-items:end;gap:12px 14px;background:var(--panel);border-radius:4px;padding:14px 16px}
+.filters label{display:flex;flex-direction:column;align-items:stretch;gap:5px;font-size:11.5px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--dim);min-width:0}
+.filters label:first-child{grid-column:span 2}
+.filters select,.filters input[type=search]{width:100%;text-transform:none;letter-spacing:0}
+.filters select{background:#316282;color:#fff;border:0;border-radius:3px;padding:8px 10px;font:500 13px 'Red Hat Display',sans-serif;min-height:36px}
+.filters .count{grid-column:1/-1;text-align:right;margin:0}
 .foot{background:var(--bar);color:var(--dim);font-size:12px;line-height:1.5;padding:22px 0 26px;border-top:1px solid var(--line);margin-top:auto;position:relative;z-index:1}
 .foot p{margin:4px auto;text-align:center;max-width:760px}
 @media (max-width:620px){.foot{padding:18px 0 22px}.foot p{text-align:left;font-size:11.5px}}
@@ -365,7 +367,7 @@ code{background:var(--card);padding:1px 5px;border-radius:3px;font-size:12px}
 /* platform pages: show-more button; game pages: the platform you came from */
 .more-btn{align-self:center;margin-top:4px;padding:9px 18px;border:1px solid rgba(255,255,255,.18);border-radius:4px;background:rgba(103,193,245,.12);color:#67c1f5;font:inherit;cursor:pointer}
 .more-btn:hover{background:rgba(103,193,245,.22)}.more-btn[hidden]{display:none}
-.filters input[type=search]{min-width:190px}
+.filters input[type=search]{min-width:0}
 .chip.here{outline:2px solid #67c1f5;outline-offset:-2px}
 .filters input[type=search]{background:#316282;color:#fff;border:0;border-radius:3px;padding:8px 10px;font:500 13px 'Red Hat Display',sans-serif;min-height:36px}
 .filters input[type=search]::placeholder{color:#a9c4d8}
@@ -834,11 +836,15 @@ code{background:var(--card);padding:1px 5px;border-radius:3px;font-size:12px}
 .ph-facts span{font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--dim)}
 .ph-facts b{font-size:20px;color:#fff}
 .ph-top{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
-.ph-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px}
+.ph-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px;align-items:start}
 .ph-years{display:flex;align-items:flex-end;gap:2px;height:120px;margin-top:10px}
 .ph-years i{flex:1;min-width:2px;background:var(--c,#66c0f4);background:linear-gradient(0deg,#3a8cc8,#66c0f4);border-radius:2px 2px 0 0;min-height:1px}
 .ph-axis{display:flex;justify-content:space-between;font-size:12px;color:var(--dim);margin-top:4px}
-.ph-line{display:flex;gap:12px;margin:6px 0;font-size:14px}.ph-line span{flex:none;width:120px;color:var(--dim);font-size:13px}
+/* a label column and a value column: only the label is fixed-width, the value (notes, chips, lists) takes the rest */
+.ph-line{display:grid;grid-template-columns:128px minmax(0,1fr);gap:4px 14px;align-items:baseline;margin:0;padding:9px 0;font-size:14px;line-height:1.45;border-top:1px solid rgba(255,255,255,.06)}
+.ph-line:first-of-type{border-top:0}
+.ph-line>span:first-child{color:var(--dim);font-size:12px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;padding-top:2px}
+.ph-line .note{display:block;margin-top:3px;font-size:13px;line-height:1.45}
 .plat-all h1.h2{font-size:22px;margin:0}
 h2.h3{font-size:16px;margin:0 0 4px}
 
@@ -922,8 +928,8 @@ h2.h3{font-size:16px;margin:0 0 4px}
 .pg-b a{box-shadow:inset 0 -3px 0 var(--c)}
 
 /* machines a platform's games play on */
-.pchips{display:flex;flex-wrap:wrap;gap:6px}
-.pchip{display:inline-flex;flex-direction:column;gap:1px;padding:6px 10px;border-radius:7px;background:#16202d;border:1px solid color-mix(in srgb,var(--c) 60%,transparent);box-shadow:inset 3px 0 0 var(--c);color:#fff;text-decoration:none;vertical-align:top;max-width:340px}
+.pchips{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:6px}
+.pchip{display:inline-flex;flex-direction:column;gap:1px;padding:6px 10px;border-radius:7px;background:#16202d;border:1px solid color-mix(in srgb,var(--c) 60%,transparent);box-shadow:inset 3px 0 0 var(--c);color:#fff;text-decoration:none;vertical-align:top;min-width:0}
 .pchip b{font-size:13px;font-weight:700}
 .pchip small{font-size:11.5px;color:#9fb2c2;line-height:1.3}
 .pchip:hover{background:color-mix(in srgb,var(--c) 30%,#16202d)}
@@ -1115,3 +1121,5 @@ h2.h3{font-size:16px;margin:0 0 4px}
 .ph-pres{margin-top:12px}.emu-pres{margin:6px 0;font-size:14px}
 .tool-ra{display:inline-block;margin:2px 0 6px;font-size:11px;font-weight:700;padding:2px 7px;border-radius:4px;background:rgba(229,177,67,.15);color:#e5b143}
 .tool-rel{margin:0 0 4px;font-size:12px;color:var(--muted,#8F98A0)}.tool-rel.old{color:#C98A7E}
+
+@media (max-width:560px){.filters label:first-child{grid-column:1/-1}.ph-line{grid-template-columns:1fr;gap:4px}}
