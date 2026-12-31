@@ -1141,3 +1141,6 @@ h2.h3{font-size:16px;margin:0 0 4px}
 .tool-rel{margin:0 0 4px;font-size:12px;color:var(--muted,#8F98A0)}.tool-rel.old{color:#C98A7E}
 
 @media (max-width:560px){.filters label:first-child{grid-column:1/-1}.ph-line{grid-template-columns:1fr;gap:4px}}
+
+/* box art and app icons shown whole on a soft dark backdrop (they are not wide pictures) */
+.art img.boxart{object-fit:contain;background:radial-gradient(ellipse at center,#24364a 0,#121b25 75%);padding:4px}

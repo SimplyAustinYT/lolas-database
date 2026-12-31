@@ -42,11 +42,16 @@
   const HDR = {};
   const steamImg = (appid, file) => STEAM + enc(appid) + "/" + (file === "header.jpg" && HDR[appid] ? HDR[appid].split("/").map(enc).join("/") : file);
   const igdbImg = (id, size) => IGDB + "t_" + size + "/" + enc(id) + ".jpg";
+  // Box art (libretro-thumbnails) and App Store icons, for games with no other picture: shown whole, not cropped
+  const BOXART = "https://thumbnails.libretro.com/";
+  const boxImg = (ref) => !ref ? null : ref.startsWith("r:") ? BOXART + ref.slice(2).split("/").map(enc).join("/")
+    : ref.startsWith("a:") && /^[a-z0-9-]+\.mzstatic\.com\//.test(ref.slice(2)) ? "https://" + ref.slice(2) : null;
+  const isBox = (u) => /^https:\/\/(thumbnails\.libretro\.com|[a-z0-9-]+\.mzstatic\.com)\/|\/t_cover_/.test(u || "");
   // An art box: tries each picture in turn, then shows the game's name on a styled panel.
   function art(urls, name, cls) {
     const list = urls.filter(Boolean);
     const data = esc(JSON.stringify(list.slice(1)));
-    const first = list[0] ? `<img src="${esc(list[0])}" alt="" loading="lazy" decoding="async" data-next="${data}">` : "";
+    const first = list[0] ? `<img src="${esc(list[0])}" alt="" loading="lazy" decoding="async" data-next="${data}"${isBox(list[0]) ? ' class="boxart"' : ""}>` : "";
     return `<div class="art ${cls || ""}" data-name="${esc(name || "")}">${first}${list.length ? "" : panel(name)}</div>`;
   }
   const panel = (name) => `<div class="title-panel">${esc(name)}</div>`;
@@ -66,7 +71,7 @@
     next(img) {
       let rest = [];
       try { rest = JSON.parse(img.dataset.next || "[]"); } catch (e) { rest = []; }
-      if (rest.length) { img.dataset.next = JSON.stringify(rest.slice(1)); img.src = rest[0]; return; }
+      if (rest.length) { img.dataset.next = JSON.stringify(rest.slice(1)); img.classList.toggle("boxart", isBox(rest[0])); img.src = rest[0]; return; }
       const box = img.parentNode; const name = box.closest("[data-name]");
       img.remove(); box.insertAdjacentHTML("beforeend", panel(name ? name.dataset.name : ""));
     },
@@ -76,9 +81,12 @@
     appid && steamImg(appid, "header.jpg"),
     igdb && igdb.artwork && igdbImg(igdb.artwork, "screenshot_med"),
     igdb && igdb.screenshot && igdbImg(igdb.screenshot, "screenshot_med"),
+    igdb && igdb.cover && igdbImg(igdb.cover, "cover_big"),
+    igdb && igdb.box && boxImg(igdb.box),
   ], name, cls);
 
-  const pic = (id) => (id ? { artwork: id } : null);
+  // a list's picture reference (see art_ref in the site build): an IGDB artwork id, or c:<cover>, r:<box art>, a:<app icon>
+  const pic = (id) => !id ? null : id.startsWith("c:") ? { cover: id.slice(2) } : /^[ra]:/.test(id) ? { box: id } : { artwork: id };
 
   // ---------- header: nav, search box with suggestions ----------
   function setNav(which) {
@@ -726,7 +734,7 @@
             <div class="lk-plats">${(plats || []).map((p) => `<span class="chip">${esc(p)}</span>`).join("")}</div>
             ${label.toUpperCase() !== String(hit[1]).toUpperCase() ? `<span class="lk-file">${esc(label)}</span>` : ""}</div>
           <div class="lk-match"><span class="lk-ok">✓ ${esc(MATCH[hit[0]] || hit[0])} match</span><code>${esc(hit[1])}</code></div>`;
-        loadGame(q).then((g) => { const box = row.querySelector(".lk-art"); if (g && box) box.innerHTML = capsuleArt(g.steam, pic((g.igdb || {}).cover || (g.igdb || {}).artwork), name, "small"); }).catch(() => {});
+        loadGame(q).then((g) => { const box = row.querySelector(".lk-art"); if (g && box) box.innerHTML = capsuleArt(g.steam, Object.assign({}, g.igdb || {}, g.box ? { box: g.box } : {}), name, "small"); }).catch(() => {});
       } else {
         misses++; found.push([label, "", "", "", "not found"]);
         row.innerHTML = `<div class="lk-art"></div><div class="lk-game"><span class="lk-name">${esc(label)}</span><span class="note">Not in the No-Intro, Redump or MAME lists. A hacked, translated or modified file has a different fingerprint.</span></div>
@@ -1304,7 +1312,7 @@
     if (ig.artwork) shots.push([igdbImg(ig.artwork, "1080p"), igdbImg(ig.artwork, "screenshot_med")]);
     if (g.steam) shots.push([steamImg(g.steam, "library_hero.jpg"), steamImg(g.steam, "library_hero.jpg")]);
     if (g.steam) shots.push([steamImg(g.steam, "capsule_616x353.jpg"), steamImg(g.steam, "capsule_616x353.jpg")]);
-    const side = [g.steam && steamImg(g.steam, "header.jpg"), ig.cover && igdbImg(ig.cover, "cover_big")];
+    const side = [g.steam && steamImg(g.steam, "header.jpg"), ig.cover && igdbImg(ig.cover, "cover_big"), boxImg(g.box)];
     let plat = g.platforms || [];
     // The platform the visitor came from (#/game/<id>/on/<platform page>) leads the breadcrumb and the chips;
     // otherwise the game's first platform does.
@@ -2291,6 +2299,8 @@
       <div class="panel" id="credits"><h2>Sources and credits</h2><p class="note" style="margin:0 0 8px">Thank you to everyone behind these projects. Each is used within its own licence and terms.</p><table class="list"><tbody>
         <tr><td><a href="https://www.wikidata.org/" target="_blank" rel="noopener noreferrer">Wikidata</a></td><td>game details (CC0)</td></tr>
         <tr><td><a href="https://en.wikipedia.org/" target="_blank" rel="noopener noreferrer">Wikipedia</a></td><td>review scores and console facts (CC BY-SA)</td></tr>
+        <tr><td><a href="https://github.com/libretro-thumbnails/libretro-thumbnails" target="_blank" rel="noopener noreferrer">libretro-thumbnails</a></td><td>box art for games with no other picture</td></tr>
+        <tr><td><a href="https://apps.apple.com/" target="_blank" rel="noopener noreferrer">App Store</a></td><td>app icons for App Store games</td></tr>
         <tr><td><a href="https://store.steampowered.com/" target="_blank" rel="noopener noreferrer">Steam</a></td><td>player counts, reviews, prices, store details and pictures. Data provided by Steam; not affiliated with Valve</td></tr>
         <tr><td><a href="https://www.igdb.com/" target="_blank" rel="noopener noreferrer">IGDB</a></td><td>critic scores, pictures, play times and game details. Powered by IGDB</td></tr>
         <tr><td><a href="https://opencritic.com/" target="_blank" rel="noopener noreferrer">OpenCritic</a></td><td>critic scores</td></tr>

@@ -124,6 +124,14 @@ jobs:
           git clone -q --depth 1 --filter=blob:none --sparse https://github.com/libretro/libretro-database dl/libretro
           git -C dl/libretro sparse-checkout set metadat/no-intro metadat/redump metadat/tosec metadat/serial metadat/homebrew metadat/maxusers metadat/esrb metadat/developer metadat/publisher metadat/releaseyear metadat/genre
           python build/libretro.py dl/libretro build/out
+      - name: Box art for games with no other picture (libretro-thumbnails; addresses only, nothing copied)
+        continue-on-error: true
+        timeout-minutes: 20
+        run: python build/thumbs.py build/out
+      - name: App Store icons for App Store games (Apple's public lookup; addresses only, nothing copied)
+        continue-on-error: true
+        timeout-minutes: 15
+        run: python build/apple_art.py build/out
       - name: Emulator compatibility
         continue-on-error: true
         env:
