@@ -46,7 +46,7 @@ jobs:
           bash players/connect_history.sh && git worktree add -q dl/store history/data || echo "::warning::player history not reachable; site built without it"
       - name: Build the site
         env:
-          HISTORY_API: ${{ vars.HISTORY_API || 'https://lolas-history.austin-ef3.workers.dev' }}   # the history gatekeeper (Cloudflare Worker)
+          HISTORY_API: ${{ vars.HISTORY_API || 'https://history.lolasdatabase.com' }}   # the history gatekeeper (Cloudflare Worker)
           SITE_PUBLIC: ${{ vars.SITE_PUBLIC }}   # "1" at launch: search engines may index the site (unlisted until then)
         run: python site/build_site.py dl/lolas-db.jsonl.gz dl/store/data _site
       - name: Record when each automatic job last ran (the About page's status panel)
