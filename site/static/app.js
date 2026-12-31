@@ -856,11 +856,13 @@
     const price = p ? `<span class="sub-pr"><b>${esc(money(p[0], p[1]))}</b><small>/mo</small></span>${p[3] && p[3] !== 1 ? `<span class="sub-billed">billed ${esc(money(p[2], p[1]))} ${p[3] === 12 ? "yearly" : `every ${p[3]} months`}</span>` : ""}`
       : `<span class="sub-billed">See price on its site</span>`;
     const what = how === "claim" ? "This month's free game: claim it, keep it while you're a member"
-      : how === "stream" ? "Stream the original, no download" : sid === "psplus" && tier === "Extra" ? "In the game library (also in Premium)"
+      : how === "stream" ? "Stream the original, no download" : sid === "psplus" && tier === "Extra" && !note ? "In the game library (also in Premium)"
       : "In the game library";
+    // "Also in Premium and Ultimate": only the cheapest tier gets a row, the dearer ones that have it are named
+    const text = note && /^Also in /.test(note) ? `${what} · ${note}` : (note || what);
     return `<a class="subrow sub-${esc(sid)}" href="${esc(url)}" target="_blank" rel="noopener nofollow">
       <span class="subrow-name"><b>${esc(sname)}</b><small>${esc(sname === tier ? "" : tier)}</small></span>
-      <span class="subrow-mid"><span class="subrow-how">${esc(SUB_HOW[how] || "Included")}</span><span class="subrow-what">${esc(note || what)}</span></span>
+      <span class="subrow-mid"><span class="subrow-how">${esc(SUB_HOW[how] || "Included")}</span><span class="subrow-what">${esc(text)}</span></span>
       <span class="subrow-price">${price}</span></a>`;
   }
   // Which machine a store sells for, to check a pre-order against the platforms a game is announced for
