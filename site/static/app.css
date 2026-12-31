@@ -679,6 +679,7 @@ code{background:var(--card);padding:1px 5px;border-radius:3px;font-size:12px}
 .st-steam{background:#1b2838;box-shadow:inset 0 0 0 1px #66c0f4}.st-epic{background:#2a2a2a;box-shadow:inset 0 0 0 1px #33bfff}
 .st-gog{background:#86328a}.st-xbox{background:#107c10}.st-ea{background:linear-gradient(125deg,#ff8a3d,#ff4f56 45%,#c4267f)}
 .st-ubi{background:linear-gradient(130deg,#1430e8,#7a1fd0)}.st-bnet{background:#148eff}.st-itch{background:#fa5c5c}.st-humble{background:#cb272c}
+.st-gj{background:#191919;color:#ccff00;box-shadow:inset 0 0 0 1px #2f7f6f}
 .plat-group h2 .note{font-weight:400;margin-left:6px}
 .plat-more{border:1px solid var(--line);border-radius:8px;background:var(--card);margin-top:10px}
 .plat-more summary{cursor:pointer;padding:14px 16px;font-weight:700;display:flex;gap:8px;align-items:baseline;list-style:none}

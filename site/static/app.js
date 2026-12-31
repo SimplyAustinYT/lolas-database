@@ -1639,7 +1639,7 @@
   const PC_STORES = [["Steam", "https://store.steampowered.com/", "steam"], ["Epic Games Store", "https://store.epicgames.com/", "epic"],
     ["GOG", "https://www.gog.com/", "gog"], ["Xbox app (PC)", "https://www.xbox.com/apps/xbox-app-for-pc", "xbox"],
     ["EA app", "https://www.ea.com/ea-app", "ea"], ["Ubisoft Connect", "https://www.ubisoft.com/ubisoft-connect", "ubi"],
-    ["Battle.net", "https://shop.battle.net/", "bnet"], ["itch.io", "https://itch.io/", "itch"], ["Humble Store", "https://www.humblebundle.com/store", "humble"]];
+    ["Battle.net", "https://shop.battle.net/", "bnet"], ["itch.io", "https://itch.io/", "itch"], ["Game Jolt", "https://gamejolt.com/", "gj"], ["Humble Store", "https://www.humblebundle.com/store", "humble"]];
   const GEN_NAMES = { 9: "Ninth generation", 8: "Eighth generation", 7: "Seventh generation", 6: "Sixth generation", 5: "Fifth generation",
     4: "Fourth generation (16-bit)", 3: "Third generation (8-bit)", 2: "Second generation", 1: "First generation" };
   const OTHER_GROUPS = [["Computer", "Home computers"], ["Handheld", "Other handhelds"], ["Arcade", "Arcade"], ["Mobile", "Phones and tablets"],
