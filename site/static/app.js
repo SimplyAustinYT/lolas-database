@@ -2132,7 +2132,10 @@
     const fams = {};
     d.plats.forEach((p, i) => (fams[famOf(p)] = fams[famOf(p)] || []).push(i));
     const pcount = new Array(d.plats.length).fill(0);
-    d.games.forEach((r) => { if (!(r[13] & 1)) r[9].forEach((i) => pcount[i]++); });
+    // a game counts for a platform it came out on; a re-release there (a collection, a port of an older game) only
+    // when "Include later releases" is ticked, so ticking Wii shows Wii games, not every old game sold again on it
+    const reOn = (r, i) => (r[15] || []).includes(i);
+    d.games.forEach((r) => { if (!(r[13] & 1)) r[9].forEach((i) => { if (st.re || !reOn(r, i)) pcount[i]++; }); });
     const famOrder = Object.keys(fams).sort((a, b) => fams[b].reduce((s, i) => s + pcount[i], 0) - fams[a].reduce((s, i) => s + pcount[i], 0));
     const tile = (g) => { const [st_, pc, nm] = g.art || [];
       const u = st_ ? steamImg(st_, "header.jpg") : pc ? igdbImg(pc, "screenshot_med") : "";
@@ -2155,7 +2158,8 @@
             <details${list("t").length ? " open" : ""}><summary>Theme</summary>${d.themes.map(([t, c], i) => c ? check("t", i, t, c, list("t").includes(i)) : "").join("")}</details>
             <details open><summary>Released</summary><select name="dec"><option value="">Any time</option>${decades.map((x) => `<option value="${x}"${String(x) === st.dec ? " selected" : ""}>${x}s</option>`).join("")}<option value="1960"${st.dec === "1960" ? " selected" : ""}>Before 1970</option></select></details>
             <details open><summary>Critic score</summary><select name="min"><option value="">Any</option>${[60, 75, 85, 90].map((x) => `<option value="${x}"${String(x) === st.min ? " selected" : ""}>${x}+</option>`).join("")}</select></details>
-            <details${st.ra || st.adult ? " open" : ""}><summary>More</summary>
+            <details${st.ra || st.adult || st.re ? " open" : ""}><summary>More</summary>
+              <label class="bf-check"><input type="checkbox" name="re"${st.re ? " checked" : ""}><span>Include later releases on a platform (re-releases, collections, older games)</span></label>
               <label class="bf-check"><input type="checkbox" name="ra"${st.ra ? " checked" : ""}><span>Has RetroAchievements</span></label>
               <label class="bf-check"><input type="checkbox" name="adult"${st.adult ? " checked" : ""}><span>Show adult games</span></label></details>
           </form></details>
@@ -2172,18 +2176,26 @@
       if (st.g) q.set("g", st.g); if (st.pick) q.set("pick", st.pick);
       for (const k of ["s", "p", "t"]) { const v = [...form.querySelectorAll(`input[data-k="${k}"]:checked`)].map((x) => x.value); if (v.length) q.set(k, v.join(",")); }
       for (const k of ["q", "dec", "min"]) { const v = form.elements[k] && form.elements[k].value.trim(); if (v) q.set(k, v); }
-      for (const k of ["ra", "adult"]) if (form.elements[k].checked) q.set(k, "1");
+      for (const k of ["ra", "adult", "re"]) if (form.elements[k].checked) q.set(k, "1");
       const so = app.querySelector('select[name="sort"]').value; if (so !== "pop") q.set("sort", so);
       history.replaceState(null, "", "#/browse/" + q.toString());
       return Object.fromEntries(q);
     };
     let shown = 48;
+    // with platforms ticked, a card names the ticked platform(s) the game is on, not where it first came out
+    const onWhat = (r, P, f) => {
+      if (!P.length) return r[7];
+      const hit = P.filter((x) => r[9].includes(x) && (f.re || !reOn(r, x)));
+      if (!hit.length) return r[7];
+      const names = hit.slice(0, 2).map((x) => SHORT.reduce((t, [re, to]) => t.replace(re, to), d.plats[x]) || d.plats[x]).join(", ");
+      return hit.every((x) => reOn(r, x)) ? names + " (later release)" : names;
+    };
     const draw = (reset) => {
       const f = save(); if (reset) shown = 48;
       const P = (f.p || "").split(",").filter(Boolean).map(Number), S = (f.s || "").split(",").filter(Boolean).map(Number), T = (f.t || "").split(",").filter(Boolean).map(Number);
       const gi = d.genres.findIndex((g) => g.id === f.g), year = new Date().getFullYear(), q = fold(f.q || ""), min = +f.min || 0, dec = +f.dec || 0;
       let rows = d.games.filter((r) => (f.adult || !(r[13] & 1)) && (gi < 0 || r[10].includes(gi)) && (!S.length || S.some((x) => r[11].includes(x)))
-        && (!P.length || P.some((x) => r[9].includes(x))) && (!T.length || T.some((x) => r[12].includes(x)))
+        && (!P.length || P.some((x) => r[9].includes(x) && (f.re || !reOn(r, x)))) && (!T.length || T.some((x) => r[12].includes(x)))
         && (!dec || (dec === 1960 ? r[2] && r[2] < 1970 : r[2] >= dec && r[2] < dec + 10)) && (!min || (numScore(r[3]) || 0) >= min)
         && (!f.ra || r[13] & 2) && (!q || fold(r[1]).includes(q))
         && (f.pick !== "new" || r[2] === year) && (f.pick !== "ra" || r[13] & 2) && (f.pick !== "best" && f.pick !== "gems" || numScore(r[3]) >= 85));
@@ -2197,7 +2209,7 @@
       rows.sort(by[sort] || by.pop);
       app.querySelector(".bf-count").textContent = `${n(rows.length)} game${rows.length === 1 ? "" : "s"}`;
       grid.innerHTML = rows.slice(0, shown).map((r) => `<a class="capsule" href="#/game/${esc(r[0])}" data-name="${esc(r[1])}">${capsuleArt(r[5], pic(r[6]), r[1])}
-        <div class="capsule-info"><b>${esc(r[1])}</b><span class="note">${esc([r[2], r[7]].filter(Boolean).join(" · "))}</span>${r[3] ? `<span class="cap-score">${badge(r[3], r[4])}</span>` : ""}</div></a>`).join("")
+        <div class="capsule-info"><b>${esc(r[1])}</b><span class="note">${esc([r[2], onWhat(r, P, f)].filter(Boolean).join(" · "))}</span>${r[3] ? `<span class="cap-score">${badge(r[3], r[4])}</span>` : ""}</div></a>`).join("")
         || `<p class="note">No games match all of these. Try removing a filter.</p>`;
       more.hidden = rows.length <= shown;
       // chips for what's chosen, each one removes itself
@@ -2218,7 +2230,11 @@
       q.delete("sort"); st.pick = q.get("pick") || ""; history.replaceState(null, "", "#/browse/" + q.toString());
       app.querySelectorAll(".bt-pick").forEach((x) => x.classList.toggle("on", x.dataset.pick === st.pick)); draw(true); }));
     form.addEventListener("input", () => draw(true));
-    form.addEventListener("change", () => draw(true));
+    form.addEventListener("change", (e) => {
+      // the later-releases box changes the platform counts too, so it redraws the whole page
+      if (e.target && e.target.name === "re") { browsePage(new URLSearchParams(save()).toString()); return; }
+      draw(true);
+    });
     form.addEventListener("submit", (e) => e.preventDefault());
     app.querySelector('select[name="sort"]').addEventListener("change", () => draw(true));
     more.addEventListener("click", () => { shown += 48; draw(false); });
