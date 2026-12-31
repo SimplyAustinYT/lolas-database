@@ -1201,7 +1201,7 @@
           ${dated ? `<span class="cd-timer" role="timer" aria-live="off">${unit("d", "days")}${unit("h", "hours")}${unit("m", "mins")}${unit("s", "secs")}</span>`
                   : `<span class="cd-big">${esc(g.year)}</span>`}
           <span class="cd-sub">${dated ? esc(when) : "No set release date yet · dates often move"}${g.media && g.media.hype ? ` · <b>${n(g.media.hype)}</b> following it on IGDB` : ""}</span></span>
-        <span class="cd-acts">${dated ? `<button type="button" class="cd-act" data-act="ics">📅 Add to calendar</button>` : ""}<button type="button" class="cd-act" data-act="watch" aria-pressed="false">☆ Watch</button></span>
+        <span class="cd-acts"><button type="button" class="cd-act" data-act="watch" aria-pressed="false">☆ Watch</button></span>
         ${g.steam ? `<a class="rc-tag cd-tag" href="https://store.steampowered.com/app/${encodeURIComponent(g.steam)}/" target="_blank" rel="noopener noreferrer">Wishlist on Steam <svg viewBox="0 0 8 12" width="7" height="10" aria-hidden="true"><path d="M1.5 1l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></a>` : ""}
         <span class="rc-glow cd-glow" aria-hidden="true"></span>
       </div>${dated ? `<p class="note recomp-note">Counts down to midnight on release day, your time. Stores often unlock at a set hour instead, and dates can still slip.</p>` : ""}</section>`;
@@ -1214,29 +1214,12 @@
     if (entry) w[id] = entry; else delete w[id];
     try { localStorage.setItem(WATCH_KEY, JSON.stringify(w)); return true; } catch (e) { return false; }
   }
-  // An all-day calendar event for release day (.ics opens in Google, Apple and Outlook calendars)
-  function releaseIcs(g) {
-    const d = g.date.replace(/-/g, ""), next = new Date(Date.parse(g.date + "T12:00:00Z") + 864e5).toISOString().slice(0, 10).replace(/-/g, "");
-    const txt = (x) => String(x).replace(/[\\;,]/g, (c) => "\\" + c).replace(/\r?\n/g, " ");
-    const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "");
-    return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//LOLAS//Game Sniffer//EN", "CALSCALE:GREGORIAN", "BEGIN:VEVENT",
-      `UID:${g.id}-release@lolas`, `DTSTAMP:${stamp}`, `DTSTART;VALUE=DATE:${d}`, `DTEND;VALUE=DATE:${next}`,
-      `SUMMARY:${txt(g.name + " is out")}`, `DESCRIPTION:${txt("Release day, as listed on the LOLAS Game Sniffer. Dates can change.")}`,
-      `URL:${location.origin + location.pathname}#/game/${g.id}`, "TRANSP:TRANSPARENT", "END:VEVENT", "END:VCALENDAR", ""].join("\r\n");
-  }
   function wireCountdown(g) {
     const box = document.querySelector(".cd");
     if (!box) return;
     const watch = box.querySelector('[data-act="watch"]');
     const show = () => { const on = !!watchList()[g.id]; watch.textContent = on ? "★ Watching" : "☆ Watch"; watch.setAttribute("aria-pressed", String(on)); };
     if (watch) { show(); watch.addEventListener("click", () => { const on = !!watchList()[g.id]; if (!setWatch(g.id, on ? null : [g.name, g.date || String(g.year || "")])) watch.textContent = "Can't save in this browser"; else show(); }); }
-    const ics = box.querySelector('[data-act="ics"]');
-    if (ics && g.date) ics.addEventListener("click", () => {
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(new Blob([releaseIcs(g)], { type: "text/calendar" }));
-      a.download = `${(g.name || "release").replace(/[^\w .-]+/g, "").trim().slice(0, 60) || "release"}.ics`;
-      a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-    });
   }
   function startCountdowns() {
     const els = [...document.querySelectorAll(".cd.dated")];
