@@ -1312,7 +1312,8 @@
     if (ig.artwork) shots.push([igdbImg(ig.artwork, "1080p"), igdbImg(ig.artwork, "screenshot_med")]);
     if (g.steam) shots.push([steamImg(g.steam, "library_hero.jpg"), steamImg(g.steam, "library_hero.jpg")]);
     if (g.steam) shots.push([steamImg(g.steam, "capsule_616x353.jpg"), steamImg(g.steam, "capsule_616x353.jpg")]);
-    const side = [g.steam && steamImg(g.steam, "header.jpg"), ig.cover && igdbImg(ig.cover, "cover_big"), boxImg(g.box)];
+    const ownBox = from && g.boxBy ? Object.entries(g.boxBy).find(([p]) => slug(p) === from) : null;
+    const side = [g.steam && steamImg(g.steam, "header.jpg"), ig.cover && igdbImg(ig.cover, "cover_big"), ownBox && boxImg(ownBox[1]), boxImg(g.box)];
     let plat = g.platforms || [];
     // The platform the visitor came from (#/game/<id>/on/<platform page>) leads the breadcrumb and the chips;
     // otherwise the game's first platform does.
