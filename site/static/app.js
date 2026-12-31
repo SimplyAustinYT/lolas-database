@@ -831,6 +831,7 @@
     if (r[7] === "pending") price = `<span class="s-pending">Check store</span>`;
     else if (r[7] === "unsold") price = `<span class="s-pending">See the store</span>`;
     else if (r[7] === "search") price = `<span class="s-pending">Find it in the store ↗</span>`;
+    else if (r[7] === "link") price = `<span class="s-pending">See the price on its site ↗</span>`;   // a shop with no price feed (Battle.net)
     else if (now == null) price = `<span class="note">price read weekly</span>`;
     else if (k === "steam") price = `<span class="sp">${off ? `<span class="sp-off">-${off}%</span><span class="sp-pr"><s>${m(was)}</s><b>${now === 0 ? "Free" : m(now)}</b></span>` : `<span class="sp-pr"><b>${now === 0 ? "Free to Play" : m(now)}</b></span>`}</span>`;
     else if (k === "xbox") price = `<span class="xp">${off ? `<span class="xp-tag">-${off}%</span><s>${m(was)}</s>` : ""}<b class="${off ? "sale" : ""}">${now === 0 ? "Free" : m(now)}</b></span>`;
