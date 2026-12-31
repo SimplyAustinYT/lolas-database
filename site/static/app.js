@@ -42,6 +42,11 @@
   const HDR = {};
   const steamImg = (appid, file) => STEAM + enc(appid) + "/" + (file === "header.jpg" && HDR[appid] ? HDR[appid].split("/").map(enc).join("/") : file);
   const igdbImg = (id, size) => IGDB + "t_" + size + "/" + enc(id) + ".jpg";
+  // The site's own platform art (banners like box fronts, console photos), from art.lolasdatabase.com.
+  // Not every platform has each picture: one that fails to load simply removes itself.
+  const OWN_ART = "https://art.lolasdatabase.com/";
+  const ownArt = (kind, slugName, cls) => `<img class="own-art ${cls}" src="${OWN_ART}${kind}/${enc(slugName)}.webp" alt="" loading="lazy" decoding="async">`;
+  document.addEventListener("error", (e) => { const t = e.target; if (t && t.classList && t.classList.contains("own-art")) t.remove(); }, true);
   // Box art (libretro-thumbnails) and App Store icons, for games with no other picture: shown whole, not cropped
   const BOXART = "https://thumbnails.libretro.com/";
   const boxImg = (ref) => !ref ? null : ref.startsWith("r:") ? BOXART + ref.slice(2).split("/").map(enc).join("/")
@@ -1983,15 +1988,16 @@
     const span = ys.length ? Array.from({ length: ys[ys.length - 1] - ys[0] + 1 }, (_, i) => ys[0] + i) : [];
     const others = (d.emulators || []).filter((e) => (!d.best || e[0] !== d.best[0]) && (!d.accurate || e[0] !== d.accurate[0]) && (!d.looks || e[0] !== d.looks[0]));
     return `<section class="ph" style="--c:${esc(colour)}">
-        <div class="ph-band"><div><p class="ph-kind">${esc([d.type, d.maker].filter(Boolean).join(" · ") || "Platform")}</p><h1>${esc(d.name)}</h1>
-          ${d.aka && d.aka.length ? `<p class="ph-aka">Also known as ${d.aka.slice(0, 6).map(esc).join(", ")}</p>` : ""}</div>
+        <div class="ph-band"><div class="ph-band-text"><p class="ph-kind">${esc([d.type, d.maker].filter(Boolean).join(" · ") || "Platform")}</p><h1>${esc(d.name)}</h1>
+          ${d.aka && d.aka.length ? `<p class="ph-aka">Also known as ${d.aka.slice(0, 6).map(esc).join(", ")}</p>` : ""}
           ${(d.links || []).length ? `<div class="ph-links">${d.links.map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(t)} ↗</a>`).join("")}</div>` : ""}</div>
+          ${ownArt("banner", s, "ph-box")}</div>
         <div class="ph-facts">${facts.map(([k, v]) => `<div><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join("")}</div>
       </section>
       ${top.length ? `<section><h2>Best known on ${esc(d.short || d.name)}</h2><div class="capsules ph-top">${top.map((r) => `<a class="capsule" href="#/game/${esc(r[0])}/on/${esc(s)}" data-name="${esc(r[1])}">${capsuleArt(r[5], pic(r[6]), r[1])}
         <div class="capsule-info"><b>${esc(r[1])}</b><span class="note">${esc(r[2] || "")}${r[10] ? " · later release" : ""}</span>${r[3] ? `<span class="cap-score">${badge(r[3], r[4])}</span>` : ""}</div></a>`).join("")}</div></section>` : ""}
       <section class="panel ph-about" id="ph-about" hidden></section>
-      ${d.specs && Object.keys(d.specs).length >= 3 ? `<section class="panel ph-specs"><h2 class="h3" style="margin-top:0">Inside the machine</h2>
+      ${d.specs && Object.keys(d.specs).length >= 3 ? `<section class="panel ph-specs">${ownArt("device", s, "ph-device")}<h2 class="h3" style="margin-top:0">Inside the machine</h2>
         <dl class="spec-grid">${[["cpu", "Processor"], ["graphics", "Graphics"], ["memory", "Memory"], ["sound", "Sound"], ["display", "Display"], ["media", "Games came on"], ["controllers", "Most controllers"]]
           .filter(([k]) => d.specs[k]).map(([k, t]) => `<div><dt>${t}</dt><dd>${esc(d.specs[k])}</dd></div>`).join("")}</dl>
         <p class="note" style="margin:10px 0 0">From <a href="https://en.wikipedia.org/" target="_blank" rel="noopener noreferrer">Wikipedia</a>, via the <a href="https://gamesdb.launchbox-app.com/" target="_blank" rel="noopener noreferrer">LaunchBox Games Database</a>.</p></section>` : ""}
