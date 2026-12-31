@@ -1183,3 +1183,8 @@ h2.h3{font-size:16px;margin:0 0 4px}
 .cred-item:first-of-type{border-top:0;padding-top:0}
 .cred-item b{font-size:14px}.cred-item span{font-size:12.5px;color:#9fb0bf;line-height:1.45}
 @media (max-width:760px){.ab-hero{grid-template-columns:1fr;padding:20px}.ab-hero h1{font-size:28px}.data-item{grid-template-columns:1fr;gap:4px}}
+.ab-feats{grid-template-columns:repeat(4,minmax(0,1fr))}
+.ab-points{grid-template-columns:repeat(2,minmax(0,1fr))}
+.cred-grid{grid-template-columns:repeat(3,minmax(0,1fr));align-items:start}
+@media (max-width:1000px){.ab-feats{grid-template-columns:repeat(2,minmax(0,1fr))}.cred-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:620px){.ab-feats,.ab-points,.cred-grid{grid-template-columns:1fr}}
