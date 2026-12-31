@@ -1515,6 +1515,10 @@
       <div style="display:flex;flex-direction:column;gap:4px"><span class="card-name">${c.source === "gamerankings" ? "GameRankings" : "metacritic"}</span>${link(c.link)}</div></div>`;
   }
 
+  // The gatekeeper's own answer: OK, or its JSON "no history for this game". Anything else (an old copy of the
+  // site asking an address that has moved, a network page) is a failure the visitor should hear about.
+  const HISTORY_FAIL = `<p class="note">The player history couldn't be loaded right now. Try refreshing the page.</p>`;
+  const historyAnswer = (r) => r.ok || (r.status === 404 && /json/.test(r.headers.get("content-type") || ""));
   // Player graph: last 48 hourly samples, 30 days and all time (daily average and peak).
   async function players(el, p, steamId) {
     const api = homeData && homeData.historyApi;
@@ -1523,9 +1527,10 @@
       try {
         const r = await fetch(api + "/history/" + enc(steamId));
         if (r.status === 429) { el.innerHTML = `<p class="note">Too many games looked up in a minute. Try again shortly.</p>`; return; }
+        if (!historyAnswer(r)) { el.innerHTML = HISTORY_FAIL; return; }
         const d = r.ok ? await r.json() : {};
         p = { hourly: d.hourly || [], daily: (d.daily || []).slice(-30), all: d.daily || [], _loaded: 1 };
-      } catch (e) { el.innerHTML = `<p class="note">The player history couldn't be loaded right now.</p>`; return; }
+      } catch (e) { el.innerHTML = HISTORY_FAIL; return; }
     }
     const hourly = (p.hourly || []).map((x) => [new Date(x[0]), x[1]]);
     const daily = (p.daily || []).map((x) => [new Date(x[0] + "T12:00Z"), x[1], x[2]]);
@@ -1553,9 +1558,10 @@
         try {
           const r = await fetch(api + "/history/" + enc(steamId));
           if (r.status === 429) { g.innerHTML = `<p class="note">Too many games looked up in a minute. Try again shortly.</p>`; return; }
+          if (!historyAnswer(r)) { g.innerHTML = HISTORY_FAIL; return; }
           const d = r.ok ? await r.json() : { daily: [] };
           v[1] = (d.daily || []).map((x) => [new Date(x[0] + "T12:00Z"), x[1], x[2]]);
-        } catch (e) { g.innerHTML = `<p class="note">The full history couldn't be loaded right now.</p>`; return; }
+        } catch (e) { g.innerHTML = HISTORY_FAIL; return; }
         if (v[1].length < 2) { g.innerHTML = `<p class="note">No longer history for this game yet.</p>`; v[1] = null; return; }
       }
       chart(g, v[1], i > 0);
