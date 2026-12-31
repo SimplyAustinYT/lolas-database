@@ -1451,7 +1451,8 @@
   const PLAT_FAMILY = [
     [/^Nintendo|^Game Boy|^Famicom|^Virtual Boy|^Super Nintendo/, "Nintendo", "#d0000f"],
     [/PlayStation|^Sony/, "PlayStation", "#0067c4"],
-    [/^Microsoft|^Xbox/, "Xbox", "#107c10"],
+    [/^Microsoft Xbox|^Xbox/, "Xbox", "#107c10"],
+    [/MSX/, "MSX", "#4a5a6a"],   // LaunchBox's "Microsoft MSX": a computer standard many companies built, not an Xbox
     [/^(Windows|Apple Mac OS|Linux|MS-DOS|DOS|SteamOS)$|^PC\b/, "PC", "#2a5d84"],
     [/^(iOS|Android|Windows Phone|Windows Mobile|Fire OS)$/, "Mobile", "#6b4fbb"],
     [/^Sega/, "Sega", "#1747a6"], [/^Atari/, "Atari", "#b3261e"], [/^SNK|^Neo Geo/, "SNK", "#8a6d00"],
@@ -1652,7 +1653,7 @@
   // The brand a platform is sold under (Wikidata's "manufacturer" is often the factory, like Foxconn)
   const BRANDS = ["Nintendo", "Sony", "Microsoft", "Sega", "Atari", "NEC", "SNK", "Bandai", "Commodore", "Amstrad", "Sinclair", "Apple",
     "Mattel", "Coleco", "Magnavox", "Philips", "Panasonic", "3DO", "Fujitsu", "Sharp", "Acorn", "Tiger", "Valve", "Meta", "Panic", "Ouya", "Nokia"];
-  const brandOf = (p) => BRANDS.find((b) => p.name.startsWith(b + " ") || p.name === b || (p.maker || "").startsWith(b))
+  const brandOf = (p) => /MSX/.test(p.name) ? "" : BRANDS.find((b) => p.name.startsWith(b + " ") || p.name === b || (p.maker || "").startsWith(b))
     || (/^PlayStation/.test(p.name) ? "Sony" : /^(Xbox|Windows)/.test(p.name) ? "Microsoft" : /^Game Boy|^Famicom|^Virtual Boy/.test(p.name) ? "Nintendo" : "");
   const BRAND_COLOUR = { Nintendo: "#d0000f", Sony: "#0067c4", Microsoft: "#107c10", Sega: "#1747a6", Atari: "#b3261e", NEC: "#a33d00",
     SNK: "#8a6d00", Bandai: "#c4122f", Commodore: "#2f5aa8", Amstrad: "#7a2b8f", Sinclair: "#b8401a", Apple: "#4a4f57", Mattel: "#c8102e",
