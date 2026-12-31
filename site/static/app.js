@@ -820,7 +820,9 @@
   // Store names are plain text in the store's colours: no store logos are copied.
   const STORE = { "Steam": "steam", "Xbox": "xbox", "PlayStation Store": "ps", "Nintendo eShop": "eshop",
     "GOG": "gog", "Epic Games Store": "epic", "Humble Store": "humble", "Ubisoft Store": "ubi", "EA app": "ea",
-    "Fanatical": "fanatical", "Green Man Gaming": "gmg", "Gamesplanet": "gp" };
+    "Fanatical": "fanatical", "Green Man Gaming": "gmg", "Gamesplanet": "gp",
+    "Battle.net": "bnet", "App Store": "apple", "Google Play": "gplay", "Meta Quest Store": "meta", "itch.io": "itch",
+    "Game Jolt": "gj", "Amazon Luna": "luna" };
   function priceRow(r, cur, variant) {
     const [store, ed, now, was, ends, url, extra] = r;
     const k = STORE[store] || "other";
@@ -1645,6 +1647,7 @@
     Acorn: "#1f7a4d", Fujitsu: "#c1121f", Sharp: "#9b1c31", Tiger: "#e07a00", Panic: "#c99a00", Ouya: "#e2264d", Nokia: "#124191" };
   // each machine's own colour where it has one (Wii and Wii U are Nintendo's cyan, not its red), else its maker's
   const PLATFORM_COLOUR = {
+    "Mattel Intellivision": "#12286e",   // the deep blue of its boxes, not Mattel's red
     "Nintendo Entertainment System": "#c8102e", "Nintendo Famicom Disk System": "#c8102e", "Super Nintendo Entertainment System": "#5b4ab8",
     "Nintendo 64": "#008d44", "Nintendo GameCube": "#6a4fa3", "Nintendo Wii": "#00a7d4", "Nintendo Wii U": "#009ac7",
     "Nintendo Switch": "#e60012", "Nintendo Switch 2": "#e60012", "Nintendo Game Boy": "#6f8f1c", "Nintendo Game Boy Color": "#8e3bb5",

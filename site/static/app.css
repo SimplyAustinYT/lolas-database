@@ -631,6 +631,21 @@ code{background:var(--card);padding:1px 5px;border-radius:3px;font-size:12px}
 .v-buttons.s-gp{background:linear-gradient(90deg,rgba(242,102,56,.22),rgba(255,255,255,.04) 60%)}
 .v-buttons.s-gp .s-name{background:#f26638;box-shadow:none}
 .v-buttons.s-epic .s-name{background:#2a2a2a;box-shadow:inset 3px 0 #33bfff}
+/* link-only shops (no price feed): tinted in each shop's own colours */
+.v-buttons.s-bnet{background:linear-gradient(90deg,rgba(20,142,255,.22),rgba(255,255,255,.04) 60%)}
+.v-buttons.s-bnet .s-name{background:#148eff;color:#fff;box-shadow:none}
+.v-buttons.s-apple{background:linear-gradient(90deg,rgba(0,113,227,.2),rgba(255,255,255,.04) 60%)}
+.v-buttons.s-apple .s-name{background:#1d1d1f;color:#fff;box-shadow:inset 3px 0 #0071e3}
+.v-buttons.s-gplay{background:linear-gradient(90deg,rgba(1,135,95,.24),rgba(255,255,255,.04) 60%)}
+.v-buttons.s-gplay .s-name{background:#01875f;color:#fff;box-shadow:none}
+.v-buttons.s-meta{background:linear-gradient(90deg,rgba(0,100,224,.22),rgba(255,255,255,.04) 60%)}
+.v-buttons.s-meta .s-name{background:#1c2b33;color:#fff;box-shadow:inset 3px 0 #0082fb}
+.v-buttons.s-itch{background:linear-gradient(90deg,rgba(250,92,92,.24),rgba(255,255,255,.04) 60%)}
+.v-buttons.s-itch .s-name{background:#fa5c5c;color:#fff;box-shadow:none}
+.v-buttons.s-gj{background:linear-gradient(90deg,rgba(204,255,0,.14),rgba(255,255,255,.04) 60%)}
+.v-buttons.s-gj .s-name{background:#191919;color:#ccff00;box-shadow:inset 3px 0 #2f7f6f}
+.v-buttons.s-luna{background:linear-gradient(90deg,rgba(124,58,237,.24),rgba(255,255,255,.04) 60%)}
+.v-buttons.s-luna .s-name{background:linear-gradient(125deg,#5b2be0,#9b4dff);color:#fff;box-shadow:none}
 /* ---- Subscriptions page: game art behind each service's card ---- */
 .sub-card.has-art{padding-top:96px}
 .sub-art{position:absolute;inset:0 0 auto 0;height:118px;display:grid;grid-template-columns:repeat(4,1fr);z-index:-2;opacity:.75}
