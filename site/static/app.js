@@ -2269,53 +2269,82 @@
     document.title = "About · LOLAS Game Sniffer";
     const d = await getJSON("data/home.json");
     setTimeout(jobStatus, 0);
-    app.innerHTML = `<div class="stack about-page"><h1>About this site</h1><div class="about-grid"><div class="about-col">
-      <div class="panel" style="display:flex;flex-direction:column;gap:10px;font-size:15px">
-        <p style="margin:0">The LOLAS Game Sniffer is named after Lola, a Staffy with an excellent nose. It shows the LOLAS database: one open file of game facts, built every week from public sources. It was made for the LOLAS LaunchBox and Big Box theme, so the theme can show names, scores and links for every game with no keys or sign-ups.</p>
-        <p style="margin:0">It holds ${n(d.games)} games. Nothing about anyone's own games, collection or computer is in it: matching to a library happens only on that person's PC.</p>
-        <p style="margin:0">Player numbers come from Steam every hour. Each game's page shows its history, one game at a time; copying, scraping or republishing the history in bulk is not allowed (<a href="https://github.com/SimplyAustinYT/lolas-database/blob/main/NOTICE.md#using-the-data" target="_blank" rel="noopener noreferrer">terms</a>). The weekly database file below is free to download in full.</p>
-        <p style="margin:0">Pictures are never stored. This site loads them straight from Steam and IGDB by their IDs; they belong to their publishers.</p></div>
+    const ext = (u, t) => `<a href="${u}" target="_blank" rel="noopener noreferrer">${t}</a>`;
+    const stat = (v, label) => v ? `<div class="ab-stat"><b>${v}</b><span>${label}</span></div>` : "";
+    const feat = (href, title, text) => `<a class="ab-feat" href="${href}"><b>${title}</b><span>${text}</span></a>`;
+    const CREDITS = [
+      ["Game details", [["https://www.wikidata.org/", "Wikidata", "the facts behind every game page (CC0)"],
+        ["https://www.igdb.com/", "IGDB", "game details, pictures and play times · Powered by IGDB"],
+        ["https://gamesdb.launchbox-app.com/", "LaunchBox Games Database", "LaunchBox links and console facts"],
+        ["https://en.wikipedia.org/", "Wikipedia", "game summaries, review scores and console facts (CC BY-SA)"]]],
+      ["Scores", [["https://opencritic.com/", "OpenCritic", "critic scores"], ["https://www.igdb.com/", "IGDB", "critic scores"],
+        ["https://store.steampowered.com/", "Steam", "player reviews"]]],
+      ["Players and prices", [["https://store.steampowered.com/", "Steam", "player numbers, prices and store details · Data provided by Steam, not affiliated with Valve"],
+        ["https://steamspy.com/", "SteamSpy", "owner and play time estimates"],
+        ["https://www.cheapshark.com/", "CheapShark", "PC prices and deals"], ["https://gg.deals/", "GG.deals", "lowest prices"],
+        ["https://www.protondb.com/", "ProtonDB", "how well games run on Linux and Steam Deck"]]],
+      ["Pictures and trailers", [["https://github.com/libretro-thumbnails/libretro-thumbnails", "libretro-thumbnails", "box art for older games"],
+        ["https://apps.apple.com/", "App Store", "icons for App Store games"], ["https://www.youtube.com/", "YouTube", "trailers"],
+        ["https://returnyoutubedislike.com", "Return YouTube Dislike", "trailer reactions"]]],
+      ["Playing today", [["https://retroachievements.org/", "RetroAchievements", "achievements for classic games"],
+        ["https://github.com/SubmitGame/awesome-decomp-games", "awesome-decomp-games", "fan-made PC ports"], ["https://decompbuddy.com", "Decomp Buddy", "fan-made PC ports"],
+        ["", "RPCS3, PCSX2, Xenia, shadPS4, Vita3K, Azahar and xemu", "emulator compatibility lists"]]],
+      ["ROM, disc and arcade lookup", [["https://github.com/libretro/libretro-database", "libretro-database", "with No-Intro, Redump, TOSEC and GameTDB (MIT)"],
+        ["https://www.mamedev.org/", "MAME", "arcade games (GPL)"]]],
+    ];
+    const credits = CREDITS.map(([group, rows]) => `<div class="cred-group"><h3>${group}</h3>${rows.map(([u, name, what]) =>
+      `<div class="cred-item"><b>${u ? ext(u, name) : name}</b><span>${what}</span></div>`).join("")}</div>`).join("");
+    const DATA = [
+      [ext("https://github.com/SimplyAustinYT/lolas-database/releases/download/db-latest/lolas-db.jsonl.gz", "lolas-db.jsonl.gz"), "the whole database, one game per line, rebuilt every week · fields explained in " + ext("https://github.com/SimplyAustinYT/lolas-database/blob/main/FORMAT.md", "FORMAT.md")],
+      ["<code>data/crc/&lt;2&gt;.json</code>", "find a game from a ROM's CRC32 checksum"],
+      ["<code>data/serial/&lt;1&gt;.json</code>", "find a game from a disc or cartridge serial (SLUS20946, no dash)"],
+      ["<code>data/mame/&lt;1&gt;.json</code>", "find an arcade game from its MAME set name (sf2 → Street Fighter II)"],
+      ["<code>data/platform_ids.json</code>", "every platform with its names and ids in LaunchBox, IGDB, ScreenScraper, TheGamesDB, libretro, EmulationStation and Playnite"],
+      ["<code>data/tools.json</code>", "emulators and frontends, and the platforms they play"],
+    ];
+    app.innerHTML = `<div class="stack about-page">
+      <section class="ab-hero panel">
+        <div class="ab-hero-text">
+          <p class="ab-kicker">About</p>
+          <h1>LOLAS Game Sniffer</h1>
+          <p class="ab-lead">A free, open guide to video games, from the first computer games of the 1940s to the ones coming out next year.</p>
+          <p>Look up any game to see where it came out, what critics and players made of it, how many people are playing it right now, where it's cheapest, which subscriptions include it, and how to play it today. Browse every console, handheld and computer, see what's trending, and identify a ROM or disc from its checksum or serial.</p>
+          <p>It's named after Lola, a dog with a nose for finding things. The site is the home of the LOLAS database, made for the LOLAS theme for LaunchBox and Big Box, and the data is free for any frontend, theme or tool to use.</p>
+        </div>
+        <div class="ab-stats">${stat(n(d.games), "games")}${stat(d.platformCount && n(d.platformCount), "platforms")}${stat(d.tracked && n(d.tracked), "Steam games followed")}${stat(d.withArt && n(d.withArt), "games with pictures")}</div>
+      </section>
+      <section class="panel"><h2>What you can do here</h2><div class="ab-feats">
+        ${feat("#/browse", "Find any game", "Every game by platform, genre, year and score.")}
+        ${feat("#/", "See what's played", "Most played and trending games, with player history for each.")}
+        ${feat("#/subscriptions", "Compare subscriptions", "What Game Pass, PlayStation Plus and others include, and what they cost.")}
+        ${feat("#/platforms", "Explore platforms", "Every console, handheld and computer, with its best-known games.")}
+        ${feat("#/emulators", "Play it today", "The easiest ways to play older games on today's hardware.")}
+        ${feat("#/lookup", "Identify a ROM or disc", "Name a game from its checksum or serial.")}
+        ${feat("#/upcoming", "Coming soon", "Release dates and the games people are excited for.")}
+        ${feat("#/ports", "Fan-made PC ports", "Classic games rebuilt to run natively on PC.")}
+      </div></section>
+      <section class="panel ab-promise"><h2>Free, open and private</h2><div class="ab-points">
+        <div><b>Free to use</b><span>No sign-up, no keys, no adverts. The full database can be downloaded below.</span></div>
+        <div><b>Nothing about you</b><span>The database holds nothing about anyone's games, collection or computer. Matching a library happens only on that person's own PC.</span></div>
+        <div><b>Pictures stay with their owners</b><span>Nothing is copied: every picture is shown from its own site and belongs to its publisher.</span></div>
+        <div><b>Player history, one game at a time</b><span>Each game's history is free to view on its page. Copying or republishing it in bulk isn't allowed (${ext("https://github.com/SimplyAustinYT/lolas-database/blob/main/NOTICE.md#using-the-data", "terms")}).</span></div>
+      </div></section>
       <div class="panel" id="job-status" hidden></div>
       ${d.progress ? ((p) => {
-        const row = (label, done, total, note) => `<div class="prog"><div class="prog-head"><b>${label}</b><span>${n(done)} of ${n(total)} · ${Math.floor(100 * done / Math.max(1, total))}%</span></div>
-          <div class="bar"><i style="width:${Math.min(100, 100 * done / Math.max(1, total)).toFixed(1)}%"></i></div><p class="note" style="margin:4px 0 0">${note}</p></div>`;
-        return `<div class="panel" id="progress" style="display:flex;flex-direction:column;gap:14px"><h2 style="margin:0">Steam collection progress</h2>
-          ${sub("Two jobs work through every Steam game the database tracks, non-stop. These numbers update each time the site refreshes, about every 6 hours.")}
-          ${row("Player counts", p.players, p.apps, "Steam player numbers, checked around the clock.")}
-          ${row("Store details and pictures", p.store_done, p.apps, "Picture, review summary, Metacritic score on Steam, developer and year, read as fast as Steam allows, then re-checked every 30 days.")}
-        </div>`; })(d.progress) : ""}
-      </div><div class="about-col">
-      <div class="panel" id="use-the-data" style="display:flex;flex-direction:column;gap:10px;font-size:15px"><h2 style="margin:0">Use the data in your frontend, theme or tool</h2>
-        <p style="margin:0">Everything here is free to use, with no key or sign-up. Please keep a copy rather than asking again for every game, and credit the sources below.</p>
-        <table class="list"><tbody>
-          <tr><td><a href="https://github.com/SimplyAustinYT/lolas-database/releases/download/db-latest/lolas-db.jsonl.gz" target="_blank" rel="noopener noreferrer">lolas-db.jsonl.gz</a></td><td>the whole database, one game per line, rebuilt every week. The fields are explained in <a href="https://github.com/SimplyAustinYT/lolas-database/blob/main/FORMAT.md" target="_blank" rel="noopener noreferrer">FORMAT.md</a>.</td></tr>
-          <tr><td><code>data/crc/&lt;first 2 characters&gt;.json</code></td><td>find a game from a ROM's CRC32 checksum: <code>{"3337EC46": [game id, name, [platforms]]}</code></td></tr>
-          <tr><td><code>data/serial/&lt;first character&gt;.json</code></td><td>find a game from a disc or cartridge serial (SLUS20946 written without the dash)</td></tr>
-          <tr><td><code>data/mame/&lt;first character&gt;.json</code></td><td>find an arcade game from its MAME set name, as in its ROM file name (sf2 → Street Fighter II), clones included</td></tr>
-          <tr><td><code>data/platform_ids.json</code></td><td>every platform with its names and ids in LaunchBox, IGDB, ScreenScraper, TheGamesDB, libretro, EmulationStation and Playnite, and a lookup from any platform spelling to the database's id</td></tr>
-          <tr><td><code>data/tools.json</code></td><td>emulators and frontends with the platforms they play, using the database's platform ids</td></tr>
-        </tbody></table>
-        <p style="margin:0">Games carry their IGDB, Steam, MobyGames, Giant Bomb, GameFAQs, HowLongToBeat and other ids, and the file's header maps LaunchBox game ids to games. Each platform carries its ScreenScraper, TheGamesDB and libretro ids and the names EmulationStation, Batocera, RetroPie and Playnite give it, so the data can be joined to almost any library. The <a href="#/lookup">ROM lookup</a> page shows the checksum and serial files at work.</p>
-      </div>
-      <div class="panel" id="credits"><h2>Sources and credits</h2><p class="note" style="margin:0 0 8px">Thank you to everyone behind these projects. Each is used within its own licence and terms.</p><table class="list"><tbody>
-        <tr><td><a href="https://www.wikidata.org/" target="_blank" rel="noopener noreferrer">Wikidata</a></td><td>game details (CC0)</td></tr>
-        <tr><td><a href="https://en.wikipedia.org/" target="_blank" rel="noopener noreferrer">Wikipedia</a></td><td>review scores and console facts (CC BY-SA)</td></tr>
-        <tr><td><a href="https://github.com/libretro-thumbnails/libretro-thumbnails" target="_blank" rel="noopener noreferrer">libretro-thumbnails</a></td><td>box art for games with no other picture</td></tr>
-        <tr><td><a href="https://apps.apple.com/" target="_blank" rel="noopener noreferrer">App Store</a></td><td>app icons for App Store games</td></tr>
-        <tr><td><a href="https://store.steampowered.com/" target="_blank" rel="noopener noreferrer">Steam</a></td><td>player counts, reviews, prices, store details and pictures. Data provided by Steam; not affiliated with Valve</td></tr>
-        <tr><td><a href="https://www.igdb.com/" target="_blank" rel="noopener noreferrer">IGDB</a></td><td>critic scores, pictures, play times and game details. Powered by IGDB</td></tr>
-        <tr><td><a href="https://opencritic.com/" target="_blank" rel="noopener noreferrer">OpenCritic</a></td><td>critic scores</td></tr>
-        <tr><td><a href="https://steamspy.com/" target="_blank" rel="noopener noreferrer">SteamSpy</a></td><td>owner and play time estimates</td></tr>
-        <tr><td><a href="https://www.cheapshark.com/" target="_blank" rel="noopener noreferrer">CheapShark</a>, <a href="https://gg.deals/" target="_blank" rel="noopener noreferrer">GG.deals</a></td><td>prices and deals</td></tr>
-        <tr><td><a href="https://www.youtube.com/" target="_blank" rel="noopener noreferrer">YouTube</a></td><td>trailers</td></tr>
-        <tr><td><a href="https://returnyoutubedislike.com" target="_blank" rel="noopener noreferrer">Return YouTube Dislike</a></td><td>trailer reactions</td></tr>
-        <tr><td><a href="https://gamesdb.launchbox-app.com/" target="_blank" rel="noopener noreferrer">LaunchBox Games Database</a></td><td>LaunchBox links and console facts</td></tr>
-        <tr><td><a href="https://github.com/libretro/libretro-database" target="_blank" rel="noopener noreferrer">libretro-database</a> with No-Intro, Redump, TOSEC and GameTDB</td><td>ROM and disc lookup (MIT)</td></tr>
-        <tr><td><a href="https://www.mamedev.org/" target="_blank" rel="noopener noreferrer">MAME</a></td><td>arcade game lookup (GPL)</td></tr>
-        <tr><td><a href="https://retroachievements.org/" target="_blank" rel="noopener noreferrer">RetroAchievements</a></td><td>achievements</td></tr>
-        <tr><td><a href="https://github.com/SubmitGame/awesome-decomp-games" target="_blank" rel="noopener noreferrer">awesome-decomp-games</a>, <a href="https://decompbuddy.com" target="_blank" rel="noopener noreferrer">Decomp Buddy</a></td><td>fan-made PC ports</td></tr>
-        <tr><td>RPCS3, PCSX2, Xenia, shadPS4, Vita3K, Azahar and xemu</td><td>emulator compatibility</td></tr>
-      </tbody></table><p class="note" style="margin:12px 0 0">Full credits and licences: <a href="https://github.com/SimplyAustinYT/lolas-database/blob/main/CREDITS.md" target="_blank" rel="noopener noreferrer">CREDITS.md</a>.</p></div></div></div></div>`;
+        const row = (label, done, total) => `<div class="prog"><div class="prog-head"><b>${label}</b><span>${n(done)} of ${n(total)} · ${Math.floor(100 * done / Math.max(1, total))}%</span></div>
+          <div class="bar"><i style="width:${Math.min(100, 100 * done / Math.max(1, total)).toFixed(1)}%"></i></div></div>`;
+        return `<section class="panel" id="progress"><h2>How complete the database is</h2>${sub("How much of Steam's catalogue the database covers so far. It keeps growing as new games come out.")}
+          <div class="ab-progress">${row("Player numbers", p.players, p.apps)}${row("Store details and pictures", p.store_done, p.apps)}</div></section>`; })(d.progress) : ""}
+      <section class="panel" id="use-the-data"><h2>Use the data in your frontend, theme or tool</h2>
+        ${sub("Everything here is free to use. Please keep a copy rather than asking again for every game, and credit the sources below.")}
+        <div class="data-list">${DATA.map(([k, v]) => `<div class="data-item"><div class="data-k">${k}</div><div class="data-v">${v}</div></div>`).join("")}</div>
+        <p class="note">Games carry their IGDB, Steam, MobyGames, Giant Bomb, GameFAQs, HowLongToBeat and other ids, and platforms carry the names EmulationStation, Batocera, RetroPie and Playnite give them, so the data joins to almost any library. The <a href="#/lookup">ROM lookup</a> page shows the lookup files at work.</p>
+      </section>
+      <section class="panel" id="credits"><h2>Sources and credits</h2>
+        ${sub("Thank you to everyone behind these projects. Each is used within its own licence and terms.")}
+        <div class="cred-grid">${credits}</div>
+        <p class="note">Full credits and licences: ${ext("https://github.com/SimplyAustinYT/lolas-database/blob/main/CREDITS.md", "CREDITS.md")}.</p>
+      </section></div>`;
   }
 
   let homeData = null;
