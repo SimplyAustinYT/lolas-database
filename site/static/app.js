@@ -1987,7 +1987,7 @@
         ${span.length > 2 ? `<section class="panel"><h2 class="h3">Games by year</h2>${sub(`Of the ${n(d.list.length)} best-known games here, by the year each came out.`)}
           <div class="ph-years" role="img" aria-label="Games by year, ${span[0]} to ${span[span.length - 1]}">${span.map((y) => `<i style="height:${Math.round(100 * (years[y] || 0) / peak)}%" title="${y}: ${n(years[y] || 0)}"></i>`).join("")}</div>
           <div class="ph-axis"><span>${span[0]}</span><span>${span[span.length - 1]}</span></div></section>` : ""}
-        <section class="panel"><h2 class="h3">How to play it today</h2>
+        <section class="panel ph-play"><h2 class="h3">How to play it today</h2>
           <div class="ph-line"><span>Plays on</span><div class="pchips">${platChip(d.name, "its own games")}${(d.plays_on || []).map(([m, how, note]) => platChip(m, (how === "some" ? "some games" : how === "most" ? "nearly all games" : "all games") + (note ? ", " + note : ""))).join("")}</div></div>
           ${(d.plays_from || []).length ? `<div class="ph-line"><span>Also plays</span><div class="pchips">${d.plays_from.map(([m, how, note]) => platChip(m, (how === "some" ? "some of them" : how === "most" ? "nearly all of them" : "all of them") + (note ? ", " + note : ""), " games")).join("")}</div></div>` : ""}
           ${d.stores && d.stores.length ? `<p class="ph-line"><span>Buy games</span>${d.stores.map(esc).join(", ")}</p>`
