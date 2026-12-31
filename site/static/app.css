@@ -1145,3 +1145,9 @@ h2.h3{font-size:16px;margin:0 0 4px}
 
 /* box art and app icons shown whole on a soft dark backdrop (they are not wide pictures) */
 .art img.boxart{object-fit:contain;background:radial-gradient(ellipse at center,#24364a 0,#121b25 75%);padding:4px}
+/* platform cards: maker and name at the top, number pills at the bottom, so every card lines up */
+.now-card2,.pf-card{align-items:stretch}
+.now-body,.pf-body{width:100%;justify-content:flex-start}
+.now-body .pf-nums,.pf-body .pf-nums{margin-top:auto;padding-top:10px}
+.now-card2::after{background:linear-gradient(180deg,color-mix(in srgb,var(--c) 88%,#000) 0%,color-mix(in srgb,var(--c) 45%,transparent) 38%,transparent 58%,color-mix(in srgb,var(--c) 70%,#000) 100%)}
+.pf-card::after{background:linear-gradient(180deg,#101820 0%,rgba(16,24,32,.7) 40%,rgba(16,24,32,.25) 62%,#101820 100%)}
