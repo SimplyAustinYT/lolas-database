@@ -197,7 +197,7 @@
       else if (page === "upcoming" || page === "coming-soon") { setNav("browse"); await upcomingPage(arg); }
       else if (page === "ports" || page === "recompilations") { setNav("browse"); await portsPage(arg); }
       else if (page === "about") { setNav("about"); await aboutPage(); }
-      else if (page === "lookup") { setNav("lookup"); await lookupPage(arg); }
+      else if (page === "lookup") { setNav("tools"); await lookupPage(arg); }
       else if (page === "subscriptions" || page === "subs") { setNav("subs"); await subsPage(rest[0] || ""); }
       else if (page === "tools" || page === "emulators") { setNav("tools"); await toolsPage(arg === "frontends" || arg === "collection" ? "" : arg, arg === "frontends" || arg === "collection" ? arg : "emulators"); }
       else if (page === "frontends") { setNav("tools"); await toolsPage("", "frontends"); }
@@ -387,7 +387,7 @@
            ["#/subscriptions", "Prices today", "Steam, Xbox, PlayStation and PC shops, and which subscriptions include it.", '<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/>'],
            ["#/browse", "Live players", `Steam player counts every hour for ${n(d.steamGames)} games, with their history.`, '<path d="M3 20h18"/><path d="M6 16l4-5 4 3 5-7"/>'],
            ["#/platforms", "Every platform", `${n(d.platformCount || 0)} consoles, handhelds and computers, by generation.`, '<rect x="2" y="7" width="20" height="11" rx="4"/><path d="M7 11v3M5.5 12.5h3"/><circle cx="16" cy="12" r="1"/><circle cx="18" cy="14" r="1"/>'],
-           ["#/lookup", "Identify a ROM", d.lookup ? `${n((d.lookup.crc || 0) + (d.lookup.serial || 0) + (d.lookup.mame || 0))} checksums, disc serials and MAME sets.` : "Checksums, disc serials and MAME sets.", '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/>'],
+           ["#/lookup", "Identify a ROM or disc", d.lookup ? `${n((d.lookup.crc || 0) + (d.lookup.serial || 0) + (d.lookup.mame || 0))} checksums, disc serials and MAME sets.` : "Checksums, disc serials and MAME sets.", '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/>'],
            ["#/emulators", "Emulators and frontends", d.tools ? `${n(d.tools.emulators || 0)} emulators and ${n(d.tools.frontends || 0)} frontends, matched to their platforms.` : "Matched to the platforms they play.", '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>'],
            ["#/upcoming", "Coming soon", "The most anticipated upcoming games, with a hype score, countdowns and trailers.", '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/>'],
            ["#/ports", "Fan-made PC ports", d.recompGames ? `${n(d.recompGames)} games with native PC ports and recompilations, and which were taken down.` : "Native PC ports and recompilations of console games, and which were taken down.", '<path d="M8 6l-6 6 6 6M16 6l6 6-6 6M14 4l-4 16"/>']]
@@ -1655,7 +1655,7 @@
     Acorn: "#1f7a4d", Fujitsu: "#c1121f", Sharp: "#9b1c31", Tiger: "#e07a00", Panic: "#c99a00", Ouya: "#e2264d", Nokia: "#124191" };
   // each machine's own colour where it has one (Wii and Wii U are Nintendo's cyan, not its red), else its maker's
   const PLATFORM_COLOUR = {
-    "Mattel Intellivision": "#12286e",   // the deep blue of its boxes, not Mattel's red
+    "Mattel Intellivision": "#1520b1",   // the deep blue of its boxes, not Mattel's red
     "Nintendo Entertainment System": "#c8102e", "Nintendo Famicom Disk System": "#c8102e", "Super Nintendo Entertainment System": "#5b4ab8",
     "Nintendo 64": "#008d44", "Nintendo GameCube": "#6a4fa3", "Nintendo Wii": "#00a7d4", "Nintendo Wii U": "#009ac7",
     "Nintendo Switch": "#e60012", "Nintendo Switch 2": "#e60012", "Nintendo Game Boy": "#6f8f1c", "Nintendo Game Boy Color": "#8e3bb5",
@@ -2268,7 +2268,7 @@
     document.title = "About · LOLAS Game Sniffer";
     const d = await getJSON("data/home.json");
     setTimeout(jobStatus, 0);
-    app.innerHTML = `<div class="stack about-page"><h1>About the data</h1><div class="about-grid"><div class="about-col">
+    app.innerHTML = `<div class="stack about-page"><h1>About this site</h1><div class="about-grid"><div class="about-col">
       <div class="panel" style="display:flex;flex-direction:column;gap:10px;font-size:15px">
         <p style="margin:0">The LOLAS Game Sniffer is named after Lola, a Staffy with an excellent nose. It shows the LOLAS database: one open file of game facts, built every week from public sources. It was made for the LOLAS LaunchBox and Big Box theme, so the theme can show names, scores and links for every game with no keys or sign-ups.</p>
         <p style="margin:0">It holds ${n(d.games)} games. Nothing about anyone's own games, collection or computer is in it: matching to a library happens only on that person's PC.</p>
