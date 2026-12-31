@@ -5,7 +5,11 @@
 name = "lolas-history"
 main = "src/index.js"
 compatibility_date = "2026-12-01"
-workers_dev = true
+# Only reachable at history.lolasdatabase.com, where Cloudflare's own security rules apply; the free
+# workers.dev address and preview addresses are switched off so nothing can go round them.
+workers_dev = false
+preview_urls = false
+routes = [{ pattern = "history.lolasdatabase.com", custom_domain = true }]
 
 [assets]
 directory = "./shards"      # built by build.py; only the Worker can read these (run_worker_first)

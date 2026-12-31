@@ -2,7 +2,7 @@
 // LOLAS player-history gatekeeper: GET /history/<Steam app ID>
 //   -> {"app": "730", "daily": [[day, avg, peak], ...], "hourly": [[utc, count], ...]}
 // One game per request, 20 requests a minute per visitor; nothing else is served.
-const SITES = ["https://lolasdatabase.com", "https://www.lolasdatabase.com", "https://simplyaustin.club", "https://simplyaustinyt.github.io"];
+const SITES = ["https://lolasdatabase.com", "https://www.lolasdatabase.com"];
 const SHARDS = 1000;
 
 function headers(origin, extra = {}) {
