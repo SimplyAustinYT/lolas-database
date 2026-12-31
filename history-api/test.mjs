@@ -21,7 +21,9 @@ assert.equal((await get("/history/1730")).status, 404);          // no history f
 assert.equal((await get("/h/730.json")).status, 404);            // the shards themselves are never served
 assert.equal((await get("/history/730x")).status, 404);
 r = await get("/history/730", "https://evil.example");
-assert.equal(r.headers.get("Access-Control-Allow-Origin"), "https://simplyaustin.club");   // other sites' pages can't read it
+assert.equal(r.headers.get("Access-Control-Allow-Origin"), "https://lolasdatabase.com");   // other sites' pages can't read it
+r = await get("/history/570", "https://lolasdatabase.com");
+assert.equal(r.headers.get("Access-Control-Allow-Origin"), "https://lolasdatabase.com");   // the site's own domain
 for (let i = 0; i < 20; i++) await get("/history/730");
 r = await get("/history/730");
 assert.equal(r.status, 429); assert.equal(r.headers.get("Retry-After"), "60");
