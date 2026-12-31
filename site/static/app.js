@@ -1356,9 +1356,9 @@
           <dl class="kv">
             ${g.reviews ? `<dt>All reviews</dt><dd><span class="${revClass(g.reviews.percent)}" style="font-weight:700">${esc(g.reviews.desc)}</span> <span class="note">(${n(g.reviews.total)})</span></dd>` : ""}
             ${g.year ? `<dt>${releaseLabel(g)}</dt><dd>${esc(g.date ? new Date(g.date + "T12:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }) : g.year)}${releaseSoon(g)}${g.releases && g.releases.length > 1 ? ` <button type="button" class="more-rel" aria-expanded="false">all dates</button><span class="rel-list" hidden>${g.releases.map((r) => `<br>${esc(r[1])}${r[0] ? " · " + esc(r[0]) : ""}`).join("")}</span>` : ""}</dd>` : ""}
-            ${g.dev && g.dev.length ? `<dt>Developer</dt><dd>${esc(g.dev.slice(0, 3).join(", "))}${filledFrom(g, "dev")}</dd>` : ""}
-            ${g.pub && g.pub.length ? `<dt>Publisher</dt><dd>${esc(g.pub.slice(0, 3).join(", "))}${filledFrom(g, "pub")}</dd>` : ""}
-            ${g.series && g.series.length ? `<dt>Series</dt><dd>${esc(g.series.join(", "))}</dd>` : ""}
+            ${g.dev && g.dev.length ? `<dt>Developer</dt><dd>${esc([...new Set(g.dev)].slice(0, 3).join(", "))}${filledFrom(g, "dev")}</dd>` : ""}
+            ${g.pub && g.pub.length ? `<dt>Publisher</dt><dd>${esc([...new Set(g.pub)].slice(0, 3).join(", "))}${filledFrom(g, "pub")}</dd>` : ""}
+            ${g.series && g.series.length ? `<dt>Series</dt><dd>${esc([...new Set(g.series)].join(", "))}</dd>` : ""}
             ${g.maxPlayers ? `<dt>Players</dt><dd>${g.maxPlayers === 1 ? "1" : "up to " + esc(g.maxPlayers)}</dd>` : ""}
             ${g.ratings ? `<dt>Age ratings</dt><dd>${g.ratings.map((r) => `${esc(r[0])} ${esc(r[1].replace(new RegExp("^" + r[0] + "\\s*", "i"), ""))}`).join(" · ")}</dd>` : g.esrb ? `<dt>ESRB</dt><dd>${esc(g.esrb)}</dd>` : ""}
             ${g.input && g.input.length ? `<dt>Controls</dt><dd>${esc(controlNames(g.input))}</dd>` : ""}
