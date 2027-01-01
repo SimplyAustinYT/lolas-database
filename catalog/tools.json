@@ -52,7 +52,15 @@
     "cdtv",
     "supergrafx",
     "pcfx",
-    "neogeocd"
+    "neogeocd",
+    "cps1",
+    "cps2",
+    "cps3",
+    "neogeo-mvs",
+    "sega-naomi",
+    "sega-naomi2",
+    "atomiswave",
+    "igs-pgm"
    ],
    "about": "One app that runs many emulators (called cores) with the same menus, controls, save states and shaders.",
    "achievements": true
@@ -176,7 +184,61 @@
     "thomson-mo",
     "thomson-mo5",
     "thomson-to7",
-    "commodore-16-and-plus-4"
+    "commodore-16-and-plus-4",
+    "sega-model1",
+    "sega-stv",
+    "sega-system1",
+    "sega-system16",
+    "sega-system18",
+    "sega-system24",
+    "sega-system32",
+    "sega-systemc2",
+    "sega-xboard",
+    "sega-yboard",
+    "sega-g80",
+    "cps1",
+    "cps2",
+    "cps3",
+    "neogeo-mvs",
+    "namco-system1",
+    "namco-system2",
+    "namco-system10",
+    "namco-system11",
+    "namco-system12",
+    "namco-system21",
+    "namco-system22",
+    "namco-nb1",
+    "sony-zn",
+    "taito-f2",
+    "taito-f3",
+    "taito-jc",
+    "taito-gnet",
+    "konami-gx",
+    "konami-573",
+    "konami-hornet",
+    "konami-viper",
+    "konami-firebeat",
+    "igs-pgm",
+    "cave-cv1000",
+    "midway-yunit",
+    "midway-tunit",
+    "midway-wolf",
+    "midway-vunit",
+    "midway-seattle",
+    "midway-vegas",
+    "atari-system1",
+    "atari-system2",
+    "atari-cojag",
+    "nintendo-vs",
+    "playchoice10",
+    "deco-cassette",
+    "irem-m72",
+    "irem-m92",
+    "psikyo-ps5",
+    "sega-naomi",
+    "sega-naomi2",
+    "atomiswave",
+    "sega-model2"
    ],
    "about": "The reference arcade emulator, aiming to document how each machine really works. LaunchBox's Arcade platform is built on its game lists."
   },
@@ -198,7 +260,24 @@
     "coleco",
     "mastersystem",
     "gamegear",
-    "msx"
+    "msx",
+    "cps1",
+    "cps2",
+    "cps3",
+    "neogeo-mvs",
+    "igs-pgm",
+    "sega-system1",
+    "sega-system16",
+    "sega-system18",
+    "sega-xboard",
+    "sega-yboard",
+    "irem-m72",
+    "irem-m92",
+    "taito-f2",
+    "psikyo-ps5",
+    "cave-cv1000",
+    "sega-systemc2",
+    "toaplan2"
    ],
    "about": "Fast arcade emulator, strong on Capcom, SNK and Neo Geo games, with netplay through RetroArch."
   },
@@ -214,7 +293,8 @@
     "macOS"
    ],
    "systems": [
-    "arcade"
+    "arcade",
+    "sega-model3"
    ],
    "about": "Emulates Sega's Model 3 arcade board (Daytona USA 2, Scud Race, Virtua Fighter 3)."
   },
@@ -233,7 +313,10 @@
    ],
    "systems": [
     "dreamcast",
-    "arcade"
+    "arcade",
+    "sega-naomi",
+    "sega-naomi2",
+    "atomiswave"
    ],
    "about": "Dreamcast emulator that also runs Naomi, Naomi 2 and Atomiswave arcade games."
   },
@@ -516,7 +599,8 @@
     "macOS"
    ],
    "systems": [
-    "ps3"
+    "ps3",
+    "namco-system357"
    ],
    "compat": "RPCS3",
    "about": "PlayStation 3 emulator."
@@ -1581,7 +1665,8 @@
    "source": "https://github.com/PS2Homebrew-arcade/pcsx2x6",
    "licence": "GPL-3.0",
    "systems": [
-    "arcade"
+    "arcade",
+    "namco-system246"
    ],
    "about": "PCSX2 fork for Namco's PS2-based System 246 and 256 arcade boards (Tekken 5, Time Crisis 3, Wangan Midnight)."
   },
@@ -1590,7 +1675,8 @@
    "name": "PCSX2 (Konami Python 2 fork)",
    "source": "https://github.com/987123879113/pcsx2",
    "systems": [
-    "arcade"
+    "arcade",
+    "konami-python"
    ],
    "about": "PCSX2 fork for Konami's PS2-based Python 2 arcade board, used by Bemani music games. Python 1 isn't supported."
   },
@@ -1603,7 +1689,25 @@
     "Windows"
    ],
    "systems": [
-    "arcade"
+    "arcade",
+    "sega-lindbergh",
+    "sega-ringedge",
+    "sega-ringwide",
+    "sega-nu",
+    "sega-alls",
+    "sega-europa-r",
+    "taito-typex",
+    "taito-typex2",
+    "taito-typex3",
+    "taito-typex4",
+    "taito-nesica",
+    "namco-systemes1",
+    "namco-systemes3",
+    "namco-systemn2",
+    "konami-pc",
+    "raw-thrills-pc",
+    "examu-exboard",
+    "exa-arcadia"
    ],
    "about": "Plays arcade games from PC-based cabinets: Sega Lindbergh, RingEdge, RingWide, Nu and ALLS, Taito Type X, Namco System ES and Konami's PC boards (Initial D, Mario Kart Arcade GP DX, House of the Dead 4, Tekken 7). Free to download and use. A paid subscription (from $5.99 a month) adds early access to games still being worked on and online multiplayer, and some games are for subscribers only. Windows only: 10 or 11 (64-bit) recommended, as many newer games need DirectX 12. Closed source."
   },
@@ -1616,7 +1720,11 @@
    ],
    "systems": [
     "dreamcast",
-    "arcade"
+    "arcade",
+    "sega-naomi",
+    "sega-naomi2",
+    "atomiswave",
+    "sega-hikaru"
    ],
    "about": "Dreamcast and Sega arcade emulator: Naomi, Naomi 2, Atomiswave and Hikaru. Its 2026 test builds are the first to play Planet Harriers well. Closed source."
   },
@@ -1630,7 +1738,8 @@
     "Windows"
    ],
    "systems": [
-    "xbox"
+    "xbox",
+    "sega-chihiro"
    ],
    "about": "Original Xbox emulator that replaces the Xbox's system with its own code, so it needs no BIOS. Runs on Windows, and on Linux through Wine."
   },
@@ -1925,7 +2034,85 @@
   "neogeocd": "retroarch",
   "channelf": "mame",
   "gameandwatch": "mame",
-  "pico": "picodrive"
+  "pico": "picodrive",
+  "sega-model3": "supermodel",
+  "sega-naomi": "flycast",
+  "sega-naomi2": "flycast",
+  "atomiswave": "flycast",
+  "sega-hikaru": "demul",
+  "cps1": "fbneo",
+  "cps2": "fbneo",
+  "cps3": "fbneo",
+  "neogeo-mvs": "fbneo",
+  "igs-pgm": "fbneo",
+  "cave-cv1000": "mame",
+  "sega-lindbergh": "teknoparrot",
+  "sega-ringedge": "teknoparrot",
+  "sega-ringwide": "teknoparrot",
+  "sega-nu": "teknoparrot",
+  "sega-alls": "teknoparrot",
+  "sega-europa-r": "teknoparrot",
+  "taito-typex": "teknoparrot",
+  "taito-typex2": "teknoparrot",
+  "taito-typex3": "teknoparrot",
+  "taito-typex4": "teknoparrot",
+  "taito-nesica": "teknoparrot",
+  "namco-systemes1": "teknoparrot",
+  "namco-systemes3": "teknoparrot",
+  "namco-systemn2": "teknoparrot",
+  "konami-pc": "teknoparrot",
+  "raw-thrills-pc": "teknoparrot",
+  "examu-exboard": "teknoparrot",
+  "exa-arcadia": "teknoparrot",
+  "namco-system246": "pcsx2x6",
+  "konami-python": "pcsx2-python2",
+  "namco-system357": "rpcs3",
+  "sega-chihiro": "cxbx-reloaded",
+  "sega-model1": "mame",
+  "sega-model2": "mame",
+  "sega-stv": "mame",
+  "sega-system1": "mame",
+  "sega-system16": "mame",
+  "sega-system18": "mame",
+  "sega-system24": "mame",
+  "sega-system32": "mame",
+  "sega-systemc2": "mame",
+  "sega-xboard": "mame",
+  "sega-yboard": "mame",
+  "sega-g80": "mame",
+  "namco-system1": "mame",
+  "namco-system2": "mame",
+  "namco-system10": "mame",
+  "namco-system11": "mame",
+  "namco-system12": "mame",
+  "namco-system21": "mame",
+  "namco-system22": "mame",
+  "namco-nb1": "mame",
+  "sony-zn": "mame",
+  "taito-f2": "mame",
+  "taito-f3": "mame",
+  "taito-jc": "mame",
+  "taito-gnet": "mame",
+  "konami-gx": "mame",
+  "konami-573": "mame",
+  "konami-hornet": "mame",
+  "konami-viper": "mame",
+  "konami-firebeat": "mame",
+  "midway-yunit": "mame",
+  "midway-tunit": "mame",
+  "midway-wolf": "mame",
+  "midway-vunit": "mame",
+  "midway-seattle": "mame",
+  "midway-vegas": "mame",
+  "atari-system1": "mame",
+  "atari-system2": "mame",
+  "atari-cojag": "mame",
+  "nintendo-vs": "mame",
+  "playchoice10": "mame",
+  "deco-cassette": "mame",
+  "irem-m72": "mame",
+  "irem-m92": "mame",
+  "psikyo-ps5": "mame"
  },
  "picks": {
   "_about": "For each platform: the pick for most people (easy setup, features, runs well), the most accurate where it's a different one, and one for looks where there's a known trade-off. easy/accurate are [emulator id, RetroArch core or null, one-line note]; looks is [emulator id, trade-off, RetroArch core or null]. Platforms not listed use 'best' for everything.",
