@@ -193,7 +193,8 @@
       else if (page === "platform" && arg) {
         setNav("platforms");
         // #/platform/arcade/type/fighting: the Arcade page opened on one kind of arcade game
-        try { if (rest[1] === "type" && rest[2]) await listPage("platform", rest[0], { type: rest[2] }); else await listPage("platform", arg); }
+        try { if (rest[1] === "type" && rest[2]) await listPage("platform", rest[0], { type: rest[2] });
+          else if (rest[1] === "system" && rest[2]) await listPage("platform", rest[0], { sys: rest.slice(2).join("/") }); else await listPage("platform", arg); }
         catch (e) {     // an old platform link: the platform list renamed its page
           const moved = await getJSON("data/platform_moved.json").catch(() => ({}));
           if (moved[arg]) { location.replace("#/platform/" + enc(moved[arg])); return; }
@@ -1728,10 +1729,13 @@
       const big = xs.filter((p) => major(p) && (t !== "Computer" || p.games >= 50)).slice(0, t === "Computer" ? 12 : 8), small = xs.filter((p) => !big.includes(p));
       // Arcade: its games by kind (fighting, shoot 'em ups, light gun...), each opening the Arcade page on that kind
       const arc = t === "Arcade" ? xs.find((p) => (p.types || []).length) : null;
+      // ...and by the hardware they ran on (Sega Model 3, Naomi, Capcom CPS-2, Taito Type X...), biggest first
+      const boards = arc && (arc.systems || []).length ? `<div class="pf-minis"><span class="pf-also">By arcade hardware</span>${arc.systems.map(([b, c]) =>
+        `<a class="pf-mini" href="#/platform/${esc(arc.slug)}/system/${esc(b)}" style="--c:${esc(brandColour({ name: b }))}"><span class="pf-dot"></span><span class="pf-mini-name">${esc(b)}</span><span class="pf-mini-meta">${n(c)} games</span></a>`).join("")}</div>` : "";
       const types = arc ? `<div class="pf-minis"><span class="pf-also">By type of game</span>${arc.types.map(([k, tt, c]) =>
         `<a class="pf-mini" href="#/platform/${esc(arc.slug)}/type/${esc(k)}" style="--c:${esc(brandColour(arc))}"><span class="pf-dot"></span><span class="pf-mini-name">${esc(tt)}</span><span class="pf-mini-meta">${n(c)} games</span></a>`).join("")}</div>` : "";
       return `<details class="pf-more" id="grp-${esc(slug(label))}"><summary><span class="pf-more-t">${esc(label)}</span><span class="note">${n(xs.length)}</span></summary>
-        ${big.length ? `<div class="pf-grid">${big.map(card).join("")}</div>` : ""}${types}${small.length ? `<div class="pf-minis">${small.map(mini).join("")}</div>` : ""}</details>`;
+        ${big.length ? `<div class="pf-grid">${big.map(card).join("")}</div>` : ""}${boards}${types}${small.length ? `<div class="pf-minis">${small.map(mini).join("")}</div>` : ""}</details>`;
     }).join("");
     const oldest = list.filter((p) => p.since).sort((a, b) => a.since - b.since)[0];
     app.innerHTML = `<div class="stack plats-page">
@@ -2087,7 +2091,7 @@
         ${d.ra ? `<label>RetroAchievements <select name="ra"><option value="">Any</option><option value="yes">Has a set (${n(d.ra)})</option></select></label>` : ""}
         ${d.later ? `<label>Later releases <select name="later"><option value="">Show</option><option value="hide">Hide (${n(d.later)})</option></select></label>` : ""}
         ${(d.types || []).length ? `<label>Type <select name="type"><option value="">All</option>${d.types.map(([k, t, c]) => `<option value="${esc(k)}"${opts.type === k ? " selected" : ""}>${esc(t)} (${n(c)})</option>`).join("")}</select></label>` : ""}
-        ${d.systems && d.systems.length > 1 ? `<label>System <select name="sys"><option value="">All</option>${d.systems.map(([x, c]) => `<option value="${esc(x)}">${esc(x)} (${n(c)})</option>`).join("")}</select></label>` : ""}
+        ${d.systems && d.systems.length > 1 ? `<label>System <select name="sys"><option value="">All</option>${d.systems.map(([x, c]) => `<option value="${esc(x)}"${opts.sys === x ? " selected" : ""}>${esc(x)} (${n(c)})</option>`).join("")}</select></label>` : ""}
         ${kind === "genre" ? `<label>Platform <select name="plat"><option value="">Any</option>${(d.plats || [...new Set(d.list.map((r) => r[7]).filter(Boolean))].sort()).map((p, i) => `<option value="${i}">${esc(p)}</option>`).join("")}</select></label>` : ""}
         <span class="note count" aria-live="polite"></span>
       </form>
@@ -2312,7 +2316,7 @@
         ["https://github.com/SubmitGame/awesome-decomp-games", "awesome-decomp-games", "fan-made PC ports"], ["https://decompbuddy.com", "Decomp Buddy", "fan-made PC ports"],
         ["", "RPCS3, PCSX2, Xenia, shadPS4, Vita3K, Azahar and xemu", "emulator compatibility lists"]]],
       ["ROM, disc and arcade lookup", [["https://github.com/libretro/libretro-database", "libretro-database", "with No-Intro, Redump, TOSEC and GameTDB (MIT)"],
-        ["https://www.mamedev.org/", "MAME", "arcade games (GPL)"]]],
+        ["https://www.mamedev.org/", "MAME", "arcade games (GPL)"], ["https://teknoparrot.com/en/Compatibility", "TeknoParrot", "the arcade hardware each game ran on"]]],
     ];
     const credits = CREDITS.map(([group, rows]) => `<div class="cred-group"><h3>${group}</h3>${rows.map(([u, name, what]) =>
       `<div class="cred-item"><b>${u ? ext(u, name) : name}</b><span>${what}</span></div>`).join("")}</div>`).join("");

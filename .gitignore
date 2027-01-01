@@ -10,6 +10,7 @@ history-api/node_modules/
 
 # the private engine (players/engine.sh lays it over a checkout): never commit it here
 .engine/
+build/arcade_boards.py
 build/assemble.py
 build/audit.py
 build/compat.py
@@ -24,6 +25,7 @@ build/platforms.py
 build/recomp.py
 build/retroachievements.py
 build/steam_scores.py
+build/teknoparrot.py
 build/wikidata.py
 build/wikipedia.py
 build/wikis.py

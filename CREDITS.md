@@ -16,6 +16,7 @@ by this project, keep these credits with it.
 | [RetroArch netplay lobby](https://lobby.libretro.com/) (libretro) | Number of open netplay rooms per game CRC | Public list | libretro / RetroArch |
 | [SteamSpy](https://steamspy.com/) | Owner and play time estimates | Public API | SteamSpy |
 | [ProtonDB](https://www.protondb.com/) | How well games run on Linux and Steam Deck | Public summaries | ProtonDB and its reporters |
+| [TeknoParrot](https://teknoparrot.com/en/Compatibility) | Which arcade hardware each game ran on | Public compatibility list | TeknoGods |
 | [CheapShark](https://www.cheapshark.com/) | Deals and prices | Public API: credit with a link | CheapShark |
 | [GG.deals](https://gg.deals/) | Prices | Public API with a key: credit with a link | GG.deals |
 | [YouTube](https://www.youtube.com/) | Trailers, played in YouTube's own player | [YouTube Terms of Service](https://www.youtube.com/t/terms) | Videos belong to their owners |
