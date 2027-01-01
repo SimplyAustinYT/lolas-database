@@ -1681,13 +1681,15 @@
   const brandColour = (p) => PLATFORM_COLOUR[p.name] || BRAND_COLOUR[brandOf(p)] || "#3b4b5c";
   const artUrl = (a) => a && (a[0] ? steamImg(a[0], "header.jpg") : a[1] ? igdbImg(a[1], "screenshot_med") : "");
   const shortName = (nm) => nm.replace(/^(Sony|Microsoft) /, "").replace("Playstation", "PlayStation");
+  // main machines that get a picture card whatever their sales or library size (chosen by hand)
+  const ALWAYS_MAJOR = new Set(["Sega 32X"]);
   async function platformsPage() {
     document.title = "Platforms · LOLAS Game Sniffer";
     const list = await getJSON("data/platforms.json");
     const byName = new Map(list.map((p) => [p.name, p]));
     const pop = (a, b) => (b.sold || 0) - (a.sold || 0) || b.games - a.games;
     // a machine that sold a million or has a real library gets a picture card (Master System, Neo Geo, Sega CD, Lynx...)
-    const major = (p) => (p.sold || 0) >= 1e6 || p.games >= 150;
+    const major = (p) => (p.sold || 0) >= 1e6 || p.games >= 150 || ALWAYS_MAJOR.has(p.name);
     const facts = (p) => `<span class="pf-nums"><span><b>${n(p.games)}</b> games</span>${p.sold ? `<span><b>${esc(sold(p.sold))}</b> sold</span>` : ""}</span>`;
     // a big card: the machine's best-known games behind it, its brand's colour, white type
     const card = (p) => { const imgs = (p.art || []).map(artUrl).filter(Boolean);
