@@ -1710,7 +1710,7 @@
           <span class="now-name2">${esc(k === "pc" ? "PC" : shortName(nm))}</span>${facts(p)}</span></a>`; }).join("");
     const nowSet = new Set(NOW_PLATFORMS.map(([nm]) => nm));
     // one section per kind of machine: consoles and handhelds by generation, then computers, arcade, PC, phones, the rest
-    const kindOf = (p) => p.type === "Console" ? (p.generation ? "console" : "other") : p.type === "Handheld" ? "handheld"
+    const kindOf = (p) => /^(Windows|Windows 3\.x|Apple Mac OS|Classic Mac OS|Linux|MS-DOS|Web Browser|SteamOS|ChromeOS|Amiga ?OS)$/i.test(p.name) ? "pc" : p.type === "Console" ? (p.generation ? "console" : "other") : p.type === "Handheld" ? "handheld"
       : p.type === "Computer" ? "computer" : p.type === "Arcade" || p.type === "Pinball" ? "arcade" : p.type === "PC / OS" ? "pc"
       : p.type === "Mobile" ? "mobile" : "other";
     const rest = list.filter((p) => !nowSet.has(p.name));
