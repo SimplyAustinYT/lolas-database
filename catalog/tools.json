@@ -238,7 +238,8 @@
     "sega-naomi",
     "sega-naomi2",
     "atomiswave",
-    "sega-model2"
+    "sega-model2",
+    "fmtowns-marty"
    ],
    "about": "The reference arcade emulator, aiming to document how each machine really works. LaunchBox's Arcade platform is built on its game lists."
   },
@@ -1400,7 +1401,8 @@
     "macOS"
    ],
    "systems": [
-    "fmtowns"
+    "fmtowns",
+    "fmtowns-marty"
    ],
    "about": "Fujitsu FM Towns emulator."
   },
@@ -2111,7 +2113,8 @@
   "deco-cassette": "mame",
   "irem-m72": "mame",
   "irem-m92": "mame",
-  "psikyo-ps5": "mame"
+  "psikyo-ps5": "mame",
+  "fmtowns-marty": "tsugaru"
  },
  "picks": {
   "_about": "For each platform: the pick for most people (easy setup, features, runs well), the most accurate where it's a different one, and one for looks where there's a known trade-off. easy/accurate are [emulator id, RetroArch core or null, one-line note]; looks is [emulator id, trade-off, RetroArch core or null]. Platforms not listed use 'best' for everything.",
