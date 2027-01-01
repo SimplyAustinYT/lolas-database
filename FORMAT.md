@@ -34,7 +34,8 @@ A section is missing when that source was unavailable for the week; readers must
 
 | Field | Meaning |
 |---|---|
-| `id` | LOLAS ID = Wikidata item ID (`Q...`). Stable. |
+| `id` | LOLAS ID. Usually the Wikidata item ID (`Q...`). Games Wikidata doesn't have yet: `steam:<app>` (on Steam only), `rom:<number>` (from the No-Intro, Redump or TOSEC lists) and `arc:<number>` (a MAME arcade set no other source lists). All are stable. |
+| `from` | on `rom:` and `arc:` games: the list the game came from (`no-intro`, `redump`, `tosec`, `mame`). Their `dev`, `pub` and `genres` are plain text; `ids.dump` holds their dump names. |
 | `name` | English name (or Wikidata's multilingual default) |
 | `names` | every name and alias, all languages |
 | `keys` | normalised name keys (see `matching/names.py`), for matching |
@@ -78,6 +79,11 @@ One list of platforms, the same for every frontend. Games keep their Wikidata `p
   VS. System versions were real arcade versions and stay Arcade. The Wikidata `platforms` list is never changed, so
   matching still finds the game from any of them.
 - `platform_list.platforms[id].since`: the year the platform came out.
+- Arcade boards are platforms too (`sega-model3`, `sega-naomi`, `cps2`, `taito-typex2`...): `type` Arcade, `parent`
+  `"arcade"`, `maker`, `since`, and `wikipedia` (its English Wikipedia article). A board's games are also on `arcade`, so
+  Arcade holds every arcade game. Board names are one spelling per board, whatever source named it.
+- `fmtowns` is the FM Towns computer (it keeps the games and the names frontends use); `fmtowns-marty` is its console,
+  the Marty, which plays most FM Towns games.
 - Each game, `ttb`: how long it takes in minutes, from IGDB players' submitted times: `beat` (main story), `complete`
   (main story and extras), `master` (100%), `count` (how many times were submitted). Times in the wrong order are left
   out; `unsure: 1` means the players' average looks polluted (such as online hours counted as the story): show a pointer
