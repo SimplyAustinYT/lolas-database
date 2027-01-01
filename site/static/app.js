@@ -42,7 +42,7 @@
   const HDR = {};
   const steamImg = (appid, file) => STEAM + enc(appid) + "/" + (file === "header.jpg" && HDR[appid] ? HDR[appid].split("/").map(enc).join("/") : file);
   const igdbImg = (id, size) => IGDB + "t_" + size + "/" + enc(id) + ".jpg";
-  // The site's own platform art (banners like box fronts, console photos), from art.lolasdatabase.com.
+  // The site's own platform art (box-style banners), from art.lolasdatabase.com.
   // Not every platform has each picture: one that fails to load simply removes itself.
   const OWN_ART = "https://art.lolasdatabase.com/";
   const ownArt = (kind, slugName, cls) => `<img class="own-art ${cls}" src="${OWN_ART}${kind}/${enc(slugName)}.webp" alt="" loading="lazy" decoding="async">`;
@@ -1997,7 +1997,7 @@
       ${top.length ? `<section><h2>Best known on ${esc(d.short || d.name)}</h2><div class="capsules ph-top">${top.map((r) => `<a class="capsule" href="#/game/${esc(r[0])}/on/${esc(s)}" data-name="${esc(r[1])}">${capsuleArt(r[5], pic(r[6]), r[1])}
         <div class="capsule-info"><b>${esc(r[1])}</b><span class="note">${esc(r[2] || "")}${r[10] ? " · later release" : ""}</span>${r[3] ? `<span class="cap-score">${badge(r[3], r[4])}</span>` : ""}</div></a>`).join("")}</div></section>` : ""}
       <section class="panel ph-about" id="ph-about" hidden></section>
-      ${d.specs && Object.keys(d.specs).length >= 3 ? `<section class="panel ph-specs">${ownArt("device", s, "ph-device")}<h2 class="h3" style="margin-top:0">Inside the machine</h2>
+      ${d.specs && Object.keys(d.specs).length >= 3 ? `<section class="panel ph-specs"><h2 class="h3" style="margin-top:0">Inside the machine</h2>
         <dl class="spec-grid">${[["cpu", "Processor"], ["graphics", "Graphics"], ["memory", "Memory"], ["sound", "Sound"], ["display", "Display"], ["media", "Games came on"], ["controllers", "Most controllers"]]
           .filter(([k]) => d.specs[k]).map(([k, t]) => `<div><dt>${t}</dt><dd>${esc(d.specs[k])}</dd></div>`).join("")}</dl>
         <p class="note" style="margin:10px 0 0">From <a href="https://en.wikipedia.org/" target="_blank" rel="noopener noreferrer">Wikipedia</a>, via the <a href="https://gamesdb.launchbox-app.com/" target="_blank" rel="noopener noreferrer">LaunchBox Games Database</a>.</p></section>` : ""}

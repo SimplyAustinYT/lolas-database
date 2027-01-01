@@ -1,5 +1,5 @@
 name: Platform art
-# Deploys the site's platform art (banners, logos, console photos, backgrounds) to art.lolasdatabase.com.
+# Deploys the site's platform art (banners, logos, backgrounds) to art.lolasdatabase.com.
 # The pictures are not in this repository: they come from a private branch of lolas-history.
 on:
   workflow_dispatch:
@@ -19,9 +19,9 @@ jobs:
           HISTORY_TOKEN: ${{ secrets.HISTORY_TOKEN }}
         run: |
           git clone -q --depth 1 --branch art "https://x-access-token:${HISTORY_TOKEN}@github.com/SimplyAustinYT/lolas-history.git" dl
-          mkdir -p art/files && cp -r dl/banner dl/logo dl/device dl/fanart art/files/
+          mkdir -p art/files && cp -r dl/banner dl/logo dl/fanart art/files/
           # only web pictures in the expected folders
-          find art/files -type f ! -regex '.*/\(banner\|logo\|device\|fanart\)/[a-z0-9-]*\.webp' -print -delete
+          find art/files -type f ! -regex '.*/\(banner\|logo\|fanart\)/[a-z0-9-]*\.webp' -print -delete
           find art/files -type f | wc -l
       - uses: actions/setup-node@v5
         with: { node-version: "22" }
