@@ -5,6 +5,7 @@
     "gbc": [["gba", "all", "colour games; not the Game Boy Micro"], ["gc", "all", "with the Game Boy Player"]],
     "gba": [["nds", "all", "the original DS and DS Lite, which have a Game Boy Advance slot"], ["gc", "all", "with the Game Boy Player"]],
     "nds": [["3ds", "all", "every 3DS and 2DS"]],
+    "fmtowns": [["fmtowns-marty", "most", "the Marty console plays most FM Towns games; a few need a keyboard"]],
     "gc": [["wii", "all", "the first Wii models, which have GameCube controller and memory card ports"]],
     "wii": [["wiiu", "all", "Wii discs and downloaded Wii games, in the Wii U's Wii mode"]],
     "switch": [["nintendo-switch-2", "most", "Switch 2 plays nearly all Switch games, some as Switch 2 Editions"]],

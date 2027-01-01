@@ -12,6 +12,7 @@ history-api/node_modules/
 .engine/
 build/arcade_boards.py
 build/assemble.py
+build/boards.py
 build/audit.py
 build/compat.py
 build/gh_issues.py

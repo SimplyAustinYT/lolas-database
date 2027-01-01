@@ -190,6 +190,9 @@ jobs:
         continue-on-error: true
         timeout-minutes: 5
         run: python build/teknoparrot.py fetch build/px/teknoparrot.json && python build/teknoparrot.py attach build/out/lolas-db.jsonl.gz build/px/teknoparrot.json
+      - name: Arcade boards as platforms of their own (Sega Model 3, Naomi, Capcom CPS-2...)
+        continue-on-error: true
+        run: python build/boards.py build/out/lolas-db.jsonl.gz
       - name: Screenshots for arcade games with no picture (libretro-thumbnails; addresses only)
         continue-on-error: true
         timeout-minutes: 10

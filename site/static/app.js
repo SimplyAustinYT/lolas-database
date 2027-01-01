@@ -1709,47 +1709,67 @@
         <span class="now-body"><span class="pf-brand">${k === "pc" ? "Windows · Steam · every PC store" : esc(brandOf(p))}${p.since && k !== "pc" ? ` · since ${esc(p.since)}` : ""}</span>
           <span class="now-name2">${esc(k === "pc" ? "PC" : shortName(nm))}</span>${facts(p)}</span></a>`; }).join("");
     const nowSet = new Set(NOW_PLATFORMS.map(([nm]) => nm));
-    const gens = new Map();
-    list.filter((p) => p.generation && !nowSet.has(p.name)).forEach((p) => gens.set(p.generation, (gens.get(p.generation) || []).concat(p)));
-    const genList = [...gens].sort((a, b) => b[0] - a[0]);
-    const genHtml = genList.map(([g, xs]) => {
-      xs.sort(pop);
-      const big = xs.filter(major), small = xs.filter((p) => !major(p));
-      const yrs = xs.map((p) => p.since).filter(Boolean), span = yrs.length ? `${Math.min(...yrs)}–${Math.max(...yrs)}` : "";
-      return `<section class="pf-gen" id="gen-${g}"><div class="pf-gen-head"><span class="pf-gen-n">${g}</span>
-          <div><h2>${esc(GEN_NAMES[g] || `Generation ${g}`)}</h2><span class="note">${esc(span)} · ${n(xs.length)} machine${xs.length === 1 ? "" : "s"}</span></div></div>
-        ${big.length ? `<div class="pf-grid">${big.map(card).join("")}</div>` : ""}
-        ${small.length ? `<div class="pf-minis">${big.length ? `<span class="pf-also">Also this generation</span>` : ""}${small.map(mini).join("")}</div>` : ""}</section>`;
+    // one section per kind of machine: consoles and handhelds by generation, then computers, arcade, PC, phones, the rest
+    const kindOf = (p) => p.type === "Console" ? (p.generation ? "console" : "other") : p.type === "Handheld" ? "handheld"
+      : p.type === "Computer" ? "computer" : p.type === "Arcade" || p.type === "Pinball" ? "arcade" : p.type === "PC / OS" ? "pc"
+      : p.type === "Mobile" ? "mobile" : "other";
+    const rest = list.filter((p) => !nowSet.has(p.name));
+    const ofKind = (k) => rest.filter((p) => kindOf(p) === k).sort(pop);
+    const gridOf = (big, small, also) => `${big.length ? `<div class="pf-grid">${big.map(card).join("")}</div>` : ""}
+        ${small.length ? `<div class="pf-minis">${big.length && also ? `<span class="pf-also">${esc(also)}</span>` : ""}${small.map(mini).join("")}</div>` : ""}`;
+    const byGeneration = (xs, idp) => {
+      const gens = new Map();
+      xs.filter((p) => p.generation).forEach((p) => gens.set(p.generation, (gens.get(p.generation) || []).concat(p)));
+      return [...gens].sort((a, b) => b[0] - a[0]).map(([g, ys]) => {
+        ys.sort(pop);
+        const yrs = ys.map((p) => p.since).filter(Boolean), span = yrs.length ? `${Math.min(...yrs)}–${Math.max(...yrs)}` : "";
+        return `<section class="pf-gen" id="${idp}-${g}"><div class="pf-gen-head"><span class="pf-gen-n">${g}</span>
+          <div><h3 class="pf-gen-t">${esc(GEN_NAMES[g] || `Generation ${g}`)}</h3><span class="note">${esc(span)} · ${n(ys.length)} machine${ys.length === 1 ? "" : "s"}</span></div></div>
+          ${gridOf(ys.filter(major), ys.filter((p) => !major(p)), "Also this generation")}</section>`;
+      }).join("");
+    };
+    const consoles = ofKind("console"), handhelds = ofKind("handheld"), computers = ofKind("computer"), arcade = ofKind("arcade");
+    const pcs = ofKind("pc"), phones = ofKind("mobile"), others = ofKind("other");
+    // home computers: a picture card needs a real library, however many were sold (ZX81: 12 games)
+    const compBig = computers.filter((p) => major(p) && p.games >= 50).slice(0, 16);
+    // arcade: the Arcade card (every arcade game), then its boards by maker, biggest maker first, then kinds of game
+    const arc = arcade.find((p) => p.name === "Arcade");
+    const boardsOf = arcade.filter((p) => p !== arc && p.type === "Arcade");
+    const makers = new Map();
+    boardsOf.forEach((p) => makers.set(p.maker || "Other", (makers.get(p.maker || "Other") || []).concat(p)));
+    const makerHtml = [...makers].sort((a, b) => b[1].reduce((t, p) => t + p.games, 0) - a[1].reduce((t, p) => t + p.games, 0)).map(([m, ys]) => {
+      ys.sort((a, b) => b.games - a.games);
+      return `<div class="pf-maker"><h3 class="pf-maker-t">${esc(m)} <span class="note">${n(ys.length)} board${ys.length === 1 ? "" : "s"}</span></h3>
+        ${gridOf(ys.filter((p) => p.games >= 10), ys.filter((p) => p.games < 10), "Also by " + m)}</div>`;
     }).join("");
-    const rest = list.filter((p) => !p.generation && !nowSet.has(p.name));
-    const otherHtml = OTHER_GROUPS.map(([t, label]) => {
-      const xs = rest.filter((p) => (p.type || "") === t || (!t && !OTHER_GROUPS.some(([x]) => x && x === p.type))).sort(pop);
-      if (!xs.length) return "";
-      // a home computer needs a real library here for a picture card, however many were sold (ZX81: 12 games)
-      const big = xs.filter((p) => major(p) && (t !== "Computer" || p.games >= 50)).slice(0, t === "Computer" ? 12 : 8), small = xs.filter((p) => !big.includes(p));
-      // Arcade: its games by kind (fighting, shoot 'em ups, light gun...), each opening the Arcade page on that kind
-      const arc = t === "Arcade" ? xs.find((p) => (p.types || []).length) : null;
-      // ...and by the hardware they ran on (Sega Model 3, Naomi, Capcom CPS-2, Taito Type X...), biggest first
-      const boards = arc && (arc.systems || []).length ? `<div class="pf-minis"><span class="pf-also">By arcade hardware</span>${arc.systems.map(([b, c]) =>
-        `<a class="pf-mini" href="#/platform/${esc(arc.slug)}/system/${esc(b)}" style="--c:${esc(brandColour({ name: b }))}"><span class="pf-dot"></span><span class="pf-mini-name">${esc(b)}</span><span class="pf-mini-meta">${n(c)} games</span></a>`).join("")}</div>` : "";
-      const types = arc ? `<div class="pf-minis"><span class="pf-also">By type of game</span>${arc.types.map(([k, tt, c]) =>
-        `<a class="pf-mini" href="#/platform/${esc(arc.slug)}/type/${esc(k)}" style="--c:${esc(brandColour(arc))}"><span class="pf-dot"></span><span class="pf-mini-name">${esc(tt)}</span><span class="pf-mini-meta">${n(c)} games</span></a>`).join("")}</div>` : "";
-      return `<details class="pf-more" id="grp-${esc(slug(label))}"><summary><span class="pf-more-t">${esc(label)}</span><span class="note">${n(xs.length)}</span></summary>
-        ${big.length ? `<div class="pf-grid">${big.map(card).join("")}</div>` : ""}${boards}${types}${small.length ? `<div class="pf-minis">${small.map(mini).join("")}</div>` : ""}</details>`;
-    }).join("");
+    const typesHtml = arc && (arc.types || []).length ? `<div class="pf-minis"><span class="pf-also">By type of game</span>${arc.types.map(([k, tt, c]) =>
+      `<a class="pf-mini" href="#/platform/${esc(arc.slug)}/type/${esc(k)}" style="--c:${esc(brandColour(arc))}"><span class="pf-dot"></span><span class="pf-mini-name">${esc(tt)}</span><span class="pf-mini-meta">${n(c)} games</span></a>`).join("")}</div>` : "";
+    const pinball = arcade.filter((p) => p.type === "Pinball");
+    const SECTIONS = [
+      ["consoles", "Consoles", "Home consoles by generation, newest first.", byGeneration(consoles, "gen"), consoles.length],
+      ["handhelds", "Handhelds", "Handheld machines by generation, newest first.",
+        byGeneration(handhelds, "hgen") + ((hs) => hs.length ? `<div class="pf-minis"><span class="pf-also">More handhelds</span>${hs.map(mini).join("")}</div>` : "")(handhelds.filter((p) => !p.generation)), handhelds.length],
+      ["computers", "Home computers", "Home and personal computers, with the games made for them.", gridOf(compBig, computers.filter((p) => !compBig.includes(p)), "More computers"), computers.length],
+      ["arcade", "Arcade", "Every arcade game, then the hardware they ran on, by maker.",
+        `${arc ? `<div class="pf-grid">${card(arc)}</div>` : ""}${makerHtml}${typesHtml}${pinball.length ? `<div class="pf-minis"><span class="pf-also">Pinball</span>${pinball.map(mini).join("")}</div>` : ""}`, arcade.length],
+      ["pc", "PC and digital stores", "Windows, Mac, Linux and DOS, and the stores that sell PC games.",
+        `${gridOf(pcs.filter(major), pcs.filter((p) => !major(p)), "More")}<div class="pc-stores"><span class="label">PC stores</span>${PC_STORES.map(([nm, url, k]) => `<a class="pc-store st-${k}" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(nm)} ↗</a>`).join("")}</div>`, pcs.length],
+      ["phones", "Phones and tablets", "", gridOf(phones.filter(major), phones.filter((p) => !major(p)), "More"), phones.length],
+      ["others", "Everything else", "", `<details class="pf-more"><summary><span class="pf-more-t">Show ${n(others.length)} more</span></summary>${((big) => gridOf(big, others.filter((p) => !big.includes(p)), ""))(others.filter(major).slice(0, 8))}</details>`, others.length],
+    ].filter((x) => x[4]);
+    const sectionsHtml = SECTIONS.map(([id, t, why, body]) => `<section id="${id}" class="pf-sec"><h2>${esc(t)}</h2>${why ? sub(why) : ""}${body}</section>`).join("");
     const oldest = list.filter((p) => p.since).sort((a, b) => a.since - b.since)[0];
     app.innerHTML = `<div class="stack plats-page">
       <div class="plats-head"><div><h1>Platforms</h1><p class="lk-lead">${n(list.length)} consoles, handhelds and computers${oldest ? `, from ${esc(shortName(oldest.name))} in ${esc(oldest.since)} to today` : ""}. Each one opens its best-known games, how to play them now and more.</p></div>
         <form class="plat-find" role="search"><input type="search" name="q" placeholder="Find a platform" aria-label="Find a platform" autocomplete="off"></form></div>
-      <nav class="pf-jump" aria-label="Jump to">${[["now", "Play today"], ...genList.map(([g]) => [`gen-${g}`, ordinal(g) + " gen"]), ["others", "Computers, arcade and more"]]
+      <nav class="pf-jump" aria-label="Jump to">${[["now", "Play today"], ...SECTIONS.map(([id, t]) => [id, t])]
         .map(([id, t]) => `<a href="#${id}" data-jump="${id}">${esc(t)}</a>`).join("")}</nav>
       <div id="plat-results" hidden></div>
       <div id="plat-browse">
         <section id="now"><h2>Play today</h2>${sub("The machines new games come out for. Switch is still going strong next to Switch 2.")}
           <div class="now-cards2">${nowCards}</div>
           <div class="pc-stores"><span class="label">PC stores</span>${PC_STORES.map(([nm, url, k]) => `<a class="pc-store st-${k}" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(nm)} ↗</a>`).join("")}</div></section>
-        ${genHtml}
-        <section id="others"><h2>Computers, arcade and more</h2>${sub("Machines outside the console generations. Open a group to see them.")}${otherHtml}</section>
+        ${sectionsHtml}
       </div></div>`;
     // jump links scroll within the page (the address keeps its #/platforms route)
     app.querySelectorAll("[data-jump]").forEach((a) => a.addEventListener("click", (e) => { e.preventDefault();
@@ -2047,10 +2067,11 @@
     const box = app.querySelector("#ph-about");
     const wd = (d.links || []).find((l) => l[0] === "Wikidata");
     const qid = wd && (wd[1].match(/\/(Q\d+)$/) || [])[1];
-    if (!box || !qid) return;
+    if (!box || (!qid && !d.wikipedia)) return;
     try {
-      const e = await fetch(`https://www.wikidata.org/w/api.php?action=wbgetentities&ids=${qid}&props=sitelinks&sitefilter=enwiki&format=json&origin=*`).then((r) => r.json());
-      const title = ((((e.entities || {})[qid] || {}).sitelinks || {}).enwiki || {}).title;
+      // its Wikipedia article: named in the platform list (arcade boards), else found from its Wikidata item
+      const e = d.wikipedia ? null : await fetch(`https://www.wikidata.org/w/api.php?action=wbgetentities&ids=${qid}&props=sitelinks&sitefilter=enwiki&format=json&origin=*`).then((r) => r.json());
+      const title = d.wikipedia || ((((e.entities || {})[qid] || {}).sitelinks || {}).enwiki || {}).title;
       if (!title) return;
       const r = await fetch("https://en.wikipedia.org/api/rest_v1/page/summary/" + encodeURIComponent(title.replace(/ /g, "_")), { headers: { Accept: "application/json" } });
       if (!r.ok) return;

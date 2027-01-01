@@ -1201,3 +1201,10 @@ h2.h3{font-size:16px;margin:0 0 4px}
 .ph-about-text{flex:1;min-width:0}
 .ph-console{flex:none;width:var(--card-w,240px);height:auto;align-self:center}
 @media (max-width:620px){.ph-about-body{flex-direction:column}.ph-console{width:70%}}
+
+/* Platforms page sections: kinds of machine, generations inside consoles and handhelds, arcade boards by maker */
+.pf-sec{display:flex;flex-direction:column;gap:14px;padding-top:6px;border-top:1px solid #1d2b39;scroll-margin-top:70px}
+.pf-sec>h2{margin:10px 0 0}
+.pf-gen-t{margin:0;font-size:20px}
+.pf-maker{display:flex;flex-direction:column;gap:10px}
+.pf-maker-t{margin:6px 0 0;font-size:17px;display:flex;align-items:baseline;gap:8px}
