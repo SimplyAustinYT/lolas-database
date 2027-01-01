@@ -2029,7 +2029,7 @@
     "Apple iOS": ["App Store", "https://apps.apple.com/"], "Android": ["Google Play", "https://play.google.com/store/games"],
   };
   // "About this platform": the opening of its English Wikipedia article, read live (CC BY-SA 4.0), found from its Wikidata id
-  async function platAbout(d) {
+  async function platAbout(d, s) {
     const box = app.querySelector("#ph-about");
     const wd = (d.links || []).find((l) => l[0] === "Wikidata");
     const qid = wd && (wd[1].match(/\/(Q\d+)$/) || [])[1];
@@ -2042,9 +2042,13 @@
       if (!r.ok) return;
       const w = await r.json();
       if (w.type !== "standard" || !w.extract || !box.isConnected) return;
-      box.innerHTML = `<h2 class="h3">About the ${esc(d.name)}</h2><p class="about-text"></p>
+      // the console photo (where there is one) sits to the right, as wide as a game card above; none: the text fills the box
+      box.innerHTML = `<div class="ph-about-body"><div class="ph-about-text"><h2 class="h3">About the ${esc(d.name)}</h2><p class="about-text"></p>
         <p class="note" style="margin:8px 0 0">From <a target="_blank" rel="noopener noreferrer"></a> on Wikipedia, available under
-        <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>.</p>`;
+        <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>.</p></div>
+        ${ownArt("console", s, "ph-console")}</div>`;
+      const card = app.querySelector(".ph-top .capsule");
+      if (card) box.style.setProperty("--card-w", card.getBoundingClientRect().width + "px");
       box.querySelector(".about-text").textContent = w.extract;
       const a = box.querySelector(".note a");
       a.textContent = "the article “" + (w.title || title) + "”";
@@ -2112,7 +2116,7 @@
     form.addEventListener("input", (e) => { if (e.target.name === "q") { clearTimeout(typing); typing = setTimeout(again, 150); } });
     form.addEventListener("submit", (e) => e.preventDefault());
     draw();
-    if (kind === "platform") platAbout(d);
+    if (kind === "platform") platAbout(d, s);
   }
 
   // ---------- Browse: picture tiles to start from, then one grid of games narrowed with filters ----------

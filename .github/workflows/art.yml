@@ -19,9 +19,9 @@ jobs:
           HISTORY_TOKEN: ${{ secrets.HISTORY_TOKEN }}
         run: |
           git clone -q --depth 1 --branch art "https://x-access-token:${HISTORY_TOKEN}@github.com/SimplyAustinYT/lolas-history.git" dl
-          mkdir -p art/files && cp -r dl/banner dl/logo dl/fanart art/files/
+          mkdir -p art/files && cp -r dl/banner dl/logo dl/fanart dl/console art/files/
           # only web pictures in the expected folders
-          find art/files -type f ! -regex '.*/\(banner\|logo\|fanart\)/[a-z0-9-]*\.webp' -print -delete
+          find art/files -type f ! -regex '.*/\(banner\|logo\|fanart\|console\)/[a-z0-9-]*\.webp' -print -delete
           find art/files -type f | wc -l
       - uses: actions/setup-node@v5
         with: { node-version: "22" }

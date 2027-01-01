@@ -7,7 +7,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (request.method !== "GET" && request.method !== "HEAD") return new Response("", { status: 405 });
-    if (!/^\/(banner|logo|fanart)\/[a-z0-9-]+\.webp$/.test(url.pathname)) return new Response("", { status: 404 });
+    if (!/^\/(banner|logo|fanart|console)\/[a-z0-9-]+\.webp$/.test(url.pathname)) return new Response("", { status: 404 });
     const ref = request.headers.get("Referer") || "";
     if (ref && !SITES.some((s) => ref === s || ref.startsWith(s + "/"))) return new Response("", { status: 403 });
     const res = await env.ASSETS.fetch(request);

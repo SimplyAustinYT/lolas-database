@@ -1195,3 +1195,9 @@ h2.h3{font-size:16px;margin:0 0 4px}
 .ph-box{width:clamp(110px,16vw,176px);aspect-ratio:1;object-fit:cover;border-radius:10px;flex:none;
   box-shadow:0 10px 28px rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.14)}
 @media (max-width:620px){.ph-box{width:96px}}
+
+/* About this console: the console photo on the right, as wide as a game card, centred in the box */
+.ph-about-body{display:flex;gap:20px;align-items:center}
+.ph-about-text{flex:1;min-width:0}
+.ph-console{flex:none;width:var(--card-w,240px);height:auto;align-self:center}
+@media (max-width:620px){.ph-about-body{flex-direction:column}.ph-console{width:70%}}
