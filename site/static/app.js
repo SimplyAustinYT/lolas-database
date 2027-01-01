@@ -45,7 +45,9 @@
   // The site's own platform art (box-style banners), from art.lolasdatabase.com.
   // Not every platform has each picture: one that fails to load simply removes itself.
   const OWN_ART = "https://art.lolasdatabase.com/";
-  const ownArt = (kind, slugName, cls) => `<img class="own-art ${cls}" src="${OWN_ART}${kind}/${enc(slugName)}.webp" alt="" fetchpriority="high" decoding="async">`;
+  // ART_V changes whenever the pictures are replaced, so browsers fetch the new one instead of an old saved copy
+  const ART_V = "a0c6642";
+  const ownArt = (kind, slugName, cls) => `<img class="own-art ${cls}" src="${OWN_ART}${kind}/${enc(slugName)}.webp?v=${ART_V}" alt="" fetchpriority="high" decoding="async">`;
   document.addEventListener("error", (e) => { const t = e.target; if (t && t.classList && t.classList.contains("own-art")) t.remove(); }, true);
   // Box art (libretro-thumbnails) and App Store icons, for games with no other picture: shown whole, not cropped
   const BOXART = "https://thumbnails.libretro.com/";

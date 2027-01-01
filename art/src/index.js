@@ -13,7 +13,7 @@ export default {
     const res = await env.ASSETS.fetch(request);
     if (!res.ok) return res;
     const out = new Response(res.body, res);
-    out.headers.set("Cache-Control", "public, max-age=604800");
+    out.headers.set("Cache-Control", "public, max-age=86400");
     out.headers.set("Access-Control-Allow-Origin", ref ? new URL(ref).origin : SITES[0]);
     out.headers.set("Cross-Origin-Resource-Policy", "cross-origin");
     out.headers.set("X-Content-Type-Options", "nosniff");
