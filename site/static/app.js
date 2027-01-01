@@ -192,7 +192,8 @@
       else if (page === "platforms") { setNav("platforms"); await platformsPage(); }
       else if (page === "platform" && arg) {
         setNav("platforms");
-        try { await listPage("platform", arg); }
+        // #/platform/arcade/type/fighting: the Arcade page opened on one kind of arcade game
+        try { if (rest[1] === "type" && rest[2]) await listPage("platform", rest[0], { type: rest[2] }); else await listPage("platform", arg); }
         catch (e) {     // an old platform link: the platform list renamed its page
           const moved = await getJSON("data/platform_moved.json").catch(() => ({}));
           if (moved[arg]) { location.replace("#/platform/" + enc(moved[arg])); return; }
@@ -1725,8 +1726,12 @@
       if (!xs.length) return "";
       // a home computer needs a real library here for a picture card, however many were sold (ZX81: 12 games)
       const big = xs.filter((p) => major(p) && (t !== "Computer" || p.games >= 50)).slice(0, t === "Computer" ? 12 : 8), small = xs.filter((p) => !big.includes(p));
+      // Arcade: its games by kind (fighting, shoot 'em ups, light gun...), each opening the Arcade page on that kind
+      const arc = t === "Arcade" ? xs.find((p) => (p.types || []).length) : null;
+      const types = arc ? `<div class="pf-minis"><span class="pf-also">By type of game</span>${arc.types.map(([k, tt, c]) =>
+        `<a class="pf-mini" href="#/platform/${esc(arc.slug)}/type/${esc(k)}" style="--c:${esc(brandColour(arc))}"><span class="pf-dot"></span><span class="pf-mini-name">${esc(tt)}</span><span class="pf-mini-meta">${n(c)} games</span></a>`).join("")}</div>` : "";
       return `<details class="pf-more" id="grp-${esc(slug(label))}"><summary><span class="pf-more-t">${esc(label)}</span><span class="note">${n(xs.length)}</span></summary>
-        ${big.length ? `<div class="pf-grid">${big.map(card).join("")}</div>` : ""}${small.length ? `<div class="pf-minis">${small.map(mini).join("")}</div>` : ""}</details>`;
+        ${big.length ? `<div class="pf-grid">${big.map(card).join("")}</div>` : ""}${types}${small.length ? `<div class="pf-minis">${small.map(mini).join("")}</div>` : ""}</details>`;
     }).join("");
     const oldest = list.filter((p) => p.since).sort((a, b) => a.since - b.since)[0];
     app.innerHTML = `<div class="stack plats-page">
@@ -2062,7 +2067,7 @@
     } catch (x) { /* no blurb: the rest of the page stands */ }
   }
   const ordinal = (x) => x + (["th", "st", "nd", "rd"][(x % 100 - 20) % 10] || ["th", "st", "nd", "rd"][x % 100] || "th");
-  async function listPage(kind, s) {
+  async function listPage(kind, s, opts = {}) {
     const d = await getJSON(`data/${kind}/` + enc(s) + ".json");
     document.title = d.name + " · LOLAS Game Sniffer";
     const decades = [...new Set(d.list.map((r) => r[2] && Math.floor(r[2] / 10) * 10).filter(Boolean))].sort();
@@ -2081,12 +2086,14 @@
         <label>Released <select name="dec"><option value="">Any time</option>${decades.map((x) => `<option value="${x}">${x}s</option>`).join("")}</select></label>
         ${d.ra ? `<label>RetroAchievements <select name="ra"><option value="">Any</option><option value="yes">Has a set (${n(d.ra)})</option></select></label>` : ""}
         ${d.later ? `<label>Later releases <select name="later"><option value="">Show</option><option value="hide">Hide (${n(d.later)})</option></select></label>` : ""}
+        ${(d.types || []).length ? `<label>Type <select name="type"><option value="">All</option>${d.types.map(([k, t, c]) => `<option value="${esc(k)}"${opts.type === k ? " selected" : ""}>${esc(t)} (${n(c)})</option>`).join("")}</select></label>` : ""}
         ${d.systems && d.systems.length > 1 ? `<label>System <select name="sys"><option value="">All</option>${d.systems.map(([x, c]) => `<option value="${esc(x)}">${esc(x)} (${n(c)})</option>`).join("")}</select></label>` : ""}
         ${kind === "genre" ? `<label>Platform <select name="plat"><option value="">Any</option>${(d.plats || [...new Set(d.list.map((r) => r[7]).filter(Boolean))].sort()).map((p, i) => `<option value="${i}">${esc(p)}</option>`).join("")}</select></label>` : ""}
         <span class="note count" aria-live="polite"></span>
       </form>
       <div class="rows list-rows"></div></div>`;
     const form = app.querySelector(".filters"), rows = app.querySelector(".list-rows"), count = app.querySelector(".count");
+    const typeRows = new Map((d.types || []).map(([k, , , at]) => [k, new Set(at.map((i) => d.list[i]))]));
     const num = (t) => (t ? parseFloat(String(t).replace("%", "")) * (/^\d\.\d$/.test(t) ? 10 : 1) : -1);
     let ticket = 0;
     const draw = async () => {
@@ -2097,7 +2104,7 @@
       const also = words.length && fold(f.q).length >= 2 ? new Set((await find(f.q, 5000)).map((e) => e[0])) : new Set();
       if (mine !== ticket) return;
       let list = d.list.filter((r) => (!words.length || also.has(r[0]) || words.every((w) => fold(r[1]).includes(w))) && (+f.min === 0 || (+f.min === 1 ? r[3] : num(r[3]) >= +f.min))
-        && (!f.dec || (r[2] && Math.floor(r[2] / 10) * 10 === +f.dec)) && (f.plat === "" || f.plat === undefined || (d.plats ? (r[9] || []).includes(+f.plat) : r[7] === [...new Set(d.list.map((x) => x[7]).filter(Boolean))].sort()[+f.plat])) && (!f.sys || (r[9] || []).includes(f.sys)) && (f.later !== "hide" || !r[10]) && (f.ra !== "yes" || r[11]));
+        && (!f.dec || (r[2] && Math.floor(r[2] / 10) * 10 === +f.dec)) && (f.plat === "" || f.plat === undefined || (d.plats ? (r[9] || []).includes(+f.plat) : r[7] === [...new Set(d.list.map((x) => x[7]).filter(Boolean))].sort()[+f.plat])) && (!f.sys || (r[9] || []).includes(f.sys)) && (!f.type || (typeRows.get(f.type) || new Set()).has(r)) && (f.later !== "hide" || !r[10]) && (f.ra !== "yes" || r[11]));
       const by = { pop: (a, b) => b[8] - a[8], score: (a, b) => num(b[3]) - num(a[3]) || b[8] - a[8],
         new: (a, b) => (b[2] || 0) - (a[2] || 0) || b[8] - a[8], old: (a, b) => (a[2] || 9999) - (b[2] || 9999) || b[8] - a[8],
         az: (a, b) => a[1].localeCompare(b[1]) }[f.sort];
