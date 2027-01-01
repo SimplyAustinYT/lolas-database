@@ -46,7 +46,7 @@
   // Not every platform has each picture: one that fails to load simply removes itself.
   const OWN_ART = "https://art.lolasdatabase.com/";
   // ART_V changes whenever the pictures are replaced, so browsers fetch the new one instead of an old saved copy
-  const ART_V = "2662565";
+  const ART_V = "072041d";
   const ownArt = (kind, slugName, cls) => `<img class="own-art ${cls}" src="${OWN_ART}${kind}/${enc(slugName)}.webp?v=${ART_V}" alt="" fetchpriority="high" decoding="async">`;
   document.addEventListener("error", (e) => { const t = e.target; if (t && t.classList && t.classList.contains("own-art")) t.remove(); }, true);
   // Box art (libretro-thumbnails) and App Store icons, for games with no other picture: shown whole, not cropped
@@ -1675,7 +1675,7 @@
     "Sega SG-1000": "#1747a6", "Sega Master System": "#d7141a", "Sega Genesis": "#0060a8", "Sega Game Gear": "#2a2a72",
     "Sega CD": "#1747a6", "Sega 32X": "#c8102e", "Sega Saturn": "#2e3192", "Sega Dreamcast": "#e8601c",
     "NEC TurboGrafx-16": "#e46d12", "NEC TurboGrafx-CD": "#e46d12", "PC Engine SuperGrafx": "#e46d12",
-    "SNK Neo Geo": "#a87b0b", "SNK Neo Geo CD": "#a87b0b", "SNK Neo Geo Pocket Color": "#2d6db5",
+    "SNK Neo Geo": "#a87b0b", "SNK Neo Geo AES": "#a87b0b", "SNK Neo Geo CD": "#a87b0b", "SNK Neo Geo Pocket Color": "#2d6db5",
     "Atari 2600": "#b3261e", "Atari 7800": "#b3261e", "Atari Lynx": "#e8730c", "Atari Jaguar": "#c8102e",
   };
   const brandColour = (p) => PLATFORM_COLOUR[p.name] || BRAND_COLOUR[brandOf(p)] || "#3b4b5c";
