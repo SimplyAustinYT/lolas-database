@@ -1722,7 +1722,7 @@
       const xs = rest.filter((p) => (p.type || "") === t || (!t && !OTHER_GROUPS.some(([x]) => x && x === p.type))).sort(pop);
       if (!xs.length) return "";
       // a home computer needs a real library here for a picture card, however many were sold (ZX81: 12 games)
-      const big = xs.filter((p) => major(p) && (t !== "Computer" || p.games >= 50)).slice(0, 8), small = xs.filter((p) => !big.includes(p));
+      const big = xs.filter((p) => major(p) && (t !== "Computer" || p.games >= 50)).slice(0, t === "Computer" ? 12 : 8), small = xs.filter((p) => !big.includes(p));
       return `<details class="pf-more" id="grp-${esc(slug(label))}"><summary><span class="pf-more-t">${esc(label)}</span><span class="note">${n(xs.length)}</span></summary>
         ${big.length ? `<div class="pf-grid">${big.map(card).join("")}</div>` : ""}${small.length ? `<div class="pf-minis">${small.map(mini).join("")}</div>` : ""}</details>`;
     }).join("");
