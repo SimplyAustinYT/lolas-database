@@ -15,6 +15,7 @@ build/assemble.py
 build/boards.py
 build/audit.py
 build/compat.py
+build/fill.py
 build/gh_issues.py
 build/igdb.py
 build/launchbox.py

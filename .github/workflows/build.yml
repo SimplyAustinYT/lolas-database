@@ -186,6 +186,10 @@ jobs:
       - name: MAME set names for arcade games (sf2.zip -> Street Fighter II)
         continue-on-error: true
         run: test -f build/px/mame_sets.json && python build/mame_sets.py attach build/out/lolas-db.jsonl.gz build/px/mame_sets.json
+      - name: Every game for every platform (No-Intro, Redump, TOSEC and MAME lists; games no other source has)
+        continue-on-error: true
+        timeout-minutes: 30
+        run: test -d dl/libretro/metadat && python build/fill.py build/out/lolas-db.jsonl.gz dl/libretro build/px/mame_sets.json
       - name: Arcade boards from TeknoParrot's compatibility list (which hardware each game ran on)
         continue-on-error: true
         timeout-minutes: 5
